@@ -1,0 +1,302 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedFreePois, getMediaUrl, getCityLabel, type Lang } from '../../lib/supabase';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'it' } }, { params: { lang: 'en' } }];
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const pois = await getPublishedFreePois();
+
+const mapMarkers = pois
+  .filter((p: any) => p.lat && p.lng)
+  .map((p: any) => {
+    const citySlug = (p.city || '').toLowerCase().trim();
+    const rawTags = Array.isArray(p.tag) ? p.tag : [];
+    const poiType = String(p.poi_type || '').toLowerCase().trim();
+    const tags = [
+      ...rawTags.map((t: any) => String(t).toLowerCase().trim()).filter(Boolean),
+      ...(poiType ? [poiType] : []),
+    ];
+
+    let iconBase = 'ico_masterpieces';
+    if (poiType === 'day_trip' || tags.includes('day_trip')) iconBase = 'ico_day_trip';
+    else if (tags.includes('hidden_gem')) iconBase = 'ico_hidden_gems';
+    else if (poiType === 'fai_landmark' || tags.includes('fai_landmark')) iconBase = 'ico_fai_landmark';
+    else if (tags.includes('oasis_peace')) iconBase = 'ico_oasis_peace';
+    else if (tags.includes('wow_views')) iconBase = 'ico_wow_views';
+    else if (tags.includes('epic_story')) iconBase = 'ico_epic_story';
+    else if (tags.includes('art_museums')) iconBase = 'ico_art_museums';
+    else if (tags.includes('churches')) iconBase = 'ico_churches';
+    else if (tags.includes('craftsmanship')) iconBase = 'ico_craftsmanship';
+    else if (tags.includes('gourmet') || tags.includes('delicatessen')) iconBase = 'ico_delicatessen';
+    else if (tags.includes('dolci_gelati') || tags.includes('ice_cream') || tags.includes('pastry')) iconBase = 'ico_sweets';
+    else if (tags.includes('local_cuisine')) iconBase = 'ico_local_cuisine';
+
+    return {
+      id: p.poi_id,
+      city: citySlug,
+      cityLabel: getCityLabel(citySlug, lang),
+      name: p[`name_${lang}`] || p.name_it,
+      intro: (p[`intro_${lang}`] || p.intro_it || '').slice(0, 120) + '...',
+      lat: Number(p.lat),
+      lng: Number(p.lng),
+      iconBase,
+      tags,
+      url: `/${lang}/${citySlug}/${p.poi_id}/`,
+      image: getMediaUrl('pois', citySlug, p.poi_id, p.card_images?.[0] || 'cover.jpg'),
+    };
+  });
+---
+
+<BaseLayout
+  title={lang === 'it' ? 'Mappa Interattiva Monumenti e Musei | Esplorando' : 'Interactive Map of Monuments & Museums | Esplorando'}
+  description={lang === 'it' ? 'Esplora sulla mappa tutti i monumenti, le chiese e i musei di Roma, Firenze, Venezia, Milano e Napoli.' : 'Explore all monuments, churches, and museums in Rome, Florence, Venice, Milan, and Naples on our interactive map.'}
+  lang={lang}
+  canonicalPath={`/${lang}/mappa/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/mappa/`}
+>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet" />
+
+  <section class="container" style="padding-top:24px;">
+    <nav style="font-size:0.88rem;color:var(--text-tertiary);margin-bottom:12px;">
+      <a href={`/${lang}/`}>Home</a> › <span>{lang === 'it' ? 'Mappa Interattiva' : 'Interactive Map'}</span>
+    </nav>
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <div>
+        <h1 style="margin:0 0 6px;">{lang === 'it' ? 'Mappa dei Punti di Interesse' : 'Points of Interest Map'}</h1>
+        <p style="color:var(--text-tertiary);margin:0;">
+          {lang === 'it'
+            ? `Esplora ${mapMarkers.length} luoghi d’arte e storia. Clicca su un segnaposto per leggere l’anteprima.`
+            : `Explore ${mapMarkers.length} art and history landmarks. Click a pin to read the preview.`}
+        </p>
+      </div>
+      <button id="toggle-3d-btn" type="button" class="btn-outline" style="height:36px;font-size:14px;">
+        3D: OFF
+      </button>
+    </div>
+
+    <!-- Filtri Città -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" id="city-filters">
+      <button data-city="all" class="filter-btn active">{lang === 'it' ? 'Tutte le città' : 'All cities'}</button>
+      <button data-city="roma" class="filter-btn">{getCityLabel('roma', lang)}</button>
+      <button data-city="firenze" class="filter-btn">{getCityLabel('firenze', lang)}</button>
+      <button data-city="venezia" class="filter-btn">{getCityLabel('venezia', lang)}</button>
+      <button data-city="milano" class="filter-btn">{getCityLabel('milano', lang)}</button>
+      <button data-city="napoli" class="filter-btn">{getCityLabel('napoli', lang)}</button>
+    </div>
+
+    <!-- Filtri Tematici (stessi tag dell'app) -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;" id="tag-filters">
+      <button data-tag="all" class="tag-btn active">{lang === 'it' ? 'Tutte le categorie' : 'All categories'}</button>
+      <button data-tag="masterpieces" class="tag-btn">{lang === 'it' ? 'Capolavori' : 'Masterpieces'}</button>
+      <button data-tag="hidden_gem" class="tag-btn">{lang === 'it' ? 'Tesori Nascosti' : 'Hidden Gems'}</button>
+      <button data-tag="art_museums" class="tag-btn">{lang === 'it' ? 'Musei' : 'Museums'}</button>
+      <button data-tag="churches" class="tag-btn">{lang === 'it' ? 'Chiese' : 'Churches'}</button>
+      <button data-tag="wow_views" class="tag-btn">{lang === 'it' ? 'Panorami' : 'Views'}</button>
+      <button data-tag="oasis_peace" class="tag-btn">{lang === 'it' ? 'Oasi di Pace' : 'Oasis of Peace'}</button>
+    </div>
+
+    <div id="map" style="width:100%;height:70vh;min-height:520px;border-radius:16px;overflow:hidden;border:1px solid var(--border-secondary);box-shadow:var(--shadow-sm);"></div>
+  </section>
+
+  <style is:global>
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--bg-accent-solid);
+      color: var(--text-accent-primary);
+      border-color: var(--bg-accent-solid);
+    }
+    .tag-btn {
+      padding: 5px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--turquoise-400);
+      background: var(--turquoise-50);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--turquoise-800);
+      cursor: pointer;
+    }
+    .tag-btn.active {
+      background: var(--turquoise-200);
+      border-color: var(--turquoise-700);
+    }
+    .esplorando-pin {
+      width: 38px;
+      height: 38px;
+      cursor: pointer;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      transition: transform 0.15s ease;
+    }
+    .esplorando-pin:hover,
+    .esplorando-pin.selected {
+      transform: scale(1.18);
+      z-index: 10;
+    }
+    .mapboxgl-popup-content {
+      border-radius: 14px !important;
+      padding: 14px !important;
+      box-shadow: 0 10px 25px rgba(10, 13, 18, 0.16) !important;
+      font-family: var(--font-body) !important;
+    }
+  </style>
+
+  <script is:inline src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js"></script>
+  <script define:vars={{ mapMarkers, token: import.meta.env.PUBLIC_MAPBOX_TOKEN, lang }}>
+    mapboxgl.accessToken = token;
+
+    // Stessi centri e zoom di MapPage._getQueryZoom() in Flutter
+    const cityCenters = {
+      all: { center: [12.4964, 42.5], zoom: 5.2 },
+      roma: { center: [12.4964, 41.9028], zoom: 12.8 },
+      firenze: { center: [11.2558, 43.7696], zoom: 13.5 },
+      venezia: { center: [12.3155, 45.4408], zoom: 14.0 },
+      milano: { center: [9.1900, 45.4642], zoom: 13.0 },
+      napoli: { center: [14.2681, 40.8518], zoom: 13.0 },
+    };
+
+    const STYLE_2D = 'mapbox://styles/fmanc73/cmcsvm03o051s01r1fvwfdwqy';
+    const STYLE_3D = 'mapbox://styles/fmanc73/cmll6q93b000301saar1whfca';
+
+    // Legge eventuale ?city=roma dall'URL
+    const params = new URLSearchParams(window.location.search);
+    const paramCity = (params.get('city') || '').toLowerCase().trim();
+    let currentCity = cityCenters[paramCity] ? paramCity : 'all';
+    let currentTag = 'all';
+    let is3D = false;
+
+    const initialView = cityCenters[currentCity];
+
+    const map = new mapboxgl.Map({
+      container: 'map',
+      style: STYLE_2D,
+      center: initialView.center,
+      zoom: initialView.zoom,
+      language: lang,
+    });
+
+    map.addControl(new mapboxgl.NavigationControl());
+
+    let activeMarkers = [];
+    let selectedPinEl = null;
+    let selectedPinBase = null;
+
+    function selectPinElement(el, iconBase) {
+      if (selectedPinEl && selectedPinBase) {
+        selectedPinEl.classList.remove('selected');
+        selectedPinEl.style.backgroundImage = `url('/images/markers/${selectedPinBase}_off.png')`;
+      }
+      el.classList.add('selected');
+      el.style.backgroundImage = `url('/images/markers/${iconBase}_on.png')`;
+      selectedPinEl = el;
+      selectedPinBase = iconBase;
+    }
+
+    function renderMarkers() {
+  activeMarkers.forEach((m) => m.remove());
+  activeMarkers = [];
+  selectedPinEl = null;
+  selectedPinBase = null;
+
+  const filtered = mapMarkers.filter((m) => {
+    const matchCity = currentCity === 'all' || m.city === currentCity;
+    const matchTag = currentTag === 'all' || m.tags.includes(currentTag);
+    return matchCity && matchTag;
+  });
+
+  filtered.forEach((item) => {
+    const el = document.createElement('div');
+    el.className = 'esplorando-pin';
+    el.style.width = '40px';
+    el.style.height = '40px';
+    el.style.backgroundImage = `url('/images/markers/${item.iconBase}_off.png')`;
+    el.style.backgroundSize = 'contain';
+    el.style.backgroundRepeat = 'no-repeat';
+    el.style.backgroundPosition = 'center bottom';
+    el.style.cursor = 'pointer';
+    el.title = item.name;
+
+    const popupHtml = `
+      <div style="width:230px;">
+        <img src="${item.image}" alt="${item.name}" style="width:100%;height:115px;object-fit:cover;border-radius:10px;margin-bottom:8px;" />
+        <div style="font-family:var(--font-display);font-size:0.72rem;font-weight:700;color:#088AB2;text-transform:uppercase;">${item.cityLabel}</div>
+        <strong style="font-family:var(--font-display);font-size:1rem;display:block;margin:2px 0 4px;color:#181D27;">${item.name}</strong>
+        <p style="font-size:0.84rem;color:#535862;margin:0 0 10px;line-height:1.35;">${item.intro}</p>
+        <a href="${item.url}" class="btn-primary" style="width:100%;height:34px;font-size:0.84rem;">
+          ${lang === 'it' ? 'Apri scheda' : 'View details'}
+        </a>
+      </div>
+    `;
+
+    const popup = new mapboxgl.Popup({ offset: 32 }).setHTML(popupHtml);
+    popup.on('close', () => {
+      if (selectedPinEl === el) {
+        el.classList.remove('selected');
+        el.style.backgroundImage = `url('/images/markers/${item.iconBase}_off.png')`;
+        selectedPinEl = null;
+        selectedPinBase = null;
+      }
+    });
+
+    el.addEventListener('click', () => {
+      selectPinElement(el, item.iconBase);
+      map.flyTo({ center: [item.lng, item.lat], zoom: Math.max(map.getZoom(), 15.2), duration: 900 });
+    });
+
+    const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+      .setLngLat([item.lng, item.lat])
+      .setPopup(popup)
+      .addTo(map);
+
+    activeMarkers.push(marker);
+  });
+}
+
+document.querySelectorAll('#city-filters .filter-btn').forEach((b) => {
+  b.classList.toggle('active', b.dataset.city === currentCity);
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#city-filters .filter-btn').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    currentCity = b.dataset.city;
+    const target = cityCenters[currentCity] || cityCenters.all;
+    map.flyTo({ center: target.center, zoom: target.zoom, pitch: is3D ? 60 : 0, duration: 1200 });
+    renderMarkers();
+  });
+});
+
+document.querySelectorAll('#tag-filters .tag-btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#tag-filters .tag-btn').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    currentTag = b.dataset.tag;
+    renderMarkers();
+  });
+});
+
+const btn3d = document.getElementById('toggle-3d-btn');
+btn3d?.addEventListener('click', () => {
+  is3D = !is3D;
+  btn3d.textContent = is3D ? '3D: ON' : '3D: OFF';
+  map.setStyle(is3D ? STYLE_3D : STYLE_2D);
+  map.easeTo({ pitch: is3D ? 60 : 0, duration: 600 });
+});
+
+map.on('load', renderMarkers);
+renderMarkers();
+  </script>
+</BaseLayout>

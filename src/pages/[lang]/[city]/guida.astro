@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getPublishedEssentials, getMediaUrl, getCityLabel, type Lang } from '../../../lib/supabase';
+
+export async function getStaticPaths() {
+  const cities = await getPublishedEssentials();
+  const paths = [];
+  for (const lang of ['it', 'en'] as Lang[]) {
+    for (const c of cities) {
+      paths.push({
+        params: { lang, city: c.city.toLowerCase() },
+        props: { essential: c },
+      });
+    }
+  }
+  return paths;
+}
+
+const { lang, city } = Astro.params as { lang: Lang; city: string };
+const { essential } = Astro.props;
+const cityLabel = getCityLabel(city, lang);
+
+const splitBlocks = (raw: string | null) =>
+  (raw || '').split('[DIV]').map(b => b.trim()).filter(Boolean);
+
+const districts = splitBlocks(essential[`districts_${lang}`] || essential.districts_it);
+const tips = splitBlocks(essential[`tips_${lang}`] || essential.tips_it);
+const gettingThere = splitBlocks(essential[`getting_there_${lang}`] || essential.getting_there_it);
+const movingAround = splitBlocks(essential[`moving_around_${lang}`] || essential.moving_around_it);
+const coverUrl = getMediaUrl('essentials', city, city, essential.card_images?.[0] || 'cover.jpg');
+---
+
+<BaseLayout
+  title={`${lang === 'it' ? 'Guida di' : 'Travel Guide to'} ${cityLabel}: ${lang === 'it' ? 'Quartieri, Trasporti e Consigli' : 'Districts, Transport & Tips'} | Esplorando`}
+  description={(essential[`intro_${lang}`] || essential.intro_it || '').slice(0, 158)}
+  lang={lang}
+  canonicalPath={`/${lang}/${city}/guida/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/guida/`}
+  ogImage={coverUrl}
+>
+  <article class="container" style="max-width:860px;padding-top:28px;">
+    <nav style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+      <a href={`/${lang}/`}>Home</a> › <span>{lang === 'it' ? 'Guida Pratica' : 'Practical Guide'}</span>
+    </nav>
+    <h1 style="font-size:2.3rem;margin:0 0 12px;">
+      {lang === 'it' ? `Guida completa di ${cityLabel}` : `Complete Guide to ${cityLabel}`}
+    </h1>
+    <p style="font-size:1.15rem;color:var(--muted);margin-bottom:24px;">
+      {essential[`intro_${lang}`] || essential.intro_it}
+    </p>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px;">
+      <a href={`/${lang}/${city}/biglietti-tour/`} class="btn-primary">
+        {lang === 'it' ? `Biglietti e Tour a ${cityLabel}` : `Tickets & Tours in ${cityLabel}`}
+      </a>
+      <a href={`/${lang}/mappa/`} style="padding:12px 20px;border:1px solid var(--border);border-radius:10px;background:#fff;font-weight:600;">
+        {lang === 'it' ? 'Vedi su Mappa' : 'View on Map'}
+      </a>
+    </div>
+
+    <h2>{lang === 'it' ? 'Storia e Identità' : 'History & Identity'}</h2>
+    {(essential[`description_${lang}`] || essential.description_it || '').split('\n\n').map((p: string) => (
+      <p>{p}</p>
+    ))}
+
+    <h2>{lang === 'it' ? 'I Quartieri Storici' : 'Historic Districts'}</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:32px;">
+      {districts.map((block: string) => {
+        const lines = block.split('\n').filter(Boolean);
+        const heading = lines[0]?.replace(/\*/g, '') || '';
+        const body = lines.slice(1).join(' ');
+        return (
+          <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;">
+            <strong style="display:block;font-size:1.05rem;color:var(--brand-dark);margin-bottom:6px;">{heading}</strong>
+            <p style="margin:0;font-size:0.93rem;color:var(--muted);">{body}</p>
+          </div>
+        );
+      })}
+    </div>
+
+    <h2>{lang === 'it' ? 'Quando andare e consigli pratici' : 'Best Time to Visit & Practical Tips'}</h2>
+    {tips.map((block: string) => (
+      <p style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+        {block.replace(/\*\*/g, '')}
+      </p>
+    ))}
+
+    <h2>{lang === 'it' ? 'Come arrivare e muoversi' : 'Getting There & Moving Around'}</h2>
+    <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:24px;">
+      {essential.station_name && <p><strong>{lang === 'it' ? 'Stazione Principale:' : 'Main Station:'}</strong> {essential.station_name} ({essential.station_address})</p>}
+      {essential.airport_name && <p><strong>{lang === 'it' ? 'Aeroporto:' : 'Airport:'}</strong> {essential.airport_name} ({essential.airport_address})</p>}
+      {essential.touristpass_name && (
+        <p>
+          <strong>City Pass:</strong> <a href={essential.touristpass_url} target="_blank" rel="noopener">{essential.touristpass_name}</a> — {essential.touristpass_description}
+        </p>
+      )}
+      {gettingThere.map((g: string) => <p style="font-size:0.94rem;">{g.replace(/\*\*/g, '')}</p>)}
+      {movingAround.map((m: string) => <p style="font-size:0.94rem;">{m.replace(/\*\*/g, '')}</p>)}
+    </div>
+  </article>
+</BaseLayout>

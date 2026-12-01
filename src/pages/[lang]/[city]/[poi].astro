@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getPublishedFreePois, getMediaUrl, getCityLabel, type Lang } from '../../../lib/supabase';
+
+export async function getStaticPaths() {
+  const pois = await getPublishedFreePois();
+  const paths = [];
+  for (const lang of ['it', 'en'] as Lang[]) {
+    for (const poi of pois) {
+      paths.push({
+        params: { lang, city: poi.city.toLowerCase(), poi: poi.poi_id },
+        props: { poi },
+      });
+    }
+  }
+  return paths;
+}
+
+const { lang, city } = Astro.params as { lang: Lang; city: string };
+const { poi } = Astro.props;
+
+const name = poi[`name_${lang}`] || poi.name_it;
+const intro = poi[`intro_${lang}`] || poi.intro_it;
+const descFree = poi[`desc_free_${lang}`] || poi.desc_free_it;
+const didYouKnow1 = poi[`did_you_know_1_${lang}`] || poi.did_you_know_1_it;
+const cityLabel = getCityLabel(city, lang);
+const coverUrl = getMediaUrl('pois', city, poi.poi_id, poi.card_images?.[0] || 'cover.jpg');
+const credits = Array.isArray(poi.copyright_data) ? poi.copyright_data.filter((c: any) => c?.author) : [];
+
+const schemaJson = {
+  '@context': 'https://schema.org',
+  '@type': 'TouristAttraction',
+  name,
+  description: intro,
+  image: coverUrl,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: poi.address || '',
+    addressLocality: cityLabel,
+    addressCountry: 'IT',
+  },
+  geo: poi.lat && poi.lng ? {
+    '@type': 'GeoCoordinates',
+    latitude: poi.lat,
+    longitude: poi.lng,
+  } : undefined,
+};
+---
+
+<BaseLayout
+  title={`${name} (${cityLabel}): ${lang === 'it' ? 'Storia, Orari e Biglietti' : 'History, Hours & Tickets'} | Esplorando`}
+  description={intro.slice(0, 158)}
+  lang={lang}
+  canonicalPath={`/${lang}/${city}/${poi.poi_id}/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/${poi.poi_id}/`}
+  ogImage={coverUrl}
+  jsonLd={schemaJson}
+>
+  <article class="container" style="max-width:820px;padding-top:28px;">
+    <nav style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+      <a href={`/${lang}/`}>Home</a> › <a href={`/${lang}/${city}/`}>{cityLabel}</a> › <span>{name}</span>
+    </nav>
+    <h1 style="font-size:2.2rem;line-height:1.2;margin:0 0 12px;">{name}</h1>
+    <p style="font-size:1.15rem;color:var(--muted);margin:0 0 20px;">{intro}</p>
+
+    <figure style="margin:0 0 24px;">
+      <img src={coverUrl} alt={name} style="width:100%;max-height:460px;object-fit:cover;border-radius:16px;" />
+      {credits.length > 0 && (
+        <figcaption style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
+          Photo: {credits[0].author} ({credits[0].license})
+        </figcaption>
+      )}
+    </figure>
+
+    <!-- Scheda Info Pratiche -->
+    <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;font-size:0.92rem;">
+      {poi.address && <div><strong>{lang === 'it' ? 'Indirizzo:' : 'Address:'}</strong><br />{poi.address}</div>}
+      {poi.average_visit_duration?.[0] && <div><strong>{lang === 'it' ? 'Durata media:' : 'Avg. visit:'}</strong><br />{poi.average_visit_duration[0]} min</div>}
+      {poi.has_ticket && (
+        <div>
+          <a href={`/${lang}/${city}/biglietti-tour/`} class="btn-primary" style="padding:8px 14px;font-size:0.85rem;">
+            {lang === 'it' ? 'Biglietti & Tour Viator' : 'Viator Tickets & Tours'}
+          </a>
+        </div>
+      )}
+    </div>
+
+    <!-- Contenuto Narrativo Free -->
+    <section style="font-size:1.05rem;">
+      {descFree.split('\n\n').map((paragraph: string) => (
+        <p style="margin-bottom:18px;">{paragraph}</p>
+      ))}
+    </section>
+
+    <!-- Box Paywall / Funnel verso l'App Mobile -->
+    <div style="background:linear-gradient(135deg,#088AB2,#0B4A6F);color:#fff;border-radius:16px;padding:28px;margin:32px 0;">
+      <h2 style="margin:0 0 8px;font-size:1.35rem;">
+        {lang === 'it'
+          ? `Continua la visita di ${name} nell'app Esplorando`
+          : `Continue your visit to ${name} in the Esplorando app`}
+      </h2>
+      <p style="margin:0 0 18px;opacity:0.92;">
+        {lang === 'it'
+          ? 'Ascolta l’audioguida completa narrata da Dante, scopri tutti i capitoli nascosti dell’opera e chiedi consigli in tempo reale durante la visita.'
+          : 'Listen to the full audio guide narrated by Dante, unlock all hidden chapters, and ask real-time questions during your visit.'}
+      </p>
+      <a href="/app/" style="display:inline-block;background:#fff;color:#088AB2;font-weight:700;padding:12px 22px;border-radius:10px;text-decoration:none;">
+        {lang === 'it' ? 'Apri nell’App Esplorando' : 'Open in Esplorando App'}
+      </a>
+    </div>
+
+    <!-- Singola Curiosità Free -->
+    {didYouKnow1 && (
+      <aside style="background:#F0F9FF;border-left:4px solid var(--brand);padding:18px 20px;border-radius:0 12px 12px 0;">
+        <strong style="display:block;color:var(--brand-dark);margin-bottom:6px;">
+          {lang === 'it' ? 'Lo sapevi?' : 'Did you know?'}
+        </strong>
+        <p style="margin:0;font-size:0.98rem;">{didYouKnow1}</p>
+      </aside>
+    )}
+  </article>
+</BaseLayout>

@@ -1,0 +1,367 @@
+{
+  "Display 2xl": {
+    "Regular": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-2xl",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-2xl"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-2xl",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-2xl"
+    },
+    "Semibold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-2xl",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-2xl"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-2xl",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-2xl"
+    }
+  },
+  "Display xl": {
+    "Regular": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xl",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xl"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xl",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xl"
+    },
+    "Semibold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xl",
+      "fontWeight": "Font weight.semibold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xl"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xl",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xl"
+    }
+  },
+  "Display lg": {
+    "Regular": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-lg",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-lg"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-lg",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-lg"
+    },
+    "Semibold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-lg",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-lg"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-lg",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-lg"
+    }
+  },
+  "Display md": {
+    "Regular": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-md",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-md"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-md",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-md"
+    },
+    "Semibold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-md",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-md"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-md",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-md"
+    }
+  },
+  "Display sm": {
+    "Regular": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-sm",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-sm"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-sm",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-sm"
+    },
+    "Semibold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-sm",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-sm"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-sm",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-sm"
+    }
+  },
+  "Display xs": {
+    "Regular": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xs",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xs"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xs",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xs"
+    },
+    "Semibold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xs",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xs"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.display-xs",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xs"
+    }
+  },
+  "Text xl": {
+    "Light": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xl",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "Regular": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xl",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xl",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xl",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "CTA": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.text-xl",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.display-xs"
+    }
+  },
+  "Text lg": {
+    "Light": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-lg",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "Regular": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-lg",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-lg",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-lg",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    },
+    "CTA": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.text-lg",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xl"
+    }
+  },
+  "Text md": {
+    "Light": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-md",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-md"
+    },
+    "Regular": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-md",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-md"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-md",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-md"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-md",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-md"
+    },
+    "CTA": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.text-md",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-md"
+    }
+  },
+  "Text sm": {
+    "Light": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-sm",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-sm"
+    },
+    "Regular": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-sm",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-sm"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-sm",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-sm"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-sm",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-sm"
+    },
+    "CTA": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.text-sm",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-sm"
+    }
+  },
+  "Text xs": {
+    "Light": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xs",
+      "fontWeight": "Font weight.light",
+      "letterSpacing": "-2%",
+      "lineHeight": "Line height.text-xs"
+    },
+    "Regular": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xs",
+      "fontWeight": "Font weight.regular",
+      "letterSpacing": "-1%",
+      "lineHeight": "Line height.text-xs"
+    },
+    "Medium": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xs",
+      "fontWeight": "Font weight.medium",
+      "letterSpacing": "-1%",
+      "lineHeight": "Line height.text-xs"
+    },
+    "Bold": {
+      "fontFamily": "Font family.font-family-body",
+      "fontSize": "Font size.text-xs",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-1%",
+      "lineHeight": "Line height.text-xs"
+    },
+    "CTA": {
+      "fontFamily": "Font family.font-family-display",
+      "fontSize": "Font size.text-xs",
+      "fontWeight": "Font weight.bold",
+      "letterSpacing": "-1%",
+      "lineHeight": "Line height.text-xs"
+    }
+  }
+}

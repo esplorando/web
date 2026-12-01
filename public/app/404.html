@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Esplorando - Page Not Found</title>
+  <meta name="description" content="Get in touch with the Esplorando team for inquiries and support.">
+
+  <link href="./images/j8f2sZLbKKlB1ePr4YsPSvl3cw.png" rel="icon" media="(prefers-color-scheme: light)">
+  <link href="./images/MUZs9WYIbDR69z4MbUev7a4.png" rel="icon" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="./images/2HR68SI6z1TbnebIJrWPKd65EXw.png">
+
+  <!-- Caricamento dei Font e Stili NATIVI -->
+  <link rel="stylesheet" href="./css/font.css">
+  <link rel="stylesheet" href="./css/animation.css">
+  <link rel="stylesheet" href="./css/legal.css">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+
+  <!-- Google Analytics / gtag -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SN6CLHG0VD"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SN6CLHG0VD');
+  </script>
+
+  <style>
+    :root {
+      --brand-accent: #40e0d0;
+    }
+
+    /* Layout Reset & Structure */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body, html {
+      height: 100%;
+      background-color: #ffffff;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Expletus Sans', sans-serif;
+    }
+
+    /* Container a Due Colonne */
+    .split-layout {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start; /* Allinea gli elementi flex (logo, bottoni, badge) a sinistra */
+      text-align: left;         /* Allinea tutto il testo a sinistra */
+      padding: 40px 60px;
+      max-width: 650px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    /* Forza l'allineamento a sinistra dell'intestazione */
+    .header, 
+    .legal-header {
+      text-align: left !important;
+    }
+
+    /* Rimuove l'allineamento centrato dal contenitore della scheda se ereditato */
+    .card {
+      text-align: left;
+    }
+
+    .brand-logo {
+      max-width: 180px;
+      height: auto;
+      margin-bottom: 24px;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 700;
+      color: #181d27;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Colonna Destra (Immagine Venezia) */
+    .side-column {
+      flex: 1;
+      background-image: url('images/bkg_venezia.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      min-height: 100vh;
+    }
+
+    /* Responsive Design (Mobile) */
+    @media (max-width: 900px) {
+      .split-layout {
+        flex-direction: column-reverse;
+      }
+      
+      .side-column {
+        min-height: 300px;
+        flex: none;
+      }
+
+      .content-column {
+        padding: 40px 24px;
+        max-width: 100%;
+      }
+    }
+    
+    
+  </style>
+</head>
+
+<body>
+
+  <div class="card-container">
+    <div class="card">
+      <div class="split-layout">
+        
+        <!-- Colonna Sinistra: Form e Informazioni -->
+        <main class="column">
+          
+          <header class="legal-header">
+            <a href="./">
+              <img src="images/logo_brand.png" alt="Esplorando Logo" class="brand-logo">
+            </a>
+            
+            <!--div>
+              <span class="legal-badge">Error 404</span>
+            </div-->
+
+            <h1 class="title">Page Not Found</h1>
+            
+            <p>
+              Sorry, the page you are looking for doesn't exist or has been moved.
+            </p>
+             <!-- Pulsante Ritorno -->
+              <div style="text-align: center; margin-top: 36px;">
+                <a href="./" class="btn-back">Back to Home Page</a>
+              </div>
+          </header>
+
+        </main>
+
+        <!-- Colonna Destra: Immagine di Sfondo -->
+        <aside class="side-column" aria-hidden="true"></aside>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Script Ufficiale Web3Forms -->
+  <script src="https://web3forms.com/client/script.js" async defer></script>
+
+</body>
+
+</html>

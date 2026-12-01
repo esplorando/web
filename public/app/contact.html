@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Esplorando - Contact Us</title>
+  <meta name="description" content="Get in touch with the Esplorando team for inquiries and support.">
+
+  <link href="./images/j8f2sZLbKKlB1ePr4YsPSvl3cw.png" rel="icon" media="(prefers-color-scheme: light)">
+  <link href="./images/MUZs9WYIbDR69z4MbUev7a4.png" rel="icon" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="./images/2HR68SI6z1TbnebIJrWPKd65EXw.png">
+
+  <!-- Caricamento dei Font e Stili NATIVI -->
+  <link rel="stylesheet" href="./css/font.css">
+  <link rel="stylesheet" href="./css/animation.css">
+  <link rel="stylesheet" href="./css/legal.css">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+
+  <!-- Google Analytics / gtag -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SN6CLHG0VD"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SN6CLHG0VD');
+  </script>
+
+  <style>
+    :root {
+      --brand-accent: #40e0d0;
+    }
+
+    /* Layout Reset & Structure */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Expletus Sans', sans-serif;
+    }
+
+    body, html {
+      height: 100%;
+      background-color: #ffffff;
+    }
+
+    /* Container a Due Colonne */
+    .split-layout {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Colonna Sinistra (Contenuto e Form) */
+    .content-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 40px 60px;
+      max-width: 650px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .brand-logo {
+      max-width: 180px;
+      height: auto;
+      margin-bottom: 24px;
+    }
+
+    .contact-title {
+      font-size: 32px;
+      font-weight: 700;
+      color: #181d27;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .contact-intro {
+      font-size: 15px;
+      color: #535861;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+
+    /* Colonna Destra (Immagine Venezia) */
+    .side-column {
+      flex: 1;
+      background-image: url('images/bkg_venezia.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      min-height: 100vh;
+    }
+
+    /* Modulo e Input */
+    .contact-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .contact-form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #535861;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .contact-form-input, 
+    .contact-form-textarea {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      background: #f2f2f2;
+      border: 1px solid transparent;
+      color: #181d27;
+      outline: none;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .contact-form-textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .contact-form-input:focus, 
+    .contact-form-textarea:focus {
+      background: #ffffff;
+      border-color: var(--brand-accent);
+    }
+
+    .contact-submit-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      background-color: var(--brand-accent);
+      color: #1a5a53;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(10, 12, 18, 0.08);
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .contact-submit-btn:hover {
+      background-color: #36cbbe;
+      transform: translateY(-2px);
+    }
+
+    /* Responsive Design (Mobile) */
+    @media (max-width: 900px) {
+      .split-layout {
+        flex-direction: column-reverse;
+      }
+      
+      .side-column {
+        min-height: 300px;
+        flex: none;
+      }
+
+      .content-column {
+        padding: 40px 24px;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card-container">
+    <div class="card">
+      <div class="split-layout">
+        
+        <!-- Colonna Sinistra: Form e Informazioni -->
+        <main class="content-column">
+          
+          <header class="contact-header">
+            <a href="./">
+              <img src="images/logo_brand.png" alt="Esplorando Logo" class="brand-logo">
+            </a>
+            
+            <!--div>
+              <span class="legal-badge">Support &amp; Inquiries</span>
+            </div-->
+
+            <h1 class="contact-title">Get in Touch</h1>
+            
+            <p class="contact-intro">
+              Please fill out the information below to send your inquiry. We will get in touch with you as soon as possible!
+            </p>
+          </header>
+
+          <!-- Form Contatti Integrato con Web3Forms -->
+          <section class="newsletter-form-container">
+            <form id="contact-form" action="https://api.web3forms.com/submit" method="POST">
+              <!-- Web3Forms Access Key -->
+              <input type="hidden" name="access_key" value="7706d560-3c6a-4ca8-9bfb-06a0411e8c0f">
+
+              <div class="contact-form-group">
+                <label class="contact-form-label" for="name">Name</label>
+                <input type="text" id="name" name="name" class="contact-form-input" placeholder="Your name" required>
+              </div>
+
+              <div class="contact-form-group">
+                <label class="contact-form-label" for="email">Email</label>
+                <input type="email" id="email" name="email" class="contact-form-input" placeholder="Your email" required>
+              </div>
+
+              <div class="contact-form-group">
+                <label class="contact-form-label" for="message">Message</label>
+                <textarea id="message" name="message" class="contact-form-textarea" placeholder="Write your message..." required></textarea>
+              </div>
+
+              <!-- hCaptcha Integrato -->
+              <div class="h-captcha" data-captcha="true" style="margin-bottom: 20px;"></div>
+
+              <!-- Anti-spam Honeypot -->
+              <input type="checkbox" name="botcheck" class="hidden" style="display: none;">
+              
+              <!-- Redirect dopo l'invio -->
+              <input type="hidden" name="redirect" value="https://esplorando.ai/thank_you.html">
+              
+              <button type="submit" class="contact-submit-btn">Send Message</button>
+            </form>
+          </section>
+
+        </main>
+
+        <!-- Colonna Destra: Immagine di Sfondo -->
+        <aside class="side-column" aria-hidden="true"></aside>
+
+          </div>
+          </div>
+
+      </div>
+
+  <!-- Script di controllo hCaptcha -->
+  <script>
+    const form = document.getElementById('contact-form');
+    form.addEventListener('submit', function(e) {
+      const hCaptcha = form.querySelector('textarea[name=h-captcha-response]');
+      if (!hCaptcha || !hCaptcha.value) {
+        e.preventDefault();
+        alert("Please complete the hCaptcha challenge before submitting the form.");
+        return;
+      }
+    });
+  </script>
+
+  <!-- Script Ufficiale Web3Forms -->
+  <script src="https://web3forms.com/client/script.js" async defer></script>
+
+</body>
+
+</html>

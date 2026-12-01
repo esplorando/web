@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import { getPublishedItineraries, getPublishedFreePois, getMediaUrl, getCityLabel, type Lang } from '../../../../lib/supabase';
+
+export async function getStaticPaths() {
+  const [itineraries, pois] = await Promise.all([getPublishedItineraries(), getPublishedFreePois()]);
+  const paths = [];
+  for (const lang of ['it', 'en'] as Lang[]) {
+    for (const it of itineraries) {
+      const stops = (it.poi_list || [])
+        .map((id: string) => pois.find(p => p.poi_id === id))
+        .filter(Boolean);
+      paths.push({
+        params: { lang, city: it.city.toLowerCase(), itinerary: it.itinerary_id },
+        props: { itinerary: it, stops },
+      });
+    }
+  }
+  return paths;
+}
+
+const { lang, city } = Astro.params as { lang: Lang; city: string };
+const { itinerary, stops } = Astro.props;
+const title = itinerary[`name_${lang}`] || itinerary.name_it;
+const description = itinerary[`description_${lang}`] || itinerary.description_it;
+const cityLabel = getCityLabel(city, lang);
+---
+
+<BaseLayout
+  title={`${title} – ${lang === 'it' ? 'Itinerario a' : 'Itinerary in'} ${cityLabel} | Esplorando`}
+  description={description}
+  lang={lang}
+  canonicalPath={`/${lang}/${city}/itinerari/${itinerary.itinerary_id}/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/itinerari/${itinerary.itinerary_id}/`}
+>
+  <article class="container" style="max-width:820px;padding-top:28px;">
+    <nav style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+      <a href={`/${lang}/`}>Home</a> › <a href={`/${lang}/${city}/guida/`}>{cityLabel}</a> › <span>{title}</span>
+    </nav>
+
+    <h1 style="font-size:2.1rem;margin:0 0 12px;">{title}</h1>
+    <p style="font-size:1.12rem;color:var(--muted);margin:0 0 28px;">{description}</p>
+
+    <h2>{lang === 'it' ? `Le ${stops.length} tappe dell'itinerario` : `The ${stops.length} Itinerary Stops`}</h2>
+    <ol style="list-style:none;padding:0;display:flex;flex-direction:column;gap:18px;">
+      {stops.map((poi: any, idx: number) => {
+        const poiName = poi[`name_${lang}`] || poi.name_it;
+        const poiIntro = poi[`intro_${lang}`] || poi.intro_it;
+        const thumb = getMediaUrl('pois', city, poi.poi_id, poi.card_images?.[0] || 'cover.jpg');
+        return (
+          <li style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;gap:16px;align-items:center;">
+            <img src={thumb} alt={poiName} style="width:96px;height:96px;object-fit:cover;border-radius:10px;flex-shrink:0;" />
+            <div>
+              <span style="font-size:0.78rem;font-weight:700;color:var(--brand);text-transform:uppercase;">
+                {lang === 'it' ? `Tappa ${idx + 1}` : `Stop ${idx + 1}`}
+              </span>
+              <h3 style="margin:2px 0 6px;font-size:1.15rem;">
+                <a href={`/${lang}/${city}/${poi.poi_id}/`}>{poiName}</a>
+              </h3>
+              <p style="margin:0;font-size:0.9rem;color:var(--muted);">{poiIntro.slice(0, 140)}...</p>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  </article>
+</BaseLayout>

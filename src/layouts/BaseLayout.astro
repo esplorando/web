@@ -1,0 +1,296 @@
+---
+import { generateCssVariables } from '../lib/designTokens';
+
+interface Props {
+  title: string;
+  description: string;
+  lang: 'it' | 'en';
+  canonicalPath: string;
+  alternatePath: string;
+  ogImage?: string;
+  jsonLd?: Record<string, any> | Record<string, any>[];
+}
+
+const {
+  title,
+  description,
+  lang,
+  canonicalPath,
+  alternatePath,
+  ogImage = 'https://esplorando.ai/app/assets/MgDGauCB1vsmEedtSDNCIWcNSs.png',
+  jsonLd,
+} = Astro.props;
+
+const siteOrigin = 'https://esplorando.ai';
+const canonicalUrl = `${siteOrigin}${canonicalPath}`;
+const alternateUrl = `${siteOrigin}${alternatePath}`;
+const otherLang = lang === 'it' ? 'en' : 'it';
+const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const tokenCss = generateCssVariables();
+const pathSegments = canonicalPath.split('/').filter(Boolean); // es. ['it', 'roma', 'guida']
+const knownCities = ['roma', 'firenze', 'venezia', 'milano', 'napoli'];
+const activeCity = pathSegments[1] && knownCities.includes(pathSegments[1]) ? pathSegments[1] : null;
+const mapHref = activeCity ? `/${lang}/mappa/?city=${activeCity}` : `/${lang}/mappa/`;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang={lang} href={canonicalUrl} />
+    <link rel="alternate" hreflang={otherLang} href={alternateUrl} />
+    <link rel="alternate" hreflang="x-default" href={`${siteOrigin}/it/`} />
+
+    <!-- Favicon -->
+    <link href="/app/images/j8f2sZLbKKlB1ePr4YsPSvl3cw.png" rel="icon" media="(prefers-color-scheme: light)" />
+    <link href="/app/images/MUZs9WYIbDR69z4MbUev7a4.png" rel="icon" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/app/images/2HR68SI6z1TbnebIJrWPKd65EXw.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Esplorando" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Font Display (Expletus Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Expletus+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Font Body (Bespoke Serif dalla landing /app) -->
+    <link rel="stylesheet" href="/app/css/font.css?v=1.1" />
+
+    <!-- Variabili Design System generate dai JSON Flutter -->
+    <style set:html={tokenCss}></style>
+
+    {schemas.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+
+    <style is:global>
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: var(--font-size-text-md);
+        line-height: var(--line-height-text-md);
+        color: var(--text-secondary);
+        background: var(--bg-secondary);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      h1, h2, h3, h4, h5, h6 {
+        font-family: var(--font-display);
+        color: var(--text-primary);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-top: 0;
+      }
+
+      a {
+        color: var(--text-brand-tertiary);
+        text-decoration: none;
+        transition: color 0.15s ease;
+      }
+      a:hover {
+        color: var(--text-brand-secondary_hover);
+      }
+
+      .container {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* ============================================================
+         BOTTONI WEB (Altezza 40px, Radius 8px, Font Expletus text-md)
+         ============================================================ */
+      .btn-primary,
+      .btn-secondary,
+      .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: var(--radius-md); /* 8px */
+        font-family: var(--font-display);
+        font-size: var(--font-size-text-md); /* 16px = text-md */
+        line-height: var(--line-height-text-md); /* 24px */
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        text-decoration: none !important;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+
+      /* PrimaryButtonMd: sfondo bg-accent-solid (#40e0d0), testo Turquoise.800 (#1a5a53) */
+      .btn-primary {
+        background: var(--bg-accent-solid);
+        color: var(--text-accent-primary) !important;
+        border: 1px solid var(--bg-accent-solid);
+      }
+      .btn-primary:hover {
+        background: var(--bg-accent-solid_hover);
+        border-color: var(--bg-accent-solid_hover);
+        color: var(--text-accent-primary) !important;
+      }
+
+      /* SecondaryButtonMd: trasparente con bordo accent */
+      .btn-secondary {
+        background: transparent;
+        color: var(--text-accent-primary) !important;
+        border: 1px solid var(--bg-accent-solid);
+      }
+      .btn-secondary:hover {
+        background: var(--bg-accent-primary);
+      }
+
+      /* Outline neutra (per filtri / azioni secondarie su card) */
+      .btn-outline {
+        background: var(--bg-primary);
+        color: var(--text-primary) !important;
+        border: 1px solid var(--border-primary);
+      }
+      .btn-outline:hover {
+        background: var(--bg-primary_hover);
+        border-color: var(--gray-400);
+      }
+
+      /* ============================================================
+         BADGE DESIGN SYSTEM (Expletus Sans, border + tint)
+         ============================================================ */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 12px;
+        border-radius: var(--radius-md);
+        font-family: var(--font-display);
+        font-size: var(--font-size-text-xs);
+        line-height: var(--line-height-text-xs);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .badge-turquoise {
+        background: var(--turquoise-50);
+        border: 1px solid var(--turquoise-400);
+        color: var(--turquoise-800);
+      }
+      .badge-tangerine {
+        background: var(--tangerine-100);
+        border: 1px solid var(--tangerine-400);
+        color: var(--tangerine-800);
+      }
+      .badge-purple {
+        background: var(--purple-50);
+        border: 1px solid var(--purple-400);
+        color: var(--purple-700);
+      }
+      .badge-fuchsia {
+        background: var(--fuchsia-50);
+        border: 1px solid var(--fuchsia-400);
+        color: var(--fuchsia-700);
+      }
+      .badge-pink {
+        background: var(--pink-50);
+        border: 1px solid var(--pink-400);
+        color: var(--pink-700);
+      }
+
+      /* ============================================================
+         CARD & SUPERFICI (Ombra shadow-sm e bordi border-secondary)
+         ============================================================ */
+      .card {
+        background: var(--bg-primary);
+        border: 1px solid var(--border-secondary);
+        border-radius: var(--radius-2xl);
+        box-shadow: var(--shadow-sm);
+      }
+    </style>
+  </head>
+  <body>
+    <header style="background:var(--bg-primary);border-bottom:1px solid var(--border-secondary);position:sticky;top:0;z-index:50;">
+      <div class="container" style="display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px;">
+        <a href={`/${lang}/`} style="display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.35rem;color:var(--brand-700);letter-spacing:-0.02em;">
+          Esplorando
+        </a>
+        <nav style="display:flex;align-items:center;gap:16px;font-family:var(--font-display);font-size:var(--font-size-text-sm);font-weight:700;">
+          <a href={`/${lang}/`} style="color:var(--text-secondary);">{lang === 'it' ? 'Città' : 'Cities'}</a>
+          <a href={mapHref} style="color:var(--text-secondary);">{lang === 'it' ? 'Mappa Interattiva' : 'Interactive Map'}</a>
+          <a
+            href={alternatePath}
+            aria-label="Cambia lingua"
+            style="height:40px;padding:0 12px;display:inline-flex;align-items:center;border:1px solid var(--border-primary);border-radius:var(--radius-md);color:var(--text-primary);"
+          >
+            {otherLang.toUpperCase()}
+          </a>
+          <a href="/app/index.html" class="btn-primary">
+            {lang === 'it' ? 'Scarica App' : 'Get the App'}
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer id="download-app" style="background:var(--brand-950);color:var(--text-white);margin-top:64px;padding:48px 0 28px;">
+      <div class="container">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px;">
+          <div>
+            <strong style="font-family:var(--font-display);font-size:1.35rem;color:var(--turquoise-500);letter-spacing:-0.02em;">Esplorando</strong>
+            <p style="color:var(--gray-300);font-size:var(--font-size-text-sm);line-height:var(--line-height-text-sm);">
+              {lang === 'it'
+                ? 'La guida culturale intelligente con storie d’autore, audioguide e itinerari su misura nelle città d’arte italiane.'
+                : 'The smart cultural guide with curated stories, audio guides, and tailored itineraries across Italian art cities.'}
+            </p>
+          </div>
+          <div>
+            <strong style="display:block;font-family:var(--font-display);font-size:var(--font-size-text-md);margin-bottom:8px;">
+              {lang === 'it' ? 'Esplora su iOS e Android' : 'Explore on iOS & Android'}
+            </strong>
+            <p style="color:var(--gray-300);font-size:var(--font-size-text-sm);line-height:var(--line-height-text-sm);margin-bottom:16px;">
+              {lang === 'it'
+                ? 'Sblocca i racconti completi, le audioguide narrate da Dante e la navigazione offline.'
+                : 'Unlock full stories, audio guides narrated by Dante, and offline navigation.'}
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a href="/app/index.html" class="btn-primary">App Store</a>
+              <a href="/app/index.html" class="btn-secondary" style="color:var(--text-white) !important;border-color:var(--turquoise-500);">Google Play</a>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--brand-800);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-family:var(--font-body);font-size:var(--font-size-text-xs);color:var(--gray-400);">
+          <span>© 2026 Dante AI srl — Esplorando. {lang === 'it' ? 'Tutti i diritti riservati.' : 'All rights reserved.'}</span>
+          <a href="https://admin.esplorando.ai" target="_blank" rel="noopener" style="color:var(--gray-300);text-decoration:underline;">
+            {lang === 'it' ? 'Area Riservata (Admin)' : 'Partner & Admin Login'}
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

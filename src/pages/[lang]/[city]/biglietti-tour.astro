@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getPublishedEssentials, getCityLabel, type Lang } from '../../../lib/supabase';
+
+export async function getStaticPaths() {
+  const cities = await getPublishedEssentials();
+  const paths = [];
+  for (const lang of ['it', 'en'] as Lang[]) {
+    for (const c of cities) {
+      paths.push({
+        params: { lang, city: c.city.toLowerCase() },
+        props: { essential: c },
+      });
+    }
+  }
+  return paths;
+}
+
+const { lang, city } = Astro.params as { lang: Lang; city: string };
+const { essential } = Astro.props;
+const cityLabel = getCityLabel(city, lang);
+
+let tours: any[] = [];
+if (essential.viator_destination_id) {
+  try {
+    const res = await fetch(
+      `${import.meta.env.PUBLIC_WORKER_URL}/api/viator?destinationId=${essential.viator_destination_id}&lang=${lang}`
+    );
+    if (res.ok) {
+      const json = await res.json();
+      tours = json.products || [];
+    }
+  } catch (e) {
+    console.warn(`Viator fetch fallito per ${city}:`, e);
+  }
+}
+---
+
+<BaseLayout
+  title={`${lang === 'it' ? 'Biglietti Salta-Fila e Tour Guidati a' : 'Skip-the-Line Tickets & Guided Tours in'} ${cityLabel} | Esplorando`}
+  description={lang === 'it'
+    ? `Prenota i migliori biglietti per musei, monumenti e tour guidati a ${cityLabel} selezionati da Esplorando.`
+    : `Book top museum tickets, monuments, and guided tours in ${cityLabel} curated by Esplorando.`}
+  lang={lang}
+  canonicalPath={`/${lang}/${city}/biglietti-tour/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/biglietti-tour/`}
+>
+  <section class="container" style="padding-top:28px;">
+    <nav style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
+      <a href={`/${lang}/`}>Home</a> › <a href={`/${lang}/${city}/`}>{cityLabel}</a> › <span>{lang === 'it' ? 'Biglietti e Tour' : 'Tickets & Tours'}</span>
+    </nav>
+    <h1 style="font-size:2.1rem;margin:0 0 8px;">
+      {lang === 'it' ? `Biglietti e Tour a ${cityLabel}` : `Tickets & Tours in ${cityLabel}`}
+    </h1>
+    <p style="color:var(--muted);margin:0 0 28px;">
+      {lang === 'it'
+        ? `Accessi prioritari ai musei e visite guidate selezionate per il tuo itinerario a ${cityLabel}.`
+        : `Priority museum access and curated guided tours for your itinerary in ${cityLabel}.`}
+    </p>
+
+    {tours.length === 0 ? (
+      <p style="background:#fff;padding:24px;border-radius:12px;border:1px solid var(--border);">
+        {lang === 'it'
+          ? 'Catalogo tour in aggiornamento. Scarica l’app Esplorando per accedere ai biglietti direttamente dalle schede dei monumenti.'
+          : 'Tour catalog updating. Download the Esplorando app to access tickets directly from monument guides.'}
+      </p>
+    ) : (
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;">
+        {tours.map((tour) => (
+          <div style="background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;">
+            {tour.image && (
+              <img src={tour.image} alt={tour.title} style="width:100%;height:190px;object-fit:cover;" loading="lazy" />
+            )}
+            <div style="padding:18px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                {tour.rating && (
+                  <div style="font-size:0.82rem;color:#B54708;font-weight:700;margin-bottom:6px;">
+                    ★ {Number(tour.rating).toFixed(1)} ({tour.reviewCount})
+                  </div>
+                )}
+                <h2 style="font-size:1.08rem;margin:0 0 10px;line-height:1.35;">{tour.title}</h2>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+                {tour.priceFrom && (
+                  <div>
+                    <span style="font-size:0.78rem;color:var(--muted);display:block;">
+                      {lang === 'it' ? 'Da' : 'From'}
+                    </span>
+                    <strong style="font-size:1.15rem;">€{Number(tour.priceFrom).toFixed(2)}</strong>
+                  </div>
+                )}
+                <a href={tour.productUrl} target="_blank" rel="nofollow noopener" class="btn-primary" style="padding:9px 16px;font-size:0.88rem;">
+                  {lang === 'it' ? 'Verifica disponibilità' : 'Check availability'}
+                </a>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </section>
+</BaseLayout>

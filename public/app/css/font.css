@@ -1,0 +1,272 @@
+/* latin-ext */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 400;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddfAYupEu.woff2) format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* latin */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 400;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddf4Yug.woff2) format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    /* latin-ext */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 500;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddfAYupEu.woff2) format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* latin */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 500;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddf4Yug.woff2) format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    /* latin-ext */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 600;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddfAYupEu.woff2) format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* latin */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 600;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddf4Yug.woff2) format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    /* latin-ext */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 700;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddfAYupEu.woff2) format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* latin */
+    @font-face {
+      font-family: 'Expletus Sans';
+      font-style: normal;
+      font-weight: 700;
+      src: url(https://fonts.gstatic.com/s/expletussans/v31/RLp5K5v5_bqufTYdnhFzDj2ddf4Yug.woff2) format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    @font-face {
+      font-family: "DendaNewLightC Regular";
+      src: url("../fonts/AyvKGmmB6GIeltS9e8dhypAyo.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 300
+    }
+/*
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/5vvr9Vy74if2I6bQbJvbw7SY1pQ.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/EOr0mi4hNtlgWNn9if640EZzXCo.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/Y9k9QrlZAqio88Klkmbd8VoMQc.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+1F00-1FFF
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/OYrD2tBIBPvoJXiIHnLoOXnY9M.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0370-03FF
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/JeYwfuaPfZHQhEG8U5gtPDZ7WQ.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/GrgcKwrN6d3Uz8EwcLHZxwEfC4.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2070, U+2074-207E, U+2080-208E, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/b6Y37FthZeALduNqHicBT6FutY.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+1EA0-1EF9, U+20AB
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/hyOgCu0Xnghbimh0pE8QTvtt2AU.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/NeGmSOXrPBfEFIy5YZeHq17LEDA.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/oYaAX5himiTPYuN8vLWnqBbfD2s.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+1F00-1FFF
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/lEJLP4R0yuCaMCjSXYHtJw72M.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+0370-03FF
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/cRJyLNuTJR5jbyKzGi33wU9cqIQ.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/yDtI2UI8XcEg1W2je9XPN3Noo.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2070, U+2074-207E, U+2080-208E, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD
+    }
+
+    @font-face {
+      font-family: "Inter";
+      src: url("../fonts/A0Wcc7NgXMjUuFdquHDrIZpzZw0.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 600;
+      unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+1EA0-1EF9, U+20AB
+    }
+*/
+    @font-face {
+      font-family: "Bespoke Serif";
+      src: url("../fonts/B6GES4QEPQGIH3SIMVROZEJB5KYRDOOZ/I2VUBXIRIDGSQRZKEUK2BCQFVFGY23IU/GYEHMKM4WLQ6PSICX7BGETP2NBT6NI6Z.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 500
+    }
+
+    @font-face {
+      font-family: "Bespoke Serif";
+      src: url("../fonts/DGL7AR63QELJFTOEASXHFYM5NAKYODNK/GYJUWP667LEHZ5W2WM5CQDIWDFJX2DFY/DLLWXFUYSJGEWBBZLWVRWRKWK2K5HHIO.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 400
+    }
+
+    @font-face {
+      font-family: "Bespoke Serif";
+      src: url("../fonts/LJ2MIWBZLOP5ROTPIATJWJHTCINMBNEE/S7KFQDT7WDO3EXV2IMELFT6AAOX24DTM/A3D35MFKWQ3EIKAD2QI6LGKQ7ZD2BKN5.woff2");
+      font-display: swap;
+      font-style: normal;
+      font-weight: 700
+    }
+
+    @font-face {
+      font-family: "Bespoke Serif";
+      src: url("../fonts/KHK6SVZ53QLEKPNUIFALJAQ5GHUSLNA7/ZKXFMN42QHTSC5E6N52DAUZF6BI36GZK/JC7YSUD3V7N7NBEB2VXFQCNMQZSQFQOU.woff2");
+      font-display: swap;
+      font-style: italic;
+      font-weight: 700
+    }
+
+    @font-face {
+      font-family: "Bespoke Serif";
+      src: url("../fonts/DYICCTZBCCH62HF7GQ6ZMCYOHJCWBHNL/7CG3OJC5WSDEHMZZL5MZI6GFNBUCLJKE/NT532Z6ZTWPIGDDHF7MLSYPXJ2FSVF3O.woff2");
+      font-display: swap;
+      font-style: italic;
+      font-weight: 400
+    }
+
+    @font-face {
+      font-family: "DendaNewLightC Regular Placeholder";
+      src: local("Arial");
+      ascent-override: 80.53%;
+      descent-override: 22.12%;
+      line-gap-override: 16.15%;
+      size-adjust: 90.40%
+    }
+
+    @font-face {
+      font-family: "Inter Placeholder";
+      src: local("Arial");
+      ascent-override: 89.79%;
+      descent-override: 22.36%;
+      line-gap-override: 0.00%;
+      size-adjust: 107.89%
+    }
+
+    @font-face {
+      font-family: "Bespoke Serif Placeholder";
+      src: local("Times New Roman");
+      ascent-override: 86.11%;
+      descent-override: 23.02%;
+      line-gap-override: 7.67%;
+      size-adjust: 117.29%
+    }

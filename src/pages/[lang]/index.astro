@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedEssentials, getPublishedFreePois, getMediaUrl, getCityLabel, type Lang } from '../../lib/supabase';
+
+export function getStaticPaths() {
+  return [{ params: { lang: 'it' } }, { params: { lang: 'en' } }];
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const [cities, pois] = await Promise.all([getPublishedEssentials(), getPublishedFreePois()]);
+---
+
+<BaseLayout
+  title={lang === 'it' ? 'Esplorando | Guide Culturali, Itinerari e Biglietti nelle Città d’Arte' : 'Esplorando | Cultural Guides, Itineraries & Tickets in Italian Art Cities'}
+  description={lang === 'it'
+    ? 'Scopri monumenti, tesori nascosti, itinerari curati e biglietti salta-fila per Roma, Firenze, Venezia, Milano e Napoli.'
+    : 'Discover monuments, hidden gems, curated itineraries, and skip-the-line tickets for Rome, Florence, Venice, Milan, and Naples.'}
+  lang={lang}
+  canonicalPath={`/${lang}/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/`}
+>
+  <section class="container" style="padding-top:40px;padding-bottom:24px;">
+    <h1 style="font-size:2.6rem;line-height:1.15;max-width:760px;margin:0 0 14px;">
+      {lang === 'it'
+        ? 'Esplora le città d’arte italiane con lo sguardo di chi le conosce davvero.'
+        : 'Explore Italian art cities through the eyes of a local expert.'}
+    </h1>
+    <p style="font-size:1.15rem;color:var(--muted);max-width:680px;margin:0 0 24px;">
+      {lang === 'it'
+        ? `Guide d’autore, ${pois.length} monumenti raccontati senza filtri, mappa interattiva e biglietti prioritari.`
+        : `Curated guides, ${pois.length} monuments told with insight, interactive map, and priority tickets.`}
+    </p>
+    <a href={`/${lang}/mappa/`} class="btn-primary">
+      {lang === 'it' ? 'Apri la Mappa Interattiva' : 'Open Interactive Map'}
+    </a>
+  </section>
+
+  <section class="container" style="padding-top:20px;">
+    <h2 style="margin-bottom:20px;">{lang === 'it' ? 'Le Destinazioni' : 'Destinations'}</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:24px;">
+      {cities.map((c) => {
+        const citySlug = c.city.toLowerCase().trim();
+        const cityUrl = `/${lang}/${citySlug}/`;
+        const label = getCityLabel(citySlug, lang);
+        const intro = c[`intro_${lang}`] || c.intro_it || '';
+        const cover = getMediaUrl('essentials', citySlug, citySlug, c.card_images?.[0] || 'cover.jpg');
+        const cityPoisCount = pois.filter(
+          (p) => p.city?.toLowerCase().trim() === citySlug
+        ).length;
+
+        return (
+          <article style="background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;">
+            <a href={cityUrl} style="display:block;text-decoration:none;">
+              <img
+                src={cover}
+                alt={label}
+                style="width:100%;height:200px;object-fit:cover;display:block;"
+                onerror="this.style.background='linear-gradient(135deg,#088AB2,#0B4A6F)';this.removeAttribute('src');"
+              />
+            </a>
+            <div style="padding:20px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <span style="font-size:0.8rem;font-weight:700;color:var(--brand);text-transform:uppercase;">
+                  {cityPoisCount} {lang === 'it' ? 'luoghi' : 'landmarks'}
+                </span>
+                <h3 style="margin:4px 0 8px;font-size:1.35rem;">
+                  <a href={cityUrl} style="color:var(--text);text-decoration:none;">{label}</a>
+                </h3>
+                <p style="color:var(--muted);font-size:0.93rem;margin:0 0 18px;">{intro.slice(0, 140)}...</p>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href={cityUrl} class="btn-primary" style="padding:8px 14px;font-size:0.86rem;">
+                  {lang === 'it' ? `Esplora ${label}` : `Explore ${label}`}
+                </a>
+                <a href={`/${lang}/${citySlug}/biglietti-tour/`} style="padding:8px 14px;border:1px solid var(--border);border-radius:8px;font-size:0.86rem;font-weight:600;">
+                  {lang === 'it' ? 'Biglietti & Tour' : 'Tickets & Tours'}
+                </a>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>

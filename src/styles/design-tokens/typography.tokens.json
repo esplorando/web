@@ -1,0 +1,44 @@
+{
+  "Font family": {
+    "font-family-display": "Expletus Sans",
+    "font-family-body": "Bespoke Serif"
+  },
+  "Font weight": {
+    "light": "Light",
+    "light-italic": "Light Italic",
+    "regular": "Regular",
+    "regular-italic": "Italic",
+    "medium": "Medium",
+    "medium-italic": "Medium Italic",
+    "semibold": "SemiBold",
+    "semibold-italic": "SemiBold Italic",
+    "bold": "Bold",
+    "bold-italic": "Bold Italic"
+  },
+  "Font size": {
+    "text-xs": "12px",
+    "text-sm": "14px",
+    "text-md": "16px",
+    "text-lg": "18px",
+    "text-xl": "20px",
+    "display-xs": "24px",
+    "display-sm": "30px",
+    "display-md": "36px",
+    "display-lg": "48px",
+    "display-xl": "60px", 
+    "display-2xl": "72px"
+  },
+  "Line height": {
+    "text-xs": "18px",
+    "text-sm": "20px",
+    "text-md": "24px",
+    "text-lg": "24px",
+    "text-xl": "28px",
+    "display-xs": "32px",
+    "display-sm": "36px",
+    "display-md": "40px",
+    "display-lg": "56px",
+    "display-xl": "72px",
+    "display-2xl": "80px"
+  }
+}
