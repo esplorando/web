@@ -1,0 +1,711 @@
+---
+import { buildCityTipsSeo } from '../../../lib/seo';
+import { translateTag, HIDDEN_SYSTEM_TAGS } from '../../../lib/translations';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import {
+  getPublishedEssentials,
+  getPublishedFreePois,
+  getPublishedItineraries,
+  getMediaUrl,
+  getCityLabel,
+  type Lang,
+} from '../../../lib/supabase';
+import { searchViatorCityTours } from '../../../lib/viator';
+import { SUPPORTED_LANGS, getLocalizedField, getUiLabels, t } from '../../../lib/i18n';
+import { buildCityLinkDictionary } from '../../../lib/auto-linker';
+
+export async function getStaticPaths() {
+  const [essentials, pois, itineraries] = await Promise.all([
+    getPublishedEssentials(),
+    getPublishedFreePois(),
+    getPublishedItineraries(),
+  ]);
+
+  const paths = [];
+  for (const lang of SUPPORTED_LANGS) {
+    for (const ess of essentials) {
+      const citySlug = (ess.city || '').toLowerCase().trim();
+      if (!citySlug) continue;
+
+      const cityPois = pois.filter((p: any) => (p.city || '').toLowerCase().trim() === citySlug);
+      const cityItineraries = itineraries.filter((it: any) => (it.city || '').toLowerCase().trim() === citySlug);
+
+      paths.push({
+        params: { lang, city: citySlug },
+        props: { ess, cityPois, cityItineraries },
+      });
+    }
+  }
+  return paths;
+}
+
+const { lang, city } = Astro.params as { lang: Lang; city: string };
+const { ess, cityPois, cityItineraries } = Astro.props;
+
+const cityLabel = getCityLabel(city, lang);
+const tipsRaw = getLocalizedField(ess, 'tips', lang) || '';
+const coverUrl = getMediaUrl('essentials', city, '', ess.card_images?.[0] || 'cover.jpg');
+
+interface TipSectionBlock {
+  title: string;
+  body: string;
+  paragraphsHtml?: string[];
+  isDividerHeading: boolean;
+}
+
+function parseTipsBlocks(raw: string): TipSectionBlock[] {
+  if (!raw) return [];
+  return raw
+    .split('[DIV]')
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+    .map((chunk) => {
+      const lines = chunk.split('\n').map((l) => l.trim()).filter(Boolean);
+      const firstLine = lines[0] || '';
+      const headingMatch = firstLine.match(/^\*\*(.+?)\*\*["“”]?$/);
+      if (headingMatch && lines.length > 1) {
+        return {
+          title: headingMatch[1].replace(/["“”]$/, '').trim(),
+          body: lines.slice(1).join('\n\n'),
+          isDividerHeading: false,
+        };
+      }
+      if (lines.length === 1 && lines[0].length < 60 && !lines[0].endsWith('.')) {
+        return {
+          title: lines[0].replace(/\*\*/g, ''),
+          body: '',
+          isDividerHeading: true,
+        };
+      }
+      return {
+        title: '',
+        body: lines.join('\n\n').replace(/\*\*/g, ''),
+        isDividerHeading: false,
+      };
+    });
+}
+
+const tipBlocks = parseTipsBlocks(tipsRaw);
+const leadBlock = tipBlocks.length > 0 && !tipBlocks[0].title && !tipBlocks[0].isDividerHeading ? tipBlocks[0] : null;
+const rawContentBlocks = leadBlock ? tipBlocks.slice(1) : tipBlocks;
+
+// Cross-linking automatico dei POI citati nei consigli locali (max 6 link nell'articolo)
+const cityLinkDictionary = buildCityLinkDictionary(cityPois, city, lang);
+const linkedPoiIdsInTips = new Set<string>();
+const escapeRegExp = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const contentBlocks = rawContentBlocks.map((block) => {
+  if (block.isDividerHeading || !block.body) return block;
+  const paragraphsHtml = block.body
+    .split('\n\n')
+    .filter(Boolean)
+    .map((paragraph) => {
+      let html = paragraph;
+      for (const target of cityLinkDictionary) {
+        if (linkedPoiIdsInTips.size >= 6) break;
+        if (linkedPoiIdsInTips.has(target.poi_id)) continue;
+        const pattern = new RegExp(
+          `(?<!<[^>]*)\\b(${escapeRegExp(target.name)})\\b(?![^<]*<\\/a>)`,
+          'i'
+        );
+        if (pattern.test(html)) {
+          html = html.replace(
+            pattern,
+            `<a href="${target.url}" class="ng-inline-poi-link">$1</a>`
+          );
+          linkedPoiIdsInTips.add(target.poi_id);
+        }
+      }
+      return html;
+    });
+
+  return { ...block, paragraphsHtml };
+});
+
+function extractCleanTags(p: any): string[] {
+  let rawTags: string[] = Array.isArray(p.tag)
+    ? p.tag.map((t: any) => String(t))
+    : p.tag
+      ? [String(p.tag)]
+      : [];
+
+  if (rawTags.length === 1 && rawTags[0].includes(',')) {
+    rawTags = rawTags[0].split(',').map((e) => e.trim());
+  }
+
+  return Array.from(
+    new Set(
+      rawTags
+        .map((t) => t.toLowerCase().trim())
+        .filter((t) => t && !HIDDEN_SYSTEM_TAGS.has(t))
+    )
+  );
+}
+
+const enrichedPois = cityPois.map((p: any) => {
+  const cleanTags = extractCleanTags(p);
+  const badges = cleanTags.slice(0, 2).map((tag) => translateTag(tag, lang));
+  return {
+    ...p,
+    cleanTags,
+    badges,
+    localizedName: getLocalizedField(p, 'name', lang),
+    thumb: getMediaUrl('pois', city, p.poi_id, p.card_images?.[0] || 'cover.jpg'),
+    url: `/${lang}/${city}/${p.poi_id}/`,
+  };
+});
+
+const seo = buildCityTipsSeo(ess, city, lang, leadBlock?.body);
+
+const heroPhoto = enrichedPois[0]
+  ? getMediaUrl('pois', city, enrichedPois[0].poi_id, enrichedPois[0].card_images?.[0] || 'cover.jpg', {
+      width: 1600,
+      quality: 85,
+    })
+  : getMediaUrl('essentials', city, '', ess.card_images?.[0] || 'cover.jpg', {
+      width: 1600,
+      quality: 85,
+    });
+const midArticlePhoto = enrichedPois[1]?.thumb || coverUrl;
+const sidebarPois = enrichedPois.slice(2, 6);
+const sidebarPoiIds = new Set(sidebarPois.map((p: any) => p.poi_id));
+
+const remainingPois = enrichedPois.slice(6).filter((p: any) => !sidebarPoiIds.has(p.poi_id));
+const youMayAlsoLikePois =
+  remainingPois.length >= 5
+    ? remainingPois.slice(0, 5)
+    : enrichedPois.filter((p: any) => !sidebarPoiIds.has(p.poi_id)).slice(0, 5);
+
+let sidebarTours: any[] = [];
+const cityImages = Array.isArray(ess.card_images) ? ess.card_images : [];
+if (ess.viator_destination_id) {
+  const cityTours = await searchViatorCityTours(city, ess.viator_destination_id, cityImages, lang);
+  sidebarTours = cityTours.slice(0, 1);
+}
+
+const tipsPageTitle = `${t(lang, 'Essentials.Tips_from_Local', undefined, lang === 'it' ? 'Consigli utili & Cose da non fare' : 'Local Tips & Things Not to Do')} · ${cityLabel}`;
+const ui = getUiLabels(lang);
+---
+
+<BaseLayout
+  title={seo.title}
+  description={seo.description}
+  lang={lang}
+  canonicalPath={`/${lang}/${city}/consigli/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/consigli/`}
+  ogImage={heroPhoto}
+>
+  <section class="container ng-tips-article-wrap">
+    <!-- Breadcrumb -->
+    <nav class="ng-tips-breadcrumb">
+      <a href={`/${lang}/`}>Home</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <a href={`/${lang}/${city}/`}>{cityLabel}</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <a href={`/${lang}/${city}/guida/`}>{t(lang, 'Landing_page.Practical_Guide')}</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <span>{t(lang, 'Essentials.Tips_from_Local')}</span>
+    </nav>
+
+    <div class="ng-tips-layout">
+      <!-- COLONNA ARTICOLO PRINCIPALE -->
+      <article class="ng-tips-main">
+        <figure class="ng-tips-hero-photo">
+          <img src={heroPhoto} alt={tipsPageTitle} />
+        </figure>
+
+        <div class="ng-tips-title-block">
+          <div class="ng-tips-pills">
+            <span class="ng-pill-solid">{cityLabel}</span>
+            <span class="ng-pill-outline">{t(lang, 'Landing_page.Practical_Guide')}</span>
+          </div>
+
+          <h1>{tipsPageTitle}</h1>
+
+          {leadBlock && (
+            <p class="ng-tips-lead">{leadBlock.body}</p>
+          )}
+        </div>
+
+        <div class="ng-tips-body">
+          {contentBlocks.map((block, index) => (
+            <>
+              {block.isDividerHeading ? (
+                <h2 class="ng-tips-section-divider">{block.title}</h2>
+              ) : (
+                <section class="ng-tips-paragraph-block">
+                  {block.title && <h3>{block.title}</h3>}
+                  {(block.paragraphsHtml || block.body.split('\n\n').filter(Boolean)).map((htmlP, pIdx) => (
+                    <p
+                      class={index === 0 && pIdx === 0 ? 'ng-first-dropcap' : ''}
+                      set:html={htmlP}
+                    />
+                  ))}
+                </section>
+              )}
+
+              {index === 2 && midArticlePhoto && (
+                <figure class="ng-tips-inline-photo">
+                  <img src={midArticlePhoto} alt={cityLabel} loading="lazy" />
+                </figure>
+              )}
+            </>
+          ))}
+        </div>
+      </article>
+
+      <!-- SPALLA DESTRA -->
+      <aside class="ng-article-sidebar">
+        <div class="ng-sidebar-box">
+          <h3 class="ng-sidebar-heading">{ui.relatedTopics}</h3>
+          <div class="ng-topic-chips">
+            <a href={`/${lang}/${city}/`} class="ng-topic-chip">{cityLabel}</a>
+            <a href={`/${lang}/${city}/guida/#sec-history`} class="ng-topic-chip">
+              {t(lang, 'Essentials.A_bit_of_History')}
+            </a>
+            <a href={`/${lang}/${city}/guida/#sec-districts`} class="ng-topic-chip">
+              {t(lang, 'Essentials.Districts')}
+            </a>
+            <a href={`/${lang}/${city}/guida/#sec-transport`} class="ng-topic-chip">
+              {t(lang, 'Essentials.Getting_there')}
+            </a>
+            {cityItineraries.length > 0 && (
+              <a href={`/${lang}/${city}/itinerari/`} class="ng-topic-chip">
+                {t(lang, 'Generals.Itineraries')}
+              </a>
+            )}
+            <a href={`/${lang}/tour/?city=${city}`} class="ng-topic-chip">
+              {t(lang, 'Landing_page.Tours')}
+            </a>
+          </div>
+        </div>
+
+        {sidebarPois.length > 0 && (
+          <div class="ng-sidebar-box">
+            <h3 class="ng-sidebar-heading">{ui.relatedPois}</h3>
+            <div class="ng-sidebar-pois">
+              {sidebarPois.map((poi: any) => (
+                <a href={poi.url} class="ng-sidebar-poi-item">
+                  <img src={poi.thumb} alt={poi.localizedName} loading="lazy" />
+                  <div>
+                    {poi.badges?.[0] && (
+                      <span class="ng-sidebar-poi-tag">{poi.badges[0].label}</span>
+                    )}
+                    <h4>{poi.localizedName}</h4>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div class="ng-app-promo-card">
+          <div class="ng-app-promo-mockup">
+            <a href={`/${lang}/app/`} class="ng-app-promo-cta">
+              <img
+                src="/images/esplorando_app.png"
+                alt="Esplorando App"
+                loading="lazy"
+              />
+            </a>
+          </div>
+          <h3 class="ng-app-promo-title">{ui.appTitleSmall}</h3>
+          <p class="ng-app-promo-desc">{ui.appDescSmall}</p>
+          <a href={`/${lang}/app/`} class="ng-app-promo-cta">
+            {ui.appCta} <span aria-hidden="true">→</span>
+          </a>
+        </div>
+
+        {sidebarTours.length > 0 && (
+          <div class="ng-sidebar-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+              <h3 class="ng-sidebar-heading" style="margin:0;">{t(lang, 'Tickets.Recommended')}</h3>
+              <img src="/images/logo_viator.png" alt="Viator" style="height:20px;width:auto;" />
+            </div>
+            {sidebarTours.map((tour: any) => (
+              <a href={`/${lang}/tour/?city=${city}`} class="ng-viator-card">
+                <div class="ng-viator-card-media">
+                  <img src={tour.image} alt={tour.title} loading="lazy" />
+                </div>
+                <div class="ng-viator-card-body">
+                  <h4>{tour.title}</h4>
+                  <span class="ng-viator-cta">
+                    {t(lang, 'Tickets.See_All')} ({cityLabel}) →
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </aside>
+    </div>
+  </section>
+
+  <!-- IN FONDO: POTREBBE PIACERTI ANCHE -->
+  {youMayAlsoLikePois.length > 0 && (
+    <section class="ng-also-like-section">
+      <div class="container">
+        <h2 class="ng-also-like-heading">{ui.youMayAlsoLike}</h2>
+
+        <div class="ng-also-like-top">
+          {youMayAlsoLikePois.slice(0, 2).map((poi: any) => (
+            <a href={poi.url} class="ng-also-card">
+              <div class="ng-also-card-media is-large">
+                <img src={poi.thumb} alt={poi.localizedName} loading="lazy" />
+              </div>
+              <div class="ng-also-card-body">
+                {poi.badges?.[0] && (
+                  <span class="ng-sidebar-poi-tag">{poi.badges[0].label}</span>
+                )}
+                <h3>{poi.localizedName}</h3>
+              </div>
+            </a>
+          ))}
+        </div>
+
+        {youMayAlsoLikePois.length > 2 && (
+          <div class="ng-also-like-bottom">
+            {youMayAlsoLikePois.slice(2, 5).map((poi: any) => (
+              <a href={poi.url} class="ng-also-card">
+                <div class="ng-also-card-media">
+                  <img src={poi.thumb} alt={poi.localizedName} loading="lazy" />
+                </div>
+                <div class="ng-also-card-body">
+                  {poi.badges?.[0] && (
+                    <span class="ng-sidebar-poi-tag">{poi.badges[0].label}</span>
+                  )}
+                  <h3>{poi.localizedName}</h3>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .ng-tips-article-wrap {
+    padding-top: 1.75rem;
+    padding-bottom: 4rem;
+  }
+  .ng-tips-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--text-tertiary);
+    margin-bottom: 1.5rem;
+  }
+  .ng-tips-breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .ng-tips-breadcrumb a:hover {
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+
+  .ng-tips-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 3.25rem;
+    align-items: start;
+  }
+  .ng-tips-main,
+  .ng-tips-sidebar {
+    min-width: 0;
+  }
+
+  .ng-tips-hero-photo {
+    margin: 0 0 1.5rem;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+  }
+  .ng-tips-hero-photo img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ng-tips-title-block {
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-secondary);
+    margin-bottom: 1.75rem;
+  }
+  .ng-tips-pills {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .ng-pill-solid {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    background: var(--bg-brand-section, #123e39);
+    color: #ffffff;
+    padding: 0.25rem 0.6rem;
+    border-radius: 2px;
+  }
+  .ng-pill-outline {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
+    padding: 0.22rem 0.6rem;
+    border-radius: 2px;
+  }
+  .ng-tips-title-block h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3.6vw, 2.65rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin: 0 0 0.75rem;
+  }
+  .ng-tips-lead {
+    font-family: var(--font-body);
+    font-size: 1.12rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  .ng-tips-section-divider {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    margin: 2.25rem 0 1.25rem;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-tips-paragraph-block {
+    margin-bottom: 1.65rem;
+  }
+  .ng-tips-paragraph-block h3 {
+    font-family: var(--font-display);
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.45rem;
+  }
+  .ng-tips-paragraph-block p {
+    font-family: var(--font-body);
+    font-size: 1.02rem;
+    line-height: 1.72;
+    color: var(--text-secondary);
+    margin: 0 0 0.9rem;
+  }
+  .ng-tips-paragraph-block :global(.ng-inline-poi-link) {
+    color: var(--text-brand-tertiary, #0e9384);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgba(14, 147, 132, 0.38);
+    text-underline-offset: 3px;
+    transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  }
+  .ng-tips-paragraph-block :global(.ng-inline-poi-link:hover) {
+    color: var(--bg-brand-section, #123e39);
+    text-decoration-color: var(--bg-brand-section, #123e39);
+  }
+  .ng-first-dropcap::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-size: 3.3rem;
+    font-weight: 700;
+    line-height: 0.85;
+    padding-right: 0.65rem;
+    padding-top: 0.15rem;
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-tips-inline-photo {
+    margin: 2rem 0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .ng-tips-inline-photo img {
+    width: 100%;
+    height: 310px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ng-topic-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .ng-topic-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-primary, #ffffff);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+  .ng-topic-chip:hover {
+    border-color: var(--turquoise-400);
+    background: var(--turquoise-50, #f0fdf9);
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+
+  .ng-sidebar-pois {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .ng-sidebar-poi-item {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 0.85rem;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+  }
+  .ng-sidebar-poi-item img {
+    width: 72px;
+    height: 72px;
+    border-radius: 6px;
+    object-fit: cover;
+    display: block;
+    background: var(--bg-tertiary);
+  }
+  .ng-sidebar-poi-tag {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-brand-tertiary, #0e9384);
+    margin-bottom: 0.2rem;
+  }
+  .ng-sidebar-poi-item h4 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin: 0;
+    transition: color 0.15s ease;
+  }
+  .ng-sidebar-poi-item:hover h4 {
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+
+  .ng-also-like-section {
+    background: var(--bg-primary, #ffffff);
+    border-top: 1px solid var(--border-secondary);
+    padding: 3.25rem 0 4rem;
+  }
+  .ng-also-like-heading {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    margin: 0 0 1.75rem;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-also-like-top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .ng-also-like-bottom {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .ng-also-card {
+    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .ng-also-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--turquoise-400);
+    box-shadow: 0 10px 24px rgba(10, 13, 18, 0.08);
+  }
+  .ng-also-card-media {
+    width: 100%;
+    height: 195px;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+  }
+  .ng-also-card-media.is-large {
+    height: 265px;
+  }
+  .ng-also-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .ng-also-card:hover .ng-also-card-media img {
+    transform: scale(1.04);
+  }
+  .ng-also-card-body {
+    padding: 1rem 1.15rem 1.2rem;
+  }
+  .ng-also-card-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  @media (max-width: 960px) {
+    .ng-tips-layout {
+      grid-template-columns: 1fr;
+      gap: 2.25rem;
+    }
+    .ng-tips-hero-photo img {
+      height: 280px;
+    }
+    .ng-also-like-top,
+    .ng-also-like-bottom {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ng-also-like-top,
+    .ng-also-like-bottom {
+      grid-template-columns: 1fr;
+    }
+    .ng-also-card-media.is-large {
+      height: 195px;
+    }
+  }
+</style>

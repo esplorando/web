@@ -1,0 +1,1256 @@
+---
+import { buildItinerariesIndexSeo } from '../../lib/seo';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getPublishedItineraries,
+  getPublishedFreePois,
+  getMediaUrl,
+  getCityLabel,
+  type Lang,
+} from '../../lib/supabase';
+import { getLangStaticPaths, getLocalizedField, t, getUiLabels } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return getLangStaticPaths();
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const seo = buildItinerariesIndexSeo(lang);
+const [itineraries, pois] = await Promise.all([
+  getPublishedItineraries(),
+  getPublishedFreePois(),
+]);
+
+const poiMap = new Map<string, any>();
+for (const p of pois) {
+  const id = String(p.poi_id || '').trim().toLowerCase();
+  if (!id) continue;
+  poiMap.set(id, p);
+  if (!id.startsWith('poi_')) poiMap.set(`poi_${id}`, p);
+}
+
+// Ordina gli itinerari dal più recente al meno recente
+const sortedItineraries = [...itineraries].sort((a: any, b: any) => {
+  const dateA = new Date(a.published_at || a.updated_at || a.created_at || 0).getTime();
+  const dateB = new Date(b.published_at || b.updated_at || b.created_at || 0).getTime();
+  if (dateA !== dateB) return dateB - dateA;
+  return String(b.id || b.itinerary_id || '').localeCompare(String(a.id || a.itinerary_id || ''));
+});
+
+const includedPoisMap = new Map<string, any>();
+
+const cards = sortedItineraries.map((it: any) => {
+  const citySlug = (it.city || '').toLowerCase().trim();
+  const stops = (it.poi_list || [])
+    .map((id: string) => {
+      const target = String(id).trim().toLowerCase();
+      return poiMap.get(target) || poiMap.get(`poi_${target}`);
+    })
+    .filter(Boolean);
+
+  for (const stop of stops) {
+    const pid = String(stop.poi_id || '').trim();
+    if (pid && !includedPoisMap.has(pid)) {
+      includedPoisMap.set(pid, stop);
+    }
+  }
+
+  const stopsCount = stops.length;
+  const stopNames = stops.map((p: any) => getLocalizedField(p, 'name', lang)).join(' ');
+
+  const totalMins = stops.reduce((acc: number, p: any) => {
+    const dur = Array.isArray(p.average_visit_duration)
+      ? Number(p.average_visit_duration[0])
+      : Number(p.average_visit_duration);
+    return acc + (dur && !isNaN(dur) ? dur : 45);
+  }, 0);
+
+  const hours = Math.max(1, Math.round((totalMins / 60) * 10) / 10);
+  const durationLabel = totalMins < 60
+    ? `${totalMins} min`
+    : `${Math.floor(totalMins / 60)}h${totalMins % 60 > 0 ? ` ${totalMins % 60}m` : ''}`;
+
+  const durationBucket = hours <= 2.5 ? 'short' : hours <= 5 ? 'half-day' : 'full-day';
+
+  const rawImg = String(it.img_url || '').trim();
+  const firstStop = stops[0];
+  const image = rawImg
+    ? getMediaUrl('itineraries', citySlug, it.itinerary_id, rawImg)
+    : firstStop
+      ? getMediaUrl(
+          'pois',
+          (firstStop.city || citySlug).toLowerCase().trim(),
+          firstStop.poi_id,
+          firstStop.card_images?.[0] || 'cover.jpg'
+        )
+      : getMediaUrl('essentials', citySlug, '', 'cover.jpg');
+
+  const name = getLocalizedField(it, 'name', lang);
+  const description = getLocalizedField(it, 'description', lang);
+  const cityLabel = getCityLabel(citySlug, lang);
+
+  return {
+    id: it.itinerary_id,
+    city: citySlug,
+    cityLabel,
+    name,
+    description,
+    image,
+    stopsCount,
+    durationLabel,
+    durationBucket,
+    searchBlob: `${name} ${description} ${cityLabel} ${stopNames}`.toLowerCase(),
+    url: `/${lang}/${citySlug}/itinerari/${it.itinerary_id}/`,
+  };
+});
+
+// Normalizza l'URL dell'immagine (senza parametri query) per confrontare i file reali
+const normalizeImgKey = (url: string) => String(url || '').split('?')[0].trim().toLowerCase();
+
+// Top 3 itinerari in primo piano: gli ultimi 3 pubblicati, uno per città e con foto distinte
+const featuredCards: any[] = [];
+const seenFeaturedCities = new Set<string>();
+const seenFeaturedImages = new Set<string>();
+
+for (const card of cards) {
+  if (featuredCards.length >= 3) break;
+  const imgKey = normalizeImgKey(card.image);
+  if (seenFeaturedCities.has(card.city) || seenFeaturedImages.has(imgKey)) continue;
+  seenFeaturedCities.add(card.city);
+  seenFeaturedImages.add(imgKey);
+  featuredCards.push(card);
+}
+
+// Fallback se ci sono meno di 3 città diverse
+if (featuredCards.length < 3) {
+  for (const card of cards) {
+    if (featuredCards.length >= 3) break;
+    const imgKey = normalizeImgKey(card.image);
+    if (featuredCards.some((f) => f.id === card.id) || seenFeaturedImages.has(imgKey)) continue;
+    seenFeaturedImages.add(imgKey);
+    featuredCards.push(card);
+  }
+}
+
+// Carosello: tutti gli altri itinerari
+const featuredIds = new Set(featuredCards.map((c) => c.id));
+const carouselCards = cards.filter((c) => !featuredIds.has(c.id));
+
+const durationLabels: Record<Lang, { short: string; halfDay: string; fullDay: string }> = {
+  it: { short: 'Breve (fino a 2,5 ore)', halfDay: 'Mezza giornata (3 - 5 ore)', fullDay: 'Giornata intera (5+ ore)' },
+  en: { short: 'Short (up to 2.5 hrs)', halfDay: 'Half day (3 - 5 hrs)', fullDay: 'Full day (5+ hrs)' },
+  de: { short: 'Kurz (bis 2,5 Std.)', halfDay: 'Halbtags (3 - 5 Std.)', fullDay: 'Ganztags (5+ Std.)' },
+  es: { short: 'Corto (hasta 2,5 h)', halfDay: 'Medio día (3 - 5 h)', fullDay: 'Día completo (5+ h)' },
+  fr: { short: 'Court (jusqu’à 2,5 h)', halfDay: 'Demi-journée (3 - 5 h)', fullDay: 'Journée entière (5+ h)' },
+};
+
+const currentDurLabels = durationLabels[lang] || durationLabels.it;
+const availableCarouselDurations = [
+  { value: 'short', label: currentDurLabels.short },
+  { value: 'half-day', label: currentDurLabels.halfDay },
+  { value: 'full-day', label: currentDurLabels.fullDay },
+].filter((opt) => carouselCards.some((c: any) => c.durationBucket === opt.value));
+
+const availableCarouselCities = Array.from(
+  new Set(carouselCards.map((c: any) => c.city).filter(Boolean))
+)
+  .map((slug) => ({
+    slug,
+    label: getCityLabel(slug, lang),
+  }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+// Set di TUTTE le immagini già usate negli itinerari
+const allItineraryImageKeys = new Set(cards.map((c) => normalizeImgKey(c.image)));
+
+// Hero: cover di un altro POI che NON sia già usata in nessuna card itinerari
+const heroPoi = pois.find((p: any) => {
+  const cSlug = (p.city || '').toLowerCase().trim();
+  const imgFile = Array.isArray(p.card_images) && p.card_images.length > 0 ? p.card_images[0] : '';
+  if (!cSlug || !imgFile) return false;
+  const candidateUrl = getMediaUrl('pois', cSlug, p.poi_id, imgFile);
+  return !allItineraryImageKeys.has(normalizeImgKey(candidateUrl));
+});
+
+const heroImage = heroPoi
+  ? getMediaUrl(
+      'pois',
+      (heroPoi.city || '').toLowerCase().trim(),
+      heroPoi.poi_id,
+      heroPoi.card_images[0],
+      { width: 1600, quality: 85 }
+    )
+  : getMediaUrl('essentials', 'roma', '', 'cover.jpg', { width: 1600, quality: 85 });
+
+const includedPoisList = Array.from(includedPoisMap.values())
+  .map((p: any) => {
+    const cSlug = (p.city || '').toLowerCase().trim();
+    const title = getLocalizedField(p, 'name', lang);
+    const intro = getLocalizedField(p, 'intro', lang) || '';
+    const imgFile =
+      Array.isArray(p.card_images) && p.card_images.length > 0
+        ? p.card_images[0]
+        : 'cover.jpg';
+    return {
+      id: p.poi_id,
+      citySlug: cSlug,
+      cityLabel: getCityLabel(cSlug, lang),
+      title,
+      intro,
+      cover: getMediaUrl('pois', cSlug, p.poi_id, imgFile),
+      url: `/${lang}/${cSlug}/${p.poi_id}/`,
+    };
+  })
+  .filter((p) => Boolean(p.title));
+
+const featuredIncludedPoi = includedPoisList[0];
+const sideIncludedPoi = includedPoisList[1];
+const gridIncludedPois = includedPoisList.slice(2);
+
+const includedPoiCities = Array.from(
+  new Set(includedPoisList.map((p) => p.citySlug).filter(Boolean))
+)
+  .map((slug) => ({
+    slug,
+    label: getCityLabel(slug, lang),
+  }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+const stopsLabel = t(lang, 'Itineraries.Stops').toLowerCase();
+const ui = getUiLabels(lang);
+---
+
+<BaseLayout
+  title={seo.title}
+  description={seo.description}
+  lang={lang}
+  canonicalPath={`/${lang}/itinerari/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/itinerari/`}
+  ogImage={heroImage}
+>
+
+  <!-- 1. HERO FULL-SCREEN (100VH) CON FRECCIA CENTRALE SLIDING -->
+  <section class="ng-it-hero">
+    <img
+      src={heroImage}
+      alt={t(lang, 'Itineraries.Esplorando_Pick')}
+      class="ng-it-hero-bg"
+      onerror="this.style.display='none';"
+    />
+    <div class="ng-it-hero-overlay"></div>
+
+    <div class="container ng-it-hero-center">
+      <nav class="ng-it-breadcrumb">
+        <a href={`/${lang}/`}>Home</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>{t(lang, 'Generals.Itineraries')}</span>
+      </nav>
+
+      <span class="ng-it-kicker">{ui.kicker}</span>
+      <h1 class="ng-it-hero-title">{t(lang, 'Itineraries.Esplorando_Pick')}</h1>
+      <p class="ng-it-hero-subtitle">{t(lang, 'Itineraries.Esplorando_Pick_sub')}</p> 
+    </div>
+
+    <a
+      href="#itineraries-showcase"
+      id="ng-hero-scroll-btn"
+      class="ng-it-scroll-cue"
+      aria-label={t(lang, 'Generals.Next')}
+    >
+      <svg class="ng-scroll-chevron" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </a>
+  </section>
+
+  <!-- 2. TOP 3 ITINERARI IN CARD POSTER VERTICALI (1 PER CITTÀ, ULTIMI 3 PUBBLICATI) -->
+  <section id="itineraries-showcase" class="container ng-it-section">
+    <h2 class="ng-centered-heading">{t(lang, 'Generals.Itineraries')}</h2>
+
+    {featuredCards.length > 0 && (
+      <div class="ng-featured-itineraries-row"> 
+        {featuredCards.map((item: any) => (
+          <a href={item.url} class="ng-poster-card">
+            <img src={item.image} alt={item.name} loading="lazy" />
+            <div class="ng-poster-overlay"></div>
+            <div class="ng-poster-body">
+              <span class="ng-poster-city">{item.cityLabel}</span>
+              <h3>{item.name}</h3>
+              <span class="ng-poster-meta">
+                {item.stopsCount} {stopsLabel} · {item.durationLabel}
+              </span>
+              <span class="ng-poster-cta btn-sm">{ui.exploreCta}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <!-- 3. CAROSELLO FULL-WIDTH PER GLI ALTRI ITINERARI -->
+  {carouselCards.length > 0 && (
+    <section class="ng-it-carousel-section">
+      <div class="container">
+        <div class="ng-it-carousel-header">
+          <div>
+            <span class="ng-it-eyebrow">{ui.allItinerariesEyebrow}</span>
+            <h2>{ui.allItinerariesTitle}</h2>
+          </div>
+
+          <div class="ng-it-carousel-controls">
+            <div class="it-carousel-filters-left">
+              {availableCarouselCities.length > 1 && (
+                <div class="dropdown-wrap" data-it-filter="city">
+                  <button
+                    type="button"
+                    id="btn-it-city"
+                    class="filter-pill-btn"
+                    data-default-label={t(lang, 'Landing_page.All_Cities')}
+                  >
+                    <span class="pill-label">{t(lang, 'Landing_page.All_Cities')}</span>
+                    <img src="/images/ico_chevron_down.png" alt="" class="pill-icon" />
+                  </button>
+                  <div class="dropdown-menu" id="menu-it-city">
+                    {availableCarouselCities.map((c) => (
+                      <button type="button" class="dropdown-option" data-value={c.slug} data-label={c.label}>
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {availableCarouselDurations.length > 1 && (
+                <div class="dropdown-wrap" data-it-filter="duration">
+                  <button
+                    type="button"
+                    id="btn-it-duration"
+                    class="filter-pill-btn"
+                    data-default-label={t(lang, 'Itineraries.Duration')}
+                  >
+                    <span class="pill-label">{t(lang, 'Itineraries.Duration')}</span>
+                    <img src="/images/ico_chevron_down.png" alt="" class="pill-icon" />
+                  </button>
+                  <div class="dropdown-menu" id="menu-it-duration">
+                    {availableCarouselDurations.map((d) => (
+                      <button type="button" class="dropdown-option" data-value={d.value} data-label={d.label}>
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div class="ng-it-carousel-nav">
+              <button type="button" id="it-carousel-prev" class="ng-nav-btn" aria-label={t(lang, 'Generals.Back')}>
+                <img src="/images/ico_chevron_left.png" alt="" />
+              </button>
+              <button type="button" id="it-carousel-next" class="ng-nav-btn" aria-label={t(lang, 'Generals.Next')}>
+                <img src="/images/ico_chevron_right.png" alt="" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="itineraries-empty-state" style="display:none;text-align:center;padding:2.5rem 1rem;color:var(--text-tertiary);">
+        {t(lang, 'Generals.No_results')}
+      </div>
+
+      <!-- Carosello orizzontale full-width -->
+      <div class="ng-it-fullwidth-track" id="it-fullwidth-track">
+        {carouselCards.map((item: any) => (
+          <a
+            href={item.url}
+            class="ng-it-slide-card itinerary-card"
+            data-city={item.city}
+            data-duration={item.durationBucket}
+          >
+            <div class="ng-it-slide-media">
+              <img src={item.image} alt={item.name} loading="lazy" />
+              <span class="ng-it-slide-city-pill">{item.cityLabel}</span>
+            </div>
+            <div class="ng-it-slide-body">
+              <div class="ng-it-slide-badges">
+                <span class="badge badge-purple">{item.stopsCount} {stopsLabel}</span>
+                <span class="badge badge-tangerine">{item.durationLabel}</span>
+              </div>
+              <h3>{item.name}</h3>
+              <p>{item.description}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- 4. GRIGLIA EDITORIALE DEI POI INCLUSI NEGLI ITINERARI -->
+  {featuredIncludedPoi && (
+    <section class="ng-included-pois-section">
+      <div class="container">
+        <div class="ng-included-pois-header">
+          <h2 class="ng-centered-heading" style="margin-bottom:1.25rem;">
+            {ui.includedPoisHeading}
+          </h2>
+
+          {includedPoiCities.length > 1 && (
+            <div class="poi-filter-carousel ng-centered-cities-carousel">
+              <button
+                type="button"
+                id="included-cities-prev"
+                class="filter-scroll-arrow"
+                aria-label={t(lang, 'Generals.Back')}
+              >
+                <img src="/images/ico_chevron_left.png" alt="" style="height:24px;width:auto;" />
+              </button>
+
+              <div class="poi-tag-filters" id="included-cities-filters">
+                <button type="button" class="app-filter-chip is-selected" data-city="all">
+                  {t(lang, 'Landing_page.All_Cities')}
+                </button>
+                {includedPoiCities.map((c) => (
+                  <button type="button" class="app-filter-chip" data-city={c.slug}>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                id="included-cities-next"
+                class="filter-scroll-arrow"
+                aria-label={t(lang, 'Generals.Next')}
+              >
+                <img src="/images/ico_chevron_right.png" alt="" style="height:24px;width:auto;" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div class="ng-pois-mosaic-top" id="included-pois-top">
+          <a
+            href={featuredIncludedPoi.url}
+            class="ng-poi-big-card included-poi-filter-item"
+            data-city={featuredIncludedPoi.citySlug}
+          >
+            <img src={featuredIncludedPoi.cover} alt={featuredIncludedPoi.title} loading="lazy" />
+            <div class="ng-poi-big-gradient"></div>
+            <div class="ng-poi-big-body">
+              <span class="ng-poi-eyebrow-light">{featuredIncludedPoi.cityLabel}</span>
+              <h3>{featuredIncludedPoi.title}</h3>
+            </div>
+          </a>
+
+          {sideIncludedPoi && (
+            <a
+              href={sideIncludedPoi.url}
+              class="ng-poi-standard-card included-poi-filter-item"
+              data-city={sideIncludedPoi.citySlug}
+            >
+              <div class="ng-poi-standard-media">
+                <img src={sideIncludedPoi.cover} alt={sideIncludedPoi.title} loading="lazy" />
+              </div>
+              <div class="ng-poi-standard-body">
+                <span class="ng-poi-eyebrow">{sideIncludedPoi.cityLabel}</span>
+                <h3>{sideIncludedPoi.title}</h3>
+              </div>
+            </a>
+          )}
+        </div>
+
+        {gridIncludedPois.length > 0 && (
+          <div class="ng-pois-mosaic-grid" id="included-pois-grid">
+            {gridIncludedPois.map((poi, idx) => (
+              <a
+                href={poi.url}
+                class={`ng-poi-standard-card included-poi-filter-item ${idx >= 6 ? 'is-extra-poi' : ''}`}
+                data-city={poi.citySlug}
+              >
+                <div class="ng-poi-standard-media">
+                  <img src={poi.cover} alt={poi.title} loading="lazy" />
+                </div>
+                <div class="ng-poi-standard-body">
+                  <span class="ng-poi-eyebrow">{poi.cityLabel}</span>
+                  <h3>{poi.title}</h3>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+
+        {gridIncludedPois.length > 6 && (
+          <div id="included-pois-load-more-wrap" style="display:flex;justify-content:center;margin-top:2.25rem;">
+            <button type="button" id="btn-load-more-included-pois" class="ng-load-more-btn">
+              {ui.loadMoreLabel}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  <style>
+    /* Logo visibile solo in stampa */
+    .print-only-brand {
+      display: none;
+    }
+
+    /* 1. HERO FULL-SCREEN (100VH) */
+    .ng-it-hero {
+      position: relative;
+      width: 100%;
+      min-height: calc(100vh - 72px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: var(--bg-brand-section, #123e39);
+      overflow: hidden;
+    }
+    .ng-it-hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .ng-it-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at center,
+        rgba(12, 36, 33, 0.42) 0%,
+        rgba(10, 26, 24, 0.78) 100%
+      );
+    }
+    .ng-it-hero-center {
+      position: relative;
+      z-index: 2;
+      max-width: 820px;
+      padding: 3rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .ng-it-breadcrumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 1.25rem;
+    }
+    .ng-it-breadcrumb a {
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .ng-it-breadcrumb a:hover {
+      color: var(--bg-accent-solid, #40e0d0);
+    }
+    .ng-it-kicker {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--bg-accent-solid, #40e0d0);
+      padding-bottom: 0.35rem;
+      border-bottom: 2px solid var(--bg-accent-solid, #40e0d0);
+      margin-bottom: 1rem;
+    }
+    .ng-it-hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.35rem, 5vw, 3.75rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: #ffffff;
+      margin: 0 0 1rem;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+    .ng-it-hero-subtitle {
+      font-family: var(--font-body);
+      font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+      font-size: 1.3rem;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 660px;
+      margin: 0;
+    }
+
+    /* FRECCIA CENTRALE CON EFFETTO SLIDING */
+    @keyframes arrowSlideDown {
+      0%, 100% {
+        transform: translateY(-4px);
+        opacity: 0.75;
+      }
+      50% {
+        transform: translateY(5px);
+        opacity: 1;
+      }
+    }
+    .ng-it-scroll-cue {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(16, 45, 42, 0.45);
+      backdrop-filter: blur(4px);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+    .ng-scroll-chevron {
+      animation: arrowSlideDown 1.7s ease-in-out infinite;
+    }
+    .ng-it-scroll-cue:hover {
+      background: var(--bg-accent-solid, #40e0d0);
+      color: #103b36;
+      border-color: var(--bg-accent-solid, #40e0d0);
+      transform: translateX(-50%) scale(1.06);
+    }
+
+    /* 2. SEZIONE TOP 3 CARD POSTER VERTICALI */
+    .ng-it-section {
+      padding-top: 3.5rem;
+      padding-bottom: 3rem;
+      scroll-margin-top: 72px;
+    }
+    .ng-centered-heading {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      text-align: center;
+      color: var(--text-primary);
+      margin: 0 0 2.25rem;
+    }
+
+    .ng-featured-itineraries-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .ng-poster-card {
+      position: relative;
+      height: 360px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      text-align: center;
+      text-decoration: none;
+      background: var(--bg-brand-section, #123e39);
+      box-shadow: 0 12px 28px rgba(10, 13, 18, 0.12);
+    }
+    .ng-poster-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+    .ng-poster-card:hover img {
+      transform: scale(1.05);
+    }
+    .ng-poster-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(12, 36, 33, 0.15) 25%,
+        rgba(12, 36, 33, 0.88) 100%
+      );
+    }
+    .ng-poster-body {
+      position: relative;
+      z-index: 2;
+      padding: 1.5rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .ng-poster-city {
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--bg-accent-solid, #40e0d0);
+    }
+    .ng-poster-body h3 {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+      margin: 0;
+    }
+    .ng-poster-meta {
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 0.55rem;
+    }
+    .ng-poster-cta {
+      display: inline-block;
+      padding: 0.48rem 1rem;
+      border-radius: 6px;
+      background: var(--bg-accent-solid, #40e0d0);
+      color: #103b36;
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* 3. CAROSELLO FULL-WIDTH PER TUTTI GLI ITINERARI */
+    .ng-it-carousel-section {
+      padding: 3rem 0 3.25rem;
+      border-top: 1px solid var(--border-secondary);
+      background: #ffffff;
+    }
+    .ng-it-carousel-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .ng-it-eyebrow {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-brand-tertiary, #0e9384);
+      margin-bottom: 0.35rem;
+    }
+    .ng-it-carousel-header h2 {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      margin: 0;
+      padding-left: 0.85rem;
+      border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+    }
+    .ng-it-carousel-nav {
+      display: inline-flex;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .ng-nav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-secondary);
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .ng-nav-btn:hover {
+      border-color: var(--turquoise-400);
+      background: var(--turquoise-50, #f0fdf9);
+    }
+    .ng-nav-btn img {
+      height: 20px;
+      width: auto;
+    }
+
+    .ng-it-fullwidth-track {
+      display: flex;
+      gap: 1.35rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 0.25rem max(1.25rem, calc((100vw - 1200px) / 2 + 1.25rem)) 1rem;
+      scrollbar-width: none;
+    }
+    .ng-it-fullwidth-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ng-it-slide-card {
+      flex: 0 0 340px;
+      scroll-snap-align: start;
+      background: #ffffff;
+      border: 1px solid var(--border-secondary);
+      border-radius: 10px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .ng-it-slide-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--turquoise-400);
+      box-shadow: 0 12px 26px rgba(10, 13, 18, 0.09);
+    }
+    .ng-it-slide-media {
+      position: relative;
+      width: 100%;
+      height: 205px;
+      overflow: hidden;
+      background: var(--bg-tertiary);
+    }
+    .ng-it-slide-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .ng-it-slide-card:hover .ng-it-slide-media img {
+      transform: scale(1.04);
+    }
+    .ng-it-slide-city-pill {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(18, 62, 57, 0.9);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .ng-it-slide-body {
+      padding: 1.2rem 1.25rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .ng-it-slide-badges {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.6rem;
+    }
+    .ng-it-slide-body h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.28;
+      color: var(--text-primary);
+      margin: 0 0 0.45rem;
+    }
+    .ng-it-slide-body p {
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* TOOLBAR FILTRI E RICERCA DEL CAROSELLO ITINERARI */
+    .ng-it-carousel-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .it-carousel-filters-left {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .ng-it-carousel-controls .dropdown-wrap {
+      position: relative;
+    }
+
+    @media (max-width: 640px) {
+      .ng-it-carousel-controls {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .ng-it-carousel-controls .dropdown-menu {
+        left: 0;
+        right: auto;
+      }
+    }
+
+    /* 4. GRIGLIA POI INCLUSI NEGLI ITINERARI */
+    .ng-included-pois-section {
+      background: var(--bg-secondary, #f9fafb);
+      border-top: 1px solid var(--border-secondary);
+      padding: 3.75rem 0 4.25rem;
+    }
+    .ng-pois-mosaic-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+      max-width: 980px;
+      margin: 0 auto 1.5rem;
+    }
+    .ng-pois-mosaic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .ng-poi-big-card {
+      position: relative;
+      min-height: 360px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      text-decoration: none;
+      background: var(--bg-brand-section, #123e39);
+    }
+    .ng-poi-big-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+    .ng-poi-big-card:hover img {
+      transform: scale(1.03);
+    }
+    .ng-poi-big-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(12, 36, 33, 0.08) 35%,
+        rgba(12, 36, 33, 0.88) 100%
+      );
+    }
+    .ng-poi-big-body {
+      position: relative;
+      z-index: 2;
+      padding: 1.65rem;
+    }
+    .ng-poi-eyebrow-light {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--bg-accent-solid, #40e0d0);
+      margin-bottom: 0.35rem;
+    }
+    .ng-poi-big-body h3 {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .ng-poi-standard-card {
+      background: #ffffff;
+      border: 1px solid var(--border-secondary);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .ng-poi-standard-card.is-extra-poi {
+      display: none;
+    }
+    .ng-poi-standard-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--turquoise-400);
+      box-shadow: 0 10px 24px rgba(10, 13, 18, 0.08);
+    }
+    .ng-poi-standard-media {
+      width: 100%;
+      height: 195px;
+      overflow: hidden;
+      background: var(--bg-tertiary);
+    }
+    .ng-poi-standard-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .ng-poi-standard-card:hover .ng-poi-standard-media img {
+      transform: scale(1.04);
+    }
+    .ng-poi-standard-body {
+      padding: 1.05rem 1.15rem 1.25rem;
+    }
+    .ng-poi-eyebrow {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-brand-tertiary, #0e9384);
+      margin-bottom: 0.35rem;
+    }
+    .ng-poi-standard-body h3 {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .ng-centered-cities-carousel {
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto 2rem;
+      justify-content: center;
+    }
+    .ng-centered-cities-carousel .poi-tag-filters {
+      flex: 0 1 auto;
+    }
+    .ng-centered-cities-carousel.no-overflow .filter-scroll-arrow {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .ng-featured-itineraries-row,
+      .ng-pois-mosaic-top {
+        grid-template-columns: 1fr;
+      }
+      .ng-pois-mosaic-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .ng-it-hero {
+        min-height: 76vh;
+      }
+      .ng-it-slide-card {
+        flex: 0 0 290px;
+      }
+      .ng-pois-mosaic-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .ng-pois-mosaic-top.is-single-match {
+  grid-template-columns: 1fr;
+}
+  </style>
+
+  <script is:inline>
+    // Scorrimento fluido sulla freccia centrale dell'hero
+    document.getElementById('ng-hero-scroll-btn')?.addEventListener('click', (e) => {
+      const target = document.getElementById('itineraries-showcase');
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // Controlli carosello itinerari
+    const itTrack = document.getElementById('it-fullwidth-track');
+    document.getElementById('it-carousel-prev')?.addEventListener('click', () => {
+      itTrack?.scrollBy({ left: -360, behavior: 'smooth' });
+    });
+    document.getElementById('it-carousel-next')?.addEventListener('click', () => {
+      itTrack?.scrollBy({ left: 360, behavior: 'smooth' });
+    });
+
+    // Carosello & filtro città per la griglia POI inclusi
+    const citiesTrack = document.getElementById('included-cities-filters');
+    const citiesCarousel = citiesTrack?.closest('.ng-centered-cities-carousel');
+
+    function updateCitiesArrowsVisibility() {
+      if (!citiesTrack || !citiesCarousel) return;
+      const hasOverflow = citiesTrack.scrollWidth > citiesTrack.clientWidth + 2;
+      citiesCarousel.classList.toggle('no-overflow', !hasOverflow);
+    }
+
+    updateCitiesArrowsVisibility();
+    window.addEventListener('resize', updateCitiesArrowsVisibility);
+
+    document.getElementById('included-cities-prev')?.addEventListener('click', () => {
+      citiesTrack?.scrollBy({ left: -240, behavior: 'smooth' });
+    });
+    document.getElementById('included-cities-next')?.addEventListener('click', () => {
+      citiesTrack?.scrollBy({ left: 240, behavior: 'smooth' });
+    });
+
+    const cityChips = document.querySelectorAll('#included-cities-filters .app-filter-chip');
+    const topMosaic = document.getElementById('included-pois-top');
+    const allIncludedCards = document.querySelectorAll('.included-poi-filter-item');
+    const loadMoreWrap = document.getElementById('included-pois-load-more-wrap');
+    const loadMorePoisBtn = document.getElementById('btn-load-more-included-pois');
+    let isExpandedAll = false;
+
+    function applyIncludedCityFilter(selectedCity) {
+      if (selectedCity === 'all') {
+        if (topMosaic) {
+          topMosaic.style.display = '';
+          topMosaic.classList.remove('is-single-match');
+        }
+        allIncludedCards.forEach((card) => {
+          if (!isExpandedAll && card.classList.contains('is-extra-poi')) {
+            card.style.display = 'none';
+          } else {
+            card.style.display = 'flex';
+          }
+        });
+        if (loadMoreWrap) {
+          loadMoreWrap.style.display = isExpandedAll ? 'none' : 'flex';
+        }
+        return;
+      }
+
+      if (topMosaic) {
+        const topMatches = Array.from(topMosaic.querySelectorAll('.included-poi-filter-item')).filter(
+          (c) => c.getAttribute('data-city') === selectedCity
+        );
+        topMosaic.style.display = topMatches.length > 0 ? '' : 'none';
+        topMosaic.classList.toggle('is-single-match', topMatches.length === 1);
+      }
+
+      allIncludedCards.forEach((card) => {
+        const matches = card.getAttribute('data-city') === selectedCity;
+        card.style.display = matches ? 'flex' : 'none';
+      });
+
+      if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+    }
+
+    cityChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        cityChips.forEach((c) => c.classList.remove('is-selected'));
+        chip.classList.add('is-selected');
+        applyIncludedCityFilter(chip.getAttribute('data-city') || 'all');
+      });
+    });
+
+    loadMorePoisBtn?.addEventListener('click', () => {
+      isExpandedAll = true;
+      applyIncludedCityFilter('all');
+    });
+
+    // Filtri Città e Durata per il carosello itinerari
+    let selectedCity = 'all';
+    let selectedDur = 'all';
+
+    const carouselCardsEl = Array.from(document.querySelectorAll('#it-fullwidth-track .itinerary-card'));
+    const emptyStateEl = document.getElementById('itineraries-empty-state');
+
+    function filterCarouselItineraries() {
+      let visibleCount = 0;
+
+      carouselCardsEl.forEach((card) => {
+        const matchCity = selectedCity === 'all' || card.dataset.city === selectedCity;
+        const matchDur = selectedDur === 'all' || card.dataset.duration === selectedDur;
+
+        const isVisible = matchCity && matchDur;
+        card.style.display = isVisible ? 'flex' : 'none';
+        if (isVisible) visibleCount++;
+      });
+
+      if (itTrack) {
+        itTrack.style.display = visibleCount > 0 ? 'flex' : 'none';
+        itTrack.scrollTo({ left: 0 });
+      }
+      if (emptyStateEl) {
+        emptyStateEl.style.display = visibleCount === 0 ? 'block' : 'none';
+      }
+    }
+
+    function setupFilterDropdown(btnId, menuId, onChange) {
+      const btn = document.getElementById(btnId);
+      const menu = document.getElementById(menuId);
+      if (!btn || !menu) return;
+
+      const labelEl = btn.querySelector('.pill-label');
+      const iconEl = btn.querySelector('.pill-icon');
+      const defaultLabel = btn.dataset.defaultLabel || '';
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.ng-it-carousel-controls .dropdown-menu').forEach((m) => {
+          if (m !== menu) m.classList.remove('is-open');
+        });
+
+        if (btn.classList.contains('is-active')) {
+          btn.classList.remove('is-active');
+          if (labelEl) labelEl.textContent = defaultLabel;
+          if (iconEl) iconEl.src = '/images/ico_chevron_down.png';
+          menu.classList.remove('is-open');
+          onChange('all');
+          return;
+        }
+        menu.classList.toggle('is-open');
+      });
+
+      menu.querySelectorAll('.dropdown-option').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const val = opt.dataset.value || 'all';
+          btn.classList.add('is-active');
+          if (labelEl) labelEl.textContent = opt.dataset.label || '';
+          if (iconEl) iconEl.src = '/images/ico_close.png';
+          menu.classList.remove('is-open');
+          onChange(val);
+        });
+      });
+    }
+
+    setupFilterDropdown('btn-it-city', 'menu-it-city', (val) => {
+      selectedCity = val;
+      filterCarouselItineraries();
+    });
+
+    setupFilterDropdown('btn-it-duration', 'menu-it-duration', (val) => {
+      selectedDur = val;
+      filterCarouselItineraries();
+    });
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.ng-it-carousel-controls .dropdown-menu').forEach((m) => {
+        m.classList.remove('is-open');
+      });
+    });
+  </script>
+</BaseLayout>

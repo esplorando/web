@@ -1,0 +1,157 @@
+---
+import { SUPPORTED_LANGS, type Lang } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const content: Record<Lang, any> = {
+  it: {
+    payoff: 'Ti sveliamo le città d\'arte',
+    title: 'Esplorando - Metodologia Editoriale, Fonti e Crediti',
+    desc: 'Informazioni su metodologia editoriale, utilizzo dell’Intelligenza Artificiale, fonti pubbliche e crediti fotografici di Esplorando.',
+    updated: 'Ultimo aggiornamento: Dicembre 2026',
+    heading: 'Metodologia Editoriale, Fonti e Crediti',
+    intro: 'La trasparenza verso i nostri viaggiatori, i partner culturali e i media è un principio fondamentale di <strong>Esplorando</strong> (prodotto da <strong>Dante AI S.r.l.</strong>). In questa pagina illustriamo come nascono, vengono verificati e aggiornati i nostri contenuti.',
+    notice: 'ℹ️ <strong>Nota di trasparenza AI:</strong> Le schede culturali di Esplorando sono redatte attraverso un processo di sintesi narrativa assistita da Intelligenza Artificiale a partire da fonti enciclopediche e culturali aperte, revisionate dal nostro team prima della pubblicazione. Si invita comunque a verificare sempre orari di apertura e tariffe sui canali ufficiali prima della visita.',
+    s1Title: '1. Per Viaggiatori, Lettori e Stampa',
+    s1Body: 'I testi di Esplorando nascono da un lavoro di curatela assistita dall’intelligenza artificiale: partiamo da fonti culturali e storiche aperte e verificabili — come Wikipedia, archivi museali e database pubblici — e utilizziamo modelli linguistici (Google Gemini e Anthropic Claude) con prompt editoriali proprietari per sintetizzarli, renderli scorrevoli durante la visita e adattarli in 5 lingue. Ogni scheda viene poi strutturata, geolocalizzata e revisionata nel nostro database prima della pubblicazione.',
+    s2Title: '2. Per Partner, Investitori ed Enti Culturali',
+    s2Body: 'Abbiamo costruito una pipeline editoriale AI-assisted che ci permette di scalare rapidamente su più città e 5 lingue mantenendo un tono narrativo coerente e alto. Utilizziamo fonti aperte come base fattuale, pipeline multi-modello per la riscrittura e la localizzazione, e un backoffice proprietario in cui validiamo media, crediti, coordinate e metadati prima del rilascio.',
+    s3Title: '3. Fonti Pubbliche e Licenze Fotografiche',
+    s3Li1: '<strong>Fonti testuali e storiche:</strong> I dati storici, artistici e architettonici sono elaborati e sintetizzati a partire da risorse enciclopediche aperte (tra cui <strong>Wikipedia</strong>) e documentazione culturale pubblica.',
+    s3Li2: '<strong>Immagini e Licenze Fotografiche:</strong> Le fotografie dei punti di interesse e gli asset visivi provengono da <strong>Wikimedia Commons</strong> e archivi aperti (licenze Creative Commons, es. CC BY, CC BY-SA, o pubblico dominio, con autore e licenza riportati nella didascalia della galleria quando richiesto), da <strong>Unsplash</strong> (licenza Unsplash) e da banche immagini commerciali quali <strong>Adobe Stock</strong>, <strong>iStock</strong> e <strong>Getty Images</strong>, per le quali Dante AI S.r.l. dispone di regolare licenza d’uso commerciale.',    s3Li3: '<strong>Mappe e Dati Geografici:</strong> La cartografia interattiva è basata su tecnologie <strong>Mapbox</strong> e dati geografici aperti <strong>OpenStreetMap</strong>.',
+    s4Title: '4. Segnalazioni e Contatti Editoriali',
+    s4Body: 'Nonostante i controlli di qualità, eventuali imprecisioni possono essere segnalate direttamente al nostro team redazionale scrivendo a <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>.',
+  },
+  en: {
+    payoff: 'Cities of art, unveiled',
+    title: 'Esplorando - Editorial Methodology, Sources & Credits',
+    desc: 'Information about Esplorando’s editorial methodology, AI-assisted curation, public sources, and photo credits.',
+    updated: 'Last Updated: December 2026',
+    heading: 'Editorial Methodology, Sources & Credits',
+    intro: 'Transparency toward our travelers, cultural partners, and the press is a core principle of <strong>Esplorando</strong> (developed by <strong>Dante AI S.r.l.</strong>). This page explains how our cultural content is created, verified, and updated.',
+    notice: 'ℹ️ <strong>AI Transparency Note:</strong> Esplorando’s cultural guides are produced through an AI-assisted narrative synthesis process based on open encyclopedic and cultural sources, reviewed by our team prior to publication. Travelers are always encouraged to double-check opening hours and ticket prices via official channels before visiting.',
+    s1Title: '1. For Travelers, Readers & Press',
+    s1Body: 'Esplorando’s texts are the result of AI-assisted curation: we start from open, verifiable cultural and historical sources — such as Wikipedia, museum archives, and public databases — and use large language models (Google Gemini and Anthropic Claude) guided by proprietary editorial prompts to synthesize them, make them engaging on the go, and adapt them into 5 languages. Every entry is then structured, geolocated, and reviewed in our database before publication.',
+    s2Title: '2. For Partners, Investors & Cultural Institutions',
+    s2Body: 'We have built an AI-assisted editorial pipeline that enables us to scale rapidly across multiple cities and 5 languages while maintaining a consistent, high-quality narrative voice. We rely on open sources as our factual foundation, multi-model pipelines for rewriting and localization, and a proprietary backoffice where we validate media, credits, coordinates, and metadata prior to release.',
+    s3Title: '3. Open Sources & Image Licenses',
+    s3Li1: '<strong>Historical & Cultural Sources:</strong> Historical, artistic, and architectural information is processed and synthesized from open encyclopedic resources (including <strong>Wikipedia</strong>) and public cultural documentation.',
+    s3Li2: '<strong>Images & Photo Licenses:</strong> Photographs of points of interest and visual assets are sourced from <strong>Wikimedia Commons</strong> and open archives (Creative Commons licenses such as CC BY, CC BY-SA, or public domain, with author and license credited in each gallery caption where required), <strong>Unsplash</strong> (under the Unsplash License), and commercial stock agencies including <strong>Adobe Stock</strong>, <strong>iStock</strong>, and <strong>Getty Images</strong>, for which Dante AI S.r.l. holds valid commercial usage licenses.',    s3Li3: '<strong>Maps & Geodata:</strong> Interactive maps are powered by <strong>Mapbox</strong> and open geographic data from <strong>OpenStreetMap</strong>.',
+    s4Title: '4. Corrections & Editorial Contact',
+    s4Body: 'Despite our quality reviews, if you spot any inaccuracy, please notify our editorial team at <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>.',
+  },
+  es: {
+    payoff: 'Ciudades de arte reveladas',
+    title: 'Esplorando - Metodología Editorial, Fuentes y Créditos',
+    desc: 'Información sobre la metodología editorial, el uso de Inteligencia Artificial, las fuentes públicas y los créditos fotográficos de Esplorando.',
+    updated: 'Última actualización: Diciembre de 2026',
+    heading: 'Metodología Editorial, Fuentes y Créditos',
+    intro: 'La transparencia hacia nuestros viajeros, socios culturales y medios de comunicación es un principio fundamental de <strong>Esplorando</strong> (desarrollado por <strong>Dante AI S.r.l.</strong>). En esta página explicamos cómo se crean, verifican y actualizan nuestros contenidos.',
+    notice: 'ℹ️ <strong>Nota de transparencia sobre IA:</strong> Las fichas culturales de Esplorando se elaboran mediante un proceso de síntesis narrativa asistida por Inteligencia Artificial a partir de fuentes enciclopédicas y culturales abiertas, revisadas por nuestro equipo antes de su publicación. Se recomienda verificar siempre los horarios y tarifas en los canales oficiales antes de la visita.',
+    s1Title: '1. Para Viajeros, Lectores y Prensa',
+    s1Body: 'Los textos de Esplorando nacen de un trabajo de curaduría asistida por inteligencia artificial: partimos de fuentes culturales e históricas abiertas y verificables —como Wikipedia, archivos museísticos y bases de datos públicas— y utilizamos modelos lingüísticos (Google Gemini y Anthropic Claude) con prompts editoriales propios para sintetizarlos, hacerlos amenos durante la visita y adaptarlos a 5 idiomas. Cada ficha se estructura, geolocaliza y revisa en nuestra base de datos antes de su publicación.',
+    s2Title: '2. Para Socios, Inversores e Instituciones Culturales',
+    s2Body: 'Hemos construido un flujo editorial asistido por IA que nos permite escalar rápidamente a múltiples ciudades y 5 idiomas manteniendo un tono narrativo coherente y de alta calidad. Utilizamos fuentes abiertas como base factual, pipelines multimodelo para la redacción y localización, y un backoffice propio donde validamos archivos multimedia, créditos, coordenadas y metadatos antes del lanzamiento.',
+    s3Title: '3. Fuentes Públicas y Licencias Fotográficas',
+    s3Li1: '<strong>Fuentes textuales e históricas:</strong> Los datos históricos, artísticos y arquitectónicos se elaboran y sintetizan a partir de recursos enciclopédicos abiertos (entre ellos <strong>Wikipedia</strong>) y documentación cultural pública.',
+    s3Li2: '<strong>Imágenes y Licencias Fotográficas:</strong> Las fotografías de los puntos de interés y los recursos visuales proceden de <strong>Wikimedia Commons</strong> y archivos abiertos (licencias Creative Commons, p. ej. CC BY, CC BY-SA, o dominio público, con autor y licencia indicados en el pie de cada galería cuando proceda), de <strong>Unsplash</strong> (bajo la licencia de Unsplash) y de bancos de imágenes comerciales como <strong>Adobe Stock</strong>, <strong>iStock</strong> y <strong>Getty Images</strong>, para los cuales Dante AI S.r.l. dispone de licencia de uso comercial.',    s3Li3: '<strong>Mapas y Datos Geográficos:</strong> La cartografía interactiva funciona con tecnología <strong>Mapbox</strong> y datos geográficos abiertos de <strong>OpenStreetMap</strong>.',
+    s4Title: '4. Correcciones y Contacto Editorial',
+    s4Body: 'A pesar de nuestros controles de calidad, puede comunicar cualquier imprecisión a nuestro equipo editorial escribiendo a <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>.',
+  },
+  fr: {
+    payoff: 'Les villes d\'art dévoilées',
+    title: 'Esplorando - Méthodologie Éditoriale, Sources et Crédits',
+    desc: 'Informations sur la méthodologie éditoriale, l’utilisation de l’Intelligence Artificielle, les sources publiques et les crédits photo d’Esplorando.',
+    updated: 'Dernière mise à jour : Décembre 2026',
+    heading: 'Méthodologie Éditoriale, Sources et Crédits',
+    intro: 'La transparence envers nos voyageurs, nos partenaires culturels et les médias est un principe fondamental d’<strong>Esplorando</strong> (développé par <strong>Dante AI S.r.l.</strong>). Cette page présente la manière dont nos contenus sont conçus, vérifiés et mis à jour.',
+    notice: 'ℹ️ <strong>Note de transparence IA :</strong> Les fiches culturelles d’Esplorando sont rédigées grâce à un processus de synthèse narrative assistée par Intelligence Artificielle à partir de sources encyclopédiques et culturelles ouvertes, relues par notre équipe avant publication. Nous recommandons de toujours vérifier les horaires d’ouverture et les tarifs auprès des sources officielles avant votre visite.',
+    s1Title: '1. Pour les Voyageurs, Lecteurs et la Presse',
+    s1Body: 'Les textes d’Esplorando sont le fruit d’un travail de curation assistée par intelligence artificielle : nous partons de sources culturelles et historiques ouvertes et vérifiables — telles que Wikipédia, les archives muséales et les bases de données publiques — et utilisons des modèles linguistiques (Google Gemini et Anthropic Claude) guidés par des prompts éditoriaux propriétaires pour les synthétiser, les rendre fluides pendant la visite et les adapter en 5 langues. Chaque fiche est ensuite structurée, géolocalisée et vérifiée dans notre base de données avant publication.',
+    s2Title: '2. Pour les Partenaires, Investisseurs et Institutions Culturelles',
+    s2Body: 'Nous avons bâti une chaîne éditoriale assistée par IA qui nous permet de déployer rapidement de nouvelles villes en 5 langues tout en maintenant un ton narratif cohérent et exigeant. Nous nous appuyons sur des sources ouvertes comme base factuelle, des pipelines multi-modèles pour la réécriture et la localisation, ainsi qu’un backoffice propriétaire dans lequel nous validons médias, crédits, coordonnées et métadonnées avant mise en ligne.',
+    s3Title: '3. Sources Publiques et Licences Photographiques',
+    s3Li1: '<strong>Sources textuelles et historiques :</strong> Les informations historiques, artistiques et architecturales sont élaborées et synthétisées à partir de ressources encyclopédiques ouvertes (dont <strong>Wikipédia</strong>) et de documentation culturelle publique.',
+    s3Li2: '<strong>Images et Licences Photographiques :</strong> Les photographies des points d’intérêt et les visuels proviennent de <strong>Wikimedia Commons</strong> et d’archives ouvertes (licences Creative Commons, ex. CC BY, CC BY-SA, ou domaine public, avec mention de l’auteur et de la licence en légende de chaque galerie lorsque cela est requis), d’<strong>Unsplash</strong> (sous licence Unsplash) ainsi que de banques d’images commerciales telles qu’<strong>Adobe Stock</strong>, <strong>iStock</strong> et <strong>Getty Images</strong>, pour lesquelles Dante AI S.r.l. détient des licences d’utilisation commerciale en bonne et due forme.',    s3Li3: '<strong>Cartes et Données Géographiques :</strong> La cartographie interactive repose sur les technologies <strong>Mapbox</strong> et les données géographiques ouvertes <strong>OpenStreetMap</strong>.',
+    s4Title: '4. Signalements et Contact Éditorial',
+    s4Body: 'Malgré nos contrôles qualité, toute imprécision peut être signalée directement à notre équipe éditoriale à l’adresse <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>.',
+  },
+  de: {
+    payoff: 'Kunststädte, neu entdeckt',
+    title: 'Esplorando - Redaktionelle Methodik, Quellen & Bildnachweise',
+    desc: 'Informationen zur redaktionellen Methodik, KI-gestützten Kuration, öffentlichen Quellen und Bildnachweisen von Esplorando.',
+    updated: 'Zuletzt aktualisiert: Dezember 2026',
+    heading: 'Redaktionelle Methodik, Quellen & Bildnachweise',
+    intro: 'Transparenz gegenüber unseren Reisenden, Kulturpartnern und Medien ist ein Grundprinzip von <strong>Esplorando</strong> (entwickelt von <strong>Dante AI S.r.l.</strong>). Auf dieser Seite erläutern wir, wie unsere kulturellen Inhalte erstellt, geprüft und aktualisiert werden.',
+    notice: 'ℹ️ <strong>Hinweis zur KI-Transparenz:</strong> Die Kulturbeiträge von Esplorando entstehen durch eine KI-gestützte narrative Synthese auf Grundlage offener enzyklopädischer und kultureller Quellen und werden vor der Veröffentlichung von unserem Team geprüft. Bitte überprüfen Sie Öffnungszeiten und Eintrittspreise vor Ihrem Besuch stets über offizielle Kanäle.',
+    s1Title: '1. Für Reisende, Leser und Presse',
+    s1Body: 'Die Texte von Esplorando entstehen durch KI-gestützte Kuration: Wir stützen uns auf offene, überprüfbare kulturelle und historische Quellen — wie Wikipedia, Museumsarchive und öffentliche Datenbanken — und nutzen Sprachmodelle (Google Gemini und Anthropic Claude) mit eigenen redaktionellen Prompts, um die Inhalte zusammenzufassen, für den Besuch unterwegs leicht zugänglich zu machen und in 5 Sprachen zu adaptieren. Jeder Eintrag wird anschließend strukturiert, geolokalisiert und in unserer Datenbank vor der Veröffentlichung geprüft.',
+    s2Title: '2. Für Partner, Investoren und Kulturinstitutionen',
+    s2Body: 'Wir haben eine KI-gestützte Redaktions-Pipeline aufgebaut, die es uns ermöglicht, schnell auf weitere Städte und 5 Sprachen zu skalieren und dabei einen konsistenten, hochwertigen Erzählstil zu wahren. Wir nutzen offene Quellen als faktische Grundlage, Multi-Modell-Pipelines für Umschreibung und Lokalisierung sowie ein eigenes Backoffice, in dem wir Medien, Bildnachweise, Koordinaten und Metadaten vor der Freigabe validieren.',
+    s3Title: '3. Öffentliche Quellen & Bildlizenzen',
+    s3Li1: '<strong>Text- und Geschichtsquellen:</strong> Historische, künstlerische und architektonische Informationen werden auf Basis offener enzyklopädischer Ressourcen (darunter <strong>Wikipedia</strong>) und öffentlicher Kulturdokumentationen aufbereitet und zusammengefasst.',
+    s3Li2: '<strong>Bilder & Fotolizenzen:</strong> Die Fotografien der Sehenswürdigkeiten und visuellen Inhalte stammen von <strong>Wikimedia Commons</strong> und offenen Archiven (Creative-Commons-Lizenzen wie CC BY, CC BY-SA oder gemeinfrei, mit Angabe von Urheber und Lizenz in der jeweiligen Bildunterschrift, sofern erforderlich), von <strong>Unsplash</strong> (gemäß Unsplash-Lizenz) sowie von kommerziellen Bildagenturen wie <strong>Adobe Stock</strong>, <strong>iStock</strong> und <strong>Getty Images</strong>, für die die Dante AI S.r.l. über gültige kommerzielle Nutzungslizenzen verfügt.',    s3Li3: '<strong>Karten & Geodaten:</strong> Die interaktiven Karten basieren auf <strong>Mapbox</strong>-Technologie und offenen Geodaten von <strong>OpenStreetMap</strong>.',
+    s4Title: '4. Korrekturen & Redaktionskontakt',
+    s4Body: 'Trotz unserer Qualitätskontrollen können eventuelle Ungenauigkeiten direkt unserem Redaktionsteam unter <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a> gemeldet werden.',
+  },
+};
+
+const c = content[lang] || content.en;
+---
+
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{c.title}</title>
+  <meta name="description" content={c.desc}>
+  <link rel="stylesheet" href="/css/font.css">
+  <link rel="stylesheet" href="/css/animation.css">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link rel="stylesheet" href="/css/legal.css">
+</head>
+<body id="legal-page" class="overlay-card"> 
+  <main class="legal-card overlay-card">
+    <header class="legal-header">
+      <!--a href={`/${lang}/`} target="_top"-->
+        <img src={`/images/Logomark_claim_${lang}.svg`} alt={c.payoff} class="legal-logo" width="180" height="auto" />
+      <!--/a-->
+      <div>
+        <span class="legal-badge">{c.updated}</span>
+      </div>
+      <h1 class="legal-title">{c.heading}</h1>
+      <p class="legal-intro" set:html={c.intro} />
+      <div class="legal-notice-box" set:html={c.notice} />
+    </header>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s1Title}</h2>
+      <p>{c.s1Body}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s2Title}</h2>
+      <p>{c.s2Body}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s3Title}</h2>
+      <ul>
+        <li set:html={c.s3Li1} />
+        <li set:html={c.s3Li2} />
+        <li set:html={c.s3Li3} />
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s4Title}</h2>
+      <p set:html={c.s4Body} />
+    </section>
+  </main>
+</body>
+</html>

@@ -1,15 +1,34 @@
 ---
+import { buildCityGuideSeo } from '../../../lib/seo';
+import { resolveTouristPassLogo } from '../../../lib/logo-extractor';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { getPublishedEssentials, getMediaUrl, getCityLabel, type Lang } from '../../../lib/supabase';
+import {
+  getPublishedEssentials,
+  getPublishedFreePois,
+  getMediaUrl,
+  getCityLabel,
+  getCityEssentialJpgs,
+  type Lang,
+} from '../../../lib/supabase';
+import { SUPPORTED_LANGS, getLocalizedField, t } from '../../../lib/i18n';
 
 export async function getStaticPaths() {
-  const cities = await getPublishedEssentials();
+  const [cities, pois] = await Promise.all([
+    getPublishedEssentials(),
+    getPublishedFreePois(),
+  ]);
+
   const paths = [];
-  for (const lang of ['it', 'en'] as Lang[]) {
+  for (const lang of SUPPORTED_LANGS) {
     for (const c of cities) {
+      const citySlug = (c.city || '').toLowerCase().trim();
+      if (!citySlug) continue;
+      const cityPois = pois.filter(
+        (p: any) => (p.city || '').toLowerCase().trim() === citySlug
+      );
       paths.push({
-        params: { lang, city: c.city.toLowerCase() },
-        props: { essential: c },
+        params: { lang, city: citySlug },
+        props: { essential: c, allCities: cities, cityPois },
       });
     }
   }
@@ -17,85 +36,1728 @@ export async function getStaticPaths() {
 }
 
 const { lang, city } = Astro.params as { lang: Lang; city: string };
-const { essential } = Astro.props;
+const { essential, allCities, cityPois } = Astro.props;
+const essAny = essential as any;
+const seo = buildCityGuideSeo(essential, city, lang);
 const cityLabel = getCityLabel(city, lang);
 
-const splitBlocks = (raw: string | null) =>
-  (raw || '').split('[DIV]').map(b => b.trim()).filter(Boolean);
+interface ParsedBlock {
+  title: string;
+  body: string;
+  isDividerHeading?: boolean;
+}
 
-const districts = splitBlocks(essential[`districts_${lang}`] || essential.districts_it);
-const tips = splitBlocks(essential[`tips_${lang}`] || essential.tips_it);
-const gettingThere = splitBlocks(essential[`getting_there_${lang}`] || essential.getting_there_it);
-const movingAround = splitBlocks(essential[`moving_around_${lang}`] || essential.moving_around_it);
-const coverUrl = getMediaUrl('essentials', city, city, essential.card_images?.[0] || 'cover.jpg');
+function parseDivBlocks(raw: string | null): ParsedBlock[] {
+  if (!raw) return [];
+  return raw
+    .split('[DIV]')
+    .map((b) => b.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+      const firstLine = lines[0] || '';
+      const headingMatch = firstLine.match(/^\*\*(.+?)\*\*["“”]?$/);
+
+      if (headingMatch && lines.length > 1) {
+        return {
+          title: headingMatch[1].replace(/["“”]$/, '').trim(),
+          body: lines.slice(1).join('\n\n'),
+        };
+      }
+      if (headingMatch && lines.length === 1) {
+        return {
+          title: headingMatch[1].replace(/["“”]$/, '').trim(),
+          body: '',
+          isDividerHeading: true,
+        };
+      }
+      if (lines.length === 1 && firstLine.length <= 95 && !/[.!?]$/.test(firstLine)) {
+        return {
+          title: firstLine.replace(/\*\*/g, '').replace(/["“”]$/, '').trim(),
+          body: '',
+          isDividerHeading: true,
+        };
+      }
+      return {
+        title: '',
+        body: lines.join('\n\n').replace(/\*\*/g, ''),
+      };
+    });
+}
+
+function formatParagraphsHtml(text: string): string[] {
+  return String(text || '')
+    .split('\n\n')
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'));
+}
+
+const districtsBlocks = parseDivBlocks(getLocalizedField(essential, 'districts', lang));
+const italianDistrictsBlocks = parseDivBlocks(getLocalizedField(essential, 'districts', 'it'));
+const didYouKnowBlocks = parseDivBlocks(getLocalizedField(essential, 'did_you_know', lang));
+const rawTipsBlocks = parseDivBlocks(getLocalizedField(essential, 'tips', lang));
+const gettingThereBlocks = parseDivBlocks(getLocalizedField(essential, 'getting_there', lang));
+const movingAroundBlocks = parseDivBlocks(getLocalizedField(essential, 'moving_around', lang));
+
+const dedicatedWhenToVisitRaw =
+  getLocalizedField(essential, 'when_to_visit', lang) ||
+  getLocalizedField(essential, 'best_time', lang) ||
+  '';
+
+const SEASONAL_KEYWORDS = [
+  'primavera', 'estate', 'autunno', 'inverno',
+  'spring', 'summer', 'autumn', 'fall', 'winter',
+  'verano', 'invierno', 'otoño',
+  'printemps', 'été', 'automne', 'hiver',
+  'frühling', 'sommer', 'herbst',
+  'tutto l’anno', "tutto l'anno", 'all year', 'todo el año', "toute l'année", 'ganze jahr',
+  'periodo giusto', 'periodo migliore', 'best time', 'clima', 'quando andare', 'quando visitare',
+];
+
+function isSeasonalBlock(block: ParsedBlock): boolean {
+  const hay = `${block.title} ${block.body}`.toLowerCase();
+  return SEASONAL_KEYWORDS.some((kw) => hay.includes(kw));
+}
+
+const WHEN_HEADING_REGEX =
+  /^(quando andare|quando arrivare|quando visitare|when to visit|best time to visit|cuándo ir|cuándo viajar|quand partir|quand aller|beste reisezeit|wann reisen)\b/i;
+
+let whenToVisitBlocks: ParsedBlock[] = [];
+let tipsBlocks: ParsedBlock[] = [];
+
+if (dedicatedWhenToVisitRaw.trim()) {
+  whenToVisitBlocks = parseDivBlocks(dedicatedWhenToVisitRaw);
+  tipsBlocks = rawTipsBlocks;
+} else {
+  const firstIsWhenHeading =
+    rawTipsBlocks.length > 0 &&
+    rawTipsBlocks[0].isDividerHeading &&
+    WHEN_HEADING_REGEX.test(rawTipsBlocks[0].title);
+
+  if (firstIsWhenHeading) {
+    let idx = 1;
+    while (idx < rawTipsBlocks.length && !rawTipsBlocks[idx].isDividerHeading) {
+      whenToVisitBlocks.push(rawTipsBlocks[idx]);
+      idx++;
+    }
+    tipsBlocks = rawTipsBlocks.slice(idx);
+  } else {
+    let stillInSeasonalIntro = true;
+    for (const block of rawTipsBlocks) {
+      if (stillInSeasonalIntro && !block.isDividerHeading && isSeasonalBlock(block)) {
+        whenToVisitBlocks.push(block);
+      } else {
+        stillInSeasonalIntro = false;
+        tipsBlocks.push(block);
+      }
+    }
+  }
+}
+
+const cityJpgs = await getCityEssentialJpgs(city, essAny.card_images, {
+  width: 1200,
+  quality: 85,
+});
+
+const coverUrl = cityJpgs[0];
+const extraCityJpgs = cityJpgs.slice(1);
+
+const posterPhoto1 = extraCityJpgs[0] || coverUrl;
+const posterPhoto2 = extraCityJpgs[1] || extraCityJpgs[0] || coverUrl;
+const posterPhoto3 = extraCityJpgs[2] || extraCityJpgs[1] || coverUrl;
+
+// ============================================================
+// ASSOCIAZIONE DINAMICA FOTO QUARTIERI (GEOCODING MAPBOX + POI PIÙ VICINO)
+// ============================================================
+const districtGeoCache = new Map<string, [number, number] | null>();
+
+async function geocodeDistrictDynamic(
+  districtTitle: string,
+  cityName: string
+): Promise<[number, number] | null> {
+  const cleanTitle = districtTitle.replace(/\(.*?\)/g, '').trim();
+  const cacheKey = `${cityName.toLowerCase()}::${cleanTitle.toLowerCase()}`;
+  if (districtGeoCache.has(cacheKey)) {
+    return districtGeoCache.get(cacheKey)!;
+  }
+
+  const token = import.meta.env.PUBLIC_MAPBOX_TOKEN;
+  if (!token || !cleanTitle) return null;
+
+  try {
+    const query = encodeURIComponent(`${cleanTitle}, ${cityName}, Italy`);
+    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${query}.json?limit=1&types=neighborhood,locality,place,district,poi&access_token=${token}`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      districtGeoCache.set(cacheKey, null);
+      return null;
+    }
+    const json = await res.json();
+    const center = json?.features?.[0]?.center; // [lng, lat]
+    if (Array.isArray(center) && center.length === 2) {
+      const coords: [number, number] = [Number(center[1]), Number(center[0])]; // [lat, lng]
+      districtGeoCache.set(cacheKey, coords);
+      return coords;
+    }
+  } catch (e) {
+    console.warn(`[geocodeDistrictDynamic] Errore per ${cleanTitle} (${cityName}):`, e);
+  }
+
+  districtGeoCache.set(cacheKey, null);
+  return null;
+}
+
+const GENERIC_POI_WORDS = new Set([
+  'chiesa', 'basilica', 'palazzo', 'piazza', 'museo', 'parco', 'villa',
+  'fontana', 'arco', 'porta', 'ponte', 'torre', 'teatro', 'santa', 'santo',
+  'san', 'maria', 'giovanni', 'pietro', 'paolo', 'della', 'delle', 'degli',
+  'dello', 'church', 'palace', 'square', 'museum', 'iglesia', 'palacio',
+  'plaza', 'église', 'palais', 'centro', 'storico', 'quartiere', 'rione',
+]);
+
+const poiPool = (cityPois || [])
+  .map((p: any) => {
+    const rawNames = [
+      getLocalizedField(p, 'name', lang),
+      p.name_it,
+      p.name_en,
+      String(p.poi_id || '').replace(/_/g, ' '),
+    ]
+      .filter(Boolean)
+      .map((s) => String(s).toLowerCase());
+
+    const distinctiveTokens = Array.from(
+      new Set(
+        rawNames
+          .join(' ')
+          .replace(/["“”«»?!.:,'’()\-]/g, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 5 && !GENERIC_POI_WORDS.has(w))
+      )
+    );
+
+    return {
+      id: String(p.poi_id || '').toLowerCase().trim(),
+      distinctiveTokens,
+      address: String(p.address || '').toLowerCase(),
+      lat: Number(p.lat) || 0,
+      lng: Number(p.lng) || 0,
+      url: getMediaUrl('pois', city, p.poi_id, p.card_images?.[0] || 'cover.jpg'),
+    };
+  })
+  .filter((item: any) => Boolean(item.url));
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (v: number) => (v * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const usedDistrictUrls = new Set<string>();
+
+async function pickDistrictPhotoDynamic(
+  geocodeTitle: string,
+  displayTitle: string,
+  body: string,
+  fallbackIndex: number
+): Promise<string> {
+  const cleanTitle = `${geocodeTitle} ${displayTitle}`.toLowerCase().replace(/\(.*?\)/g, ' ').trim();
+  const hayText = `${cleanTitle} ${body.toLowerCase()}`.replace(/["“”«»?!.:,'’()\-]/g, ' ');
+
+  // 1. Match testuale automatico sui monumenti/POI citati nel quartiere
+  let bestTokenMatch: (typeof poiPool)[number] | null = null;
+  let bestTokenScore = 0;
+
+  for (const poi of poiPool) {
+    if (usedDistrictUrls.has(poi.url)) continue;
+    let score = 0;
+    for (const token of poi.distinctiveTokens) {
+      if (hayText.includes(token)) score += token.length;
+    }
+    if (score > bestTokenScore) {
+      bestTokenScore = score;
+      bestTokenMatch = poi;
+    }
+  }
+
+  if (bestTokenMatch && bestTokenScore >= 5) {
+    usedDistrictUrls.add(bestTokenMatch.url);
+    return bestTokenMatch.url;
+  }
+
+  // 2. Geocoding dinamico del quartiere via Mapbox + POI entro massimo 1.5 km
+  const MAX_DISTRICT_DISTANCE_KM = 1.5;
+  const targetCoords = await geocodeDistrictDynamic(geocodeTitle, getCityLabel(city, 'it'));
+  if (targetCoords) {
+    const [tLat, tLng] = targetCoords;
+    const nearest = poiPool
+      .filter((p) => !usedDistrictUrls.has(p.url) && p.lat !== 0 && p.lng !== 0)
+      .map((p) => ({ poi: p, dist: haversineKm(tLat, tLng, p.lat, p.lng) }))
+      .filter((item) => item.dist <= MAX_DISTRICT_DISTANCE_KM)
+      .sort((a, b) => a.dist - b.dist)[0]?.poi;
+
+    if (nearest) {
+      usedDistrictUrls.add(nearest.url);
+      return nearest.url;
+    }
+  }
+
+  // 3. Fallback sulla foto generica della città se il quartiere non ha POI vicini
+  return coverUrl;
+}
+
+// Etichette localizzate
+const districtsLabel = t(lang, 'Essentials.Districts', undefined, lang === 'it' ? 'Quartieri' : 'Districts');
+const whenToVisitLabel = t(
+  lang,
+  'Essentials.When_to_go',
+  undefined,
+  lang === 'it'
+    ? 'Quando andare'
+    : lang === 'es'
+      ? 'Cuándo ir'
+      : lang === 'fr'
+        ? 'Quand partir'
+        : lang === 'de'
+          ? 'Beste Reisezeit'
+          : 'When to visit'
+);
+const tipsLabel = t(
+  lang,
+  'Essentials.Tips_from_Local',
+  undefined,
+  lang === 'it' ? 'Consigli da Local' : 'Tips from a Local'
+);
+const gettingThereLabel = t(
+  lang,
+  'Essentials.Getting_there',
+  undefined,
+  lang === 'it' ? 'Come arrivare' : 'Getting there'
+);
+const movingAroundLabel = t(
+  lang,
+  'Essentials.Moving_around',
+  undefined,
+  lang === 'it' ? 'Spostarsi' : 'Moving around'
+);
+const transportSectionTitle = `${gettingThereLabel} & ${movingAroundLabel}`;
+const didYouKnowLabel =
+  lang === 'it'
+    ? 'Lo sapevi che?'
+    : lang === 'es'
+      ? '¿Sabías que?'
+      : lang === 'fr'
+        ? 'Le saviez-vous ?'
+        : lang === 'de'
+          ? 'Wusstest du schon?'
+          : 'Did you know?';
+
+const pageTitle = t(lang, 'Landing_page.Practical_Guide');
+
+// Quartieri per il carosello a tutta larghezza
+const districtsLead = districtsBlocks.length > 0 && !districtsBlocks[0].title ? districtsBlocks[0].body : '';
+const validDistricts = districtsBlocks.filter((d) => Boolean(d.title));
+const validItalianDistricts = italianDistrictsBlocks.filter((d) => Boolean(d.title));
+
+const namedDistricts = [];
+for (let i = 0; i < validDistricts.length; i++) {
+  const d = validDistricts[i];
+  const itTitle = validItalianDistricts[i]?.title || d.title;
+  const image = await pickDistrictPhotoDynamic(itTitle, d.title, d.body, i + 1);
+  namedDistricts.push({
+    title: d.title,
+    body: d.body,
+    image,
+  });
+}
+
+// Preparazione contenuti editoriali: Quando arrivare
+const hasWhenToVisit = whenToVisitBlocks.length > 0;
+const whenLeadBlock = hasWhenToVisit && !whenToVisitBlocks[0].title ? whenToVisitBlocks[0] : null;
+const whenContentBlocks = whenLeadBlock ? whenToVisitBlocks.slice(1) : whenToVisitBlocks;
+
+// Preparazione contenuti editoriali: Consigli da Local
+const hasTips = tipsBlocks.length > 0;
+const tipsLeadBlock = hasTips && !tipsBlocks[0].title ? tipsBlocks[0] : null;
+const tipsContentBlocks = tipsLeadBlock ? tipsBlocks.slice(1) : tipsBlocks;
+const tipsMidPhoto =
+  extraCityJpgs[3] ||
+  poiPool.find((p) => !usedDistrictUrls.has(p.url))?.url ||
+  coverUrl;
+
+// Preparazione mappa Stazione/Aeroporto + Tourist Pass
+const stationLat = Number(essAny.station_lat);
+const stationLng = Number(essAny.station_lng);
+const airportLat = Number(essAny.airport_lat);
+const airportLng = Number(essAny.airport_lng);
+
+const stationCoords: [number, number] | null =
+  !isNaN(stationLat) && !isNaN(stationLng) && stationLat !== 0 && stationLng !== 0
+    ? [stationLng, stationLat]
+    : null;
+
+const airportCoords: [number, number] | null =
+  !isNaN(airportLat) && !isNaN(airportLng) && airportLat !== 0 && airportLng !== 0
+    ? [airportLng, airportLat]
+    : null;
+
+const stationLabelsByLang: Record<Lang, string> = {
+  it: 'Stazione principale',
+  en: 'Main Station',
+  es: 'Estación principal',
+  fr: 'Gare principale',
+  de: 'Hauptbahnhof',
+};
+
+const airportLabelsByLang: Record<Lang, string> = {
+  it: 'Aeroporto',
+  en: 'Airport',
+  es: 'Aeropuerto',
+  fr: 'Aéroport',
+  de: 'Flughafen',
+};
+
+const localizedStationName =
+  getLocalizedField(essential, 'station_name', lang) || essAny.station_name || '';
+const localizedStationAddress =
+  getLocalizedField(essential, 'station_address', lang) || essAny.station_address || '';
+
+const localizedAirportName =
+  getLocalizedField(essential, 'airport_name', lang) || essAny.airport_name || '';
+const localizedAirportAddress =
+  getLocalizedField(essential, 'airport_address', lang) || essAny.airport_address || '';
+
+const localizedPassName =
+  getLocalizedField(essential, 'touristpass_name', lang) || essAny.touristpass_name || '';
+const localizedPassDescription =
+  lang === 'it'
+    ? essAny.touristpass_description || essAny.touristpass_description_it || ''
+    : getLocalizedField(essential, 'touristpass_description', lang) ||
+      essAny.touristpass_description ||
+      '';
+
+const transportCardsData = {
+  station:
+    localizedStationName && stationCoords
+      ? {
+          label: stationLabelsByLang[lang] || stationLabelsByLang.en,
+          name: String(localizedStationName),
+          address: String(localizedStationAddress),
+          iconUrl: '/images/markers/ico_train_on.png',
+          coords: stationCoords,
+        }
+      : null,
+  airport:
+    localizedAirportName && airportCoords
+      ? {
+          label: airportLabelsByLang[lang] || airportLabelsByLang.en,
+          name: String(localizedAirportName),
+          address: String(localizedAirportAddress),
+          iconUrl: '/images/markers/ico_airport_on.png',
+          coords: airportCoords,
+        }
+      : null,
+  pass: localizedPassName
+    ? {
+        label: t(lang, 'Essentials.Tourist_pass', undefined, 'Tourist Pass'),
+        name: String(localizedPassName),
+        description: String(localizedPassDescription),
+        url: String(essAny.touristpass_url || ''),
+      }
+    : null,
+};
+
+const hasTransportMap = Boolean(transportCardsData.station || transportCardsData.airport);
+const hasTransportCards = Boolean(hasTransportMap || transportCardsData.pass);
+const hasTransport =
+  hasTransportCards || gettingThereBlocks.length > 0 || movingAroundBlocks.length > 0;
+
+const gettingAroundCardTitle =
+  lang === 'it'
+    ? 'Spostarsi in città'
+    : lang === 'es'
+      ? 'Moverse por la ciudad'
+      : lang === 'fr'
+        ? 'Se déplacer en ville'
+        : lang === 'de'
+          ? 'Unterwegs in der Stadt'
+          : 'Getting around';
+
+const exploreSectionCta =
+  lang === 'it'
+    ? 'Vai alla sezione'
+    : lang === 'es'
+      ? 'Ir a la sección'
+      : lang === 'fr'
+        ? 'Aller à la section'
+        : lang === 'de'
+          ? 'Zum Abschnitt'
+          : 'Go to section';
+
+const guidePosterCards = [
+  {
+    targetId: 'sec-when-to-visit',
+    cityLabel,
+    title: whenToVisitLabel,
+    image: posterPhoto1,
+  },
+  {
+    targetId: 'sec-tips',
+    cityLabel,
+    title: tipsLabel,
+    image: posterPhoto2,
+  },
+  {
+    targetId: 'sec-transport',
+    cityLabel,
+    title: gettingAroundCardTitle,
+    image: posterPhoto3,
+  },
+];
+
+// Lo sapevi che? per il carosello a 2 card alla volta
+const namedDidYouKnow = didYouKnowBlocks
+  .filter((d) => Boolean(d.title))
+  .map((d) => ({
+    title: d.title,
+    body: d.body,
+  }));
+
+// Altre destinazioni per la fascia scura finale
+const otherCities = (allCities || [])
+  .map((c: any) => {
+    const slug = (c.city || '').toLowerCase().trim();
+    return {
+      slug,
+      label: getCityLabel(slug, lang),
+      cover: getMediaUrl('essentials', slug, '', c.card_images?.[0] || 'cover.jpg'),
+      guideUrl: `/${lang}/${slug}/guida/`,
+    };
+  })
+  .filter((c: any) => c.slug && c.slug !== city);
+
+const otherDestTitle =
+  lang === 'it'
+    ? 'Altre destinazioni'
+    : lang === 'es'
+      ? 'Otros destinos'
+      : lang === 'fr'
+        ? 'Autres destinations'
+        : lang === 'de'
+          ? 'Weitere Reiseziele'
+          : 'Popular Destinations';
+
+const exploreGuideBtnLabel =
+  lang === 'it'
+    ? 'Vai alla pagina'
+    : lang === 'es'
+      ? 'Ir a la página'
+      : lang === 'fr'
+        ? 'Aller à la page'
+        : lang === 'de'
+          ? 'Zur Seite'
+          : 'Go to Page';
+
+const touristPassLogo = await resolveTouristPassLogo(essAny.touristpass_url, city);
+const isDestCarousel = otherCities.length > 4;
 ---
 
 <BaseLayout
-  title={`${lang === 'it' ? 'Guida di' : 'Travel Guide to'} ${cityLabel}: ${lang === 'it' ? 'Quartieri, Trasporti e Consigli' : 'Districts, Transport & Tips'} | Esplorando`}
-  description={(essential[`intro_${lang}`] || essential.intro_it || '').slice(0, 158)}
+  title={seo.title}
+  description={seo.description}
   lang={lang}
   canonicalPath={`/${lang}/${city}/guida/`}
-  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/guida/`}
+  alternatePath={`/en/${city}/guida/`}
   ogImage={coverUrl}
 >
-  <article class="container" style="max-width:860px;padding-top:28px;">
-    <nav style="font-size:0.88rem;color:var(--muted);margin-bottom:12px;">
-      <a href={`/${lang}/`}>Home</a> › <span>{lang === 'it' ? 'Guida Pratica' : 'Practical Guide'}</span>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.css" rel="stylesheet" />
+
+  <!-- 1. TESTATA EDITORIALE -->
+  <section class="container ng-guide-header">
+    <nav class="ng-guide-breadcrumb" aria-label="Breadcrumb">
+      <a href={`/${lang}/`}>Home</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <a href={`/${lang}/${city}/`}>{cityLabel}</a>
+      <span aria-hidden="true">&rsaquo;</span>
+      <span>{t(lang, 'Landing_page.Practical_Guide')}</span>
     </nav>
-    <h1 style="font-size:2.3rem;margin:0 0 12px;">
-      {lang === 'it' ? `Guida completa di ${cityLabel}` : `Complete Guide to ${cityLabel}`}
-    </h1>
-    <p style="font-size:1.15rem;color:var(--muted);margin-bottom:24px;">
-      {essential[`intro_${lang}`] || essential.intro_it}
-    </p>
 
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px;">
-      <a href={`/${lang}/${city}/biglietti-tour/`} class="btn-primary">
-        {lang === 'it' ? `Biglietti e Tour a ${cityLabel}` : `Tickets & Tours in ${cityLabel}`}
-      </a>
-      <a href={`/${lang}/mappa/`} style="padding:12px 20px;border:1px solid var(--border);border-radius:10px;background:#fff;font-weight:600;">
-        {lang === 'it' ? 'Vedi su Mappa' : 'View on Map'}
-      </a>
-    </div>
+    <!--div class="ng-guide-kicker">
+      <span class="ng-kicker-bar"></span>
+      <span>{cityLabel}</span>
+      <span class="ng-kicker-bar"></span>
+    </div-->
 
-    <h2>{lang === 'it' ? 'Storia e Identità' : 'History & Identity'}</h2>
-    {(essential[`description_${lang}`] || essential.description_it || '').split('\n\n').map((p: string) => (
-      <p>{p}</p>
-    ))}
+    <h1 class="ng-guide-main-title">{pageTitle}</h1>
+  </section>
 
-    <h2>{lang === 'it' ? 'I Quartieri Storici' : 'Historic Districts'}</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:32px;">
-      {districts.map((block: string) => {
-        const lines = block.split('\n').filter(Boolean);
-        const heading = lines[0]?.replace(/\*/g, '') || '';
-        const body = lines.slice(1).join(' ');
-        return (
-          <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px;">
-            <strong style="display:block;font-size:1.05rem;color:var(--brand-dark);margin-bottom:6px;">{heading}</strong>
-            <p style="margin:0;font-size:0.93rem;color:var(--muted);">{body}</p>
+  <!-- 2. LE 3 CARD POSTER VERTICALI -->
+  {guidePosterCards.length > 0 && (
+    <section class="container ng-guide-poster-section">
+      <div class="ng-featured-itineraries-row">
+        {guidePosterCards.map((card) => (
+          <a href={`#${card.targetId}`} class="ng-poster-card">
+            <img
+              src={card.image}
+              alt={card.title}
+              loading="lazy"
+              onerror={`this.onerror=null;this.src='${coverUrl}';`}
+            />
+            <div class="ng-poster-overlay"></div>
+            <div class="ng-poster-body">
+              <span class="ng-poster-city">{card.cityLabel}</span>
+              <h3>{card.title}</h3>
+              <span class="ng-poster-cta btn-sm">{exploreSectionCta}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- 3. CAROSELLO QUARTIERI -->
+  {namedDistricts.length > 0 && (
+    <section id="sec-districts" class="ng-full-carousel-section">
+      <div class="container">
+        <div class="ng-carousel-header">
+          <div class="ng-tips-title-block">
+            <div class="ng-tips-pills">
+              <span class="ng-pill-solid">{cityLabel}</span>
+              <span class="ng-pill-outline">{t(lang, 'Landing_page.Practical_Guide')}</span>
+            </div>
+            <h2>{districtsLabel}</h2>
           </div>
-        );
-      })}
-    </div>
 
-    <h2>{lang === 'it' ? 'Quando andare e consigli pratici' : 'Best Time to Visit & Practical Tips'}</h2>
-    {tips.map((block: string) => (
-      <p style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
-        {block.replace(/\*\*/g, '')}
-      </p>
-    ))}
+          <div class="ng-carousel-nav">
+            <button type="button" class="ng-nav-btn" data-carousel-prev="guide-districts-track" aria-label={t(lang, 'Generals.Back')}>
+              <img src="/images/ico_chevron_left.png" alt="" />
+            </button>
+            <button type="button" class="ng-nav-btn" data-carousel-next="guide-districts-track" aria-label={t(lang, 'Generals.Next')}>
+              <img src="/images/ico_chevron_right.png" alt="" />
+            </button>
+          </div>
+        </div>
 
-    <h2>{lang === 'it' ? 'Come arrivare e muoversi' : 'Getting There & Moving Around'}</h2>
-    <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:24px;">
-      {essential.station_name && <p><strong>{lang === 'it' ? 'Stazione Principale:' : 'Main Station:'}</strong> {essential.station_name} ({essential.station_address})</p>}
-      {essential.airport_name && <p><strong>{lang === 'it' ? 'Aeroporto:' : 'Airport:'}</strong> {essential.airport_name} ({essential.airport_address})</p>}
-      {essential.touristpass_name && (
-        <p>
-          <strong>City Pass:</strong> <a href={essential.touristpass_url} target="_blank" rel="noopener">{essential.touristpass_name}</a> — {essential.touristpass_description}
-        </p>
+        {districtsLead && (
+          <p class="ng-section-lead-text">{districtsLead}</p>
+        )}
+      </div>
+
+      <div class="ng-fullwidth-track" id="guide-districts-track">
+        {namedDistricts.map((dist) => (
+          <article class="ng-district-full-card">
+            <div class="ng-district-full-media">
+              <img
+                src={dist.image}
+                alt={dist.title}
+                loading="lazy"
+                onerror={`this.onerror=null;this.src='${coverUrl}';`}
+              />
+            </div>
+            <div class="ng-district-full-body">
+              <h3>{dist.title}</h3>
+              <p>{dist.body}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- 4. SEZIONI EDITORIALI -->
+  {(hasWhenToVisit || hasTips || hasTransport) && (
+    <div class="container ng-guide-articles-stack">
+      <!-- 4A. QUANDO ARRIVARE -->
+      {hasWhenToVisit && (
+        <article id="sec-when-to-visit" class="ng-tips-main ng-guide-article-block">
+          <div class="ng-tips-title-block">
+            <div class="ng-tips-pills">
+              <span class="ng-pill-solid">{cityLabel}</span>
+              <span class="ng-pill-outline">{t(lang, 'Landing_page.Practical_Guide')}</span>
+            </div>
+
+            <h2>{whenToVisitLabel}</h2>
+
+            {whenLeadBlock && (
+              <p class="ng-section-lead-text">{whenLeadBlock.body}</p>
+            )}
+          </div>
+
+          <div class="ng-tips-body">
+            {whenContentBlocks.map((block, index) => (
+              block.isDividerHeading ? (
+                <h3 class="ng-tips-section-divider">{block.title}</h3>
+              ) : (
+                <section class="ng-tips-paragraph-block">
+                  {block.title && <h3>{block.title}</h3>}
+                  {formatParagraphsHtml(block.body).map((htmlP, pIdx) => (
+                    <p
+                      class={!whenLeadBlock && index === 0 && pIdx === 0 ? 'ng-first-dropcap' : ''}
+                      set:html={htmlP}
+                    />
+                  ))}
+                </section>
+              )
+            ))}
+          </div>
+        </article>
       )}
-      {gettingThere.map((g: string) => <p style="font-size:0.94rem;">{g.replace(/\*\*/g, '')}</p>)}
-      {movingAround.map((m: string) => <p style="font-size:0.94rem;">{m.replace(/\*\*/g, '')}</p>)}
+
+      <!-- 4B. CONSIGLI DA LOCAL -->
+      {hasTips && (
+        <article id="sec-tips" class="ng-tips-main ng-guide-article-block">
+          <div class="ng-tips-title-block">
+            <div class="ng-tips-pills">
+              <span class="ng-pill-solid">{cityLabel}</span>
+              <span class="ng-pill-outline">{t(lang, 'Landing_page.Practical_Guide')}</span>
+            </div>
+
+            <h2>{tipsLabel}</h2>
+
+            {tipsLeadBlock && (
+              <p class="ng-section-lead-text">{tipsLeadBlock.body}</p>
+            )}
+          </div>
+
+          <div class="ng-tips-body">
+            {tipsContentBlocks.map((block, index) => (
+              <>
+                {block.isDividerHeading ? (
+                  <h3 class="ng-tips-section-divider">{block.title}</h3>
+                ) : (
+                  <section class="ng-tips-paragraph-block">
+                    {block.title && <h3>{block.title}</h3>}
+                    {formatParagraphsHtml(block.body).map((htmlP, pIdx) => (
+                      <p
+                        class={!tipsLeadBlock && index === 0 && pIdx === 0 ? 'ng-first-dropcap' : ''}
+                        set:html={htmlP}
+                      />
+                    ))}
+                  </section>
+                )}
+
+                {index === 2 && tipsMidPhoto && (
+                  <figure class="ng-tips-inline-photo">
+                    <img src={tipsMidPhoto} alt={cityLabel} loading="lazy" />
+                  </figure>
+                )}
+              </>
+            ))}
+          </div>
+        </article>
+      )}
+
+      <!-- 4C. COME ARRIVARE & SPOSTARSI -->
+      {hasTransport && (
+        <article id="sec-transport" class="ng-tips-main ng-guide-article-block ng-transport-article">
+          <div class="ng-tips-title-block">
+            <div class="ng-tips-pills">
+              <span class="ng-pill-solid">{cityLabel}</span>
+              <span class="ng-pill-outline">{t(lang, 'Landing_page.Practical_Guide')}</span>
+            </div>
+
+            <h2>{transportSectionTitle}</h2>
+          </div>
+
+          {hasTransportCards && (
+            <div
+              class="ng-transport-cards-grid"
+              style={!hasTransportMap ? 'grid-template-columns: 1fr;' : undefined}
+            >
+              {hasTransportMap && (
+                <div class="ng-transport-map-card">
+                  <div id="guide-transport-map" class="ng-transport-map-canvas"></div>
+                </div>
+              )}
+
+              {transportCardsData.pass ? (
+                <article class="ng-dyk-compact-card ng-transport-pass-card">
+                  <div class="ng-dyk-compact-body">
+                    <div class="ng-transport-pass-header">
+                      <span class="ng-dyk-eyebrow">
+                        {transportCardsData.pass.label}
+                      </span>
+                      {touristPassLogo && (
+                        <img
+                          src={touristPassLogo}
+                          alt={transportCardsData.pass.name}
+                          class="ng-transport-pass-logo"
+                          loading="lazy"
+                          onerror="this.style.display='none';"
+                        />
+                      )}
+                    </div>
+
+                    <h3>{transportCardsData.pass.name}</h3>
+                    {transportCardsData.pass.description && (
+                      <p>{transportCardsData.pass.description}</p>
+                    )}
+                  </div>
+
+                  {transportCardsData.pass.url && (
+                    <div class="ng-transport-pass-footer">
+                      <a
+                        href={transportCardsData.pass.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn-primary"
+                      >
+                        {transportCardsData.pass.name} ↗
+                      </a>
+                    </div>
+                  )}
+                </article>
+              ) : (
+                <div class="ng-transport-city-photo-card">
+                  <img
+                    src={extraCityJpgs[3] || extraCityJpgs[0] || coverUrl}
+                    alt={cityLabel}
+                    loading="lazy"
+                    onerror={`this.onerror=null;this.src='${coverUrl}';`}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          <div class="ng-tips-body ng-transport-text-body">
+            {gettingThereBlocks.length > 0 && (
+              <>
+                <h3 class="ng-tips-section-divider">{gettingThereLabel}</h3>
+                {gettingThereBlocks.map((block, index) => (
+                  <section class="ng-tips-paragraph-block">
+                    {block.title && <h4>{block.title}</h4>}
+                    {formatParagraphsHtml(block.body).map((htmlP, pIdx) => (
+                      <p
+                        class={index === 0 && pIdx === 0 ? 'ng-first-dropcap' : ''}
+                        set:html={htmlP}
+                      />
+                    ))}
+                  </section>
+                ))}
+              </>
+            )}
+
+            {movingAroundBlocks.length > 0 && (
+              <>
+                <h3 class="ng-tips-section-divider">{movingAroundLabel}</h3>
+                {movingAroundBlocks.map((block) => (
+                  <section class="ng-tips-paragraph-block">
+                    {block.title && <h4>{block.title}</h4>}
+                    {formatParagraphsHtml(block.body).map((htmlP) => (
+                      <p set:html={htmlP} />
+                    ))}
+                  </section>
+                ))}
+              </>
+            )}
+          </div>
+        </article>
+      )}
     </div>
-  </article>
+  )}
+
+  <!-- 5. LO SAPEVI CHE?: CAROSELLO CHE MOSTRA DUE CARD ALLA VOLTA -->
+  {namedDidYouKnow.length > 0 && (
+    <section id="sec-did-you-know" class="ng-dyk-carousel-section">
+      <div class="container">
+        <div class="ng-carousel-header">
+          <div class="ng-tips-title-block">
+            <div class="ng-tips-pills">
+              <span class="ng-pill-solid">{cityLabel}</span>
+              <span class="ng-pill-outline">{t(lang, 'Landing_page.Practical_Guide')}</span>
+            </div>
+            <h2>{didYouKnowLabel}</h2>
+          </div>
+
+          <div class="ng-carousel-nav">
+            <button type="button" class="ng-nav-btn" data-dyk-prev aria-label={t(lang, 'Generals.Back')}>
+              <img src="/images/ico_chevron_left.png" alt="" />
+            </button>
+            <button type="button" class="ng-nav-btn" data-dyk-next aria-label={t(lang, 'Generals.Next')}>
+              <img src="/images/ico_chevron_right.png" alt="" />
+            </button>
+          </div>
+        </div>
+
+        <div class="ng-dyk-two-up-track" id="guide-dyk-track">
+          {namedDidYouKnow.map((item, idx) => (
+            <article class="ng-dyk-compact-card">
+              <div class="ng-dyk-compact-body">
+                <span class="ng-dyk-eyebrow">
+                  {didYouKnowLabel} · {String(idx + 1).padStart(2, '0')}
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- 6. FASCIA ALTRE DESTINAZIONI -->
+  {otherCities.length > 0 && (
+    <section class="ng-destinations-band">
+      <div class="container">
+        <div class="ng-destinations-head">
+          <h2>{otherDestTitle}</h2>
+
+          {isDestCarousel && (
+            <div class="ng-carousel-controls">
+              <button
+                type="button"
+                id="other-dest-prev"
+                class="ng-carousel-arrow ng-dest-arrow"
+                aria-label={t(lang, 'Generals.Back')}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="other-dest-next"
+                class="ng-carousel-arrow ng-dest-arrow"
+                aria-label={t(lang, 'Generals.Next')}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          id="other-destinations-track"
+          class={`ng-destinations-track ${isDestCarousel ? 'is-carousel' : ''}`}
+        >
+          {otherCities.map((dest: any) => (
+            <a href={dest.guideUrl} class="ng-dest-card">
+              <img
+                src={dest.cover}
+                alt={dest.label}
+                loading="lazy"
+                onerror="this.style.display='none';"
+              />
+              <div class="ng-dest-card-overlay"></div>
+              <div class="ng-dest-card-content">
+                <span class="ng-dest-kicker">{t(lang, 'Landing_page.Practical_Guide')}</span>
+                <h3>{dest.label}</h3>
+                <span class="btn-primary btn-sm">{exploreGuideBtnLabel}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
 </BaseLayout>
+
+<style is:global>
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* 1. TESTATA */
+  .ng-guide-header {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+  .ng-guide-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--text-tertiary);
+    margin-bottom: 1.35rem;
+  }
+  .ng-guide-breadcrumb a {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .ng-guide-breadcrumb a:hover {
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-guide-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-brand-tertiary, #0e9384);
+    margin-bottom: 0.5rem;
+  }
+  .ng-kicker-bar {
+    display: inline-block;
+    width: 2px;
+    height: 12px;
+    background: var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-guide-main-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.12;
+    color: var(--text-primary);
+    margin: 0 0 0.85rem;
+  }
+
+  /* 2. LE 3 CARD POSTER VERTICALI */
+  .ng-guide-poster-section {
+    padding-bottom: 3.25rem;
+  }
+  .ng-featured-itineraries-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    max-width: 1060px;
+    margin: 0 auto;
+  }
+  .ng-poster-card {
+    position: relative;
+    height: 440px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    text-align: center;
+    text-decoration: none;
+    background: var(--bg-brand-section, #123e39);
+    border: 1px solid var(--border-secondary);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .ng-poster-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgba(10, 35, 32, 0.22);
+  }
+  .ng-poster-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+  }
+  .ng-poster-card:hover img {
+    transform: scale(1.04);
+  }
+  .ng-poster-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(12, 36, 33, 0.14) 22%,
+      rgba(12, 36, 33, 0.88) 100%
+    );
+  }
+  .ng-poster-body {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 2rem 1.5rem 2.15rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+  }
+  .ng-poster-city {
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-poster-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.22;
+    color: #ffffff;
+    margin: 0;
+  }
+  .ng-poster-cta {
+    margin-top: 0.65rem;
+    display: inline-block;
+    padding: 0.6rem 1.25rem;
+    border-radius: 6px;
+    background: var(--bg-accent-solid, #40e0d0);
+    color: #103b36;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition: filter 0.15s ease;
+  }
+  .ng-poster-card:hover .ng-poster-cta {
+    filter: brightness(1.06);
+  }
+
+  /* 3. CAROSELLO A TUTTA LARGHEZZA: QUARTIERI */
+  .ng-full-carousel-section {
+    padding: 3rem 0;
+    border-top: 1px solid var(--border-secondary);
+    border-bottom: 1px solid var(--border-secondary);
+    scroll-margin-top: 85px;
+  }
+  .ng-carousel-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .ng-section-lead-text {
+    font-family: var(--font-body);
+    font-size: 1.25rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    max-width: 780px;
+    margin: 0 0 1.5rem;
+  }
+  .ng-carousel-nav {
+    display: inline-flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+  .ng-nav-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-secondary);
+    background: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .ng-nav-btn:hover {
+    border-color: var(--turquoise-400);
+    background: var(--turquoise-50, #f0fdf9);
+  }
+  .ng-nav-btn img {
+    height: 20px;
+    width: auto;
+  }
+
+  .ng-fullwidth-track {
+    display: flex;
+    gap: 1.35rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 0.25rem max(1.25rem, calc((100vw - 1200px) / 2 + 1.25rem)) 1rem;
+    scrollbar-width: none;
+  }
+  .ng-fullwidth-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ng-district-full-card {
+    flex: 0 0 360px;
+    scroll-snap-align: start;
+    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .ng-district-full-media {
+    width: 100%;
+    height: 195px;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+    flex-shrink: 0;
+  }
+  .ng-district-full-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .ng-district-full-body {
+    padding: 1.35rem 1.4rem 1.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .ng-district-full-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+  }
+  .ng-district-full-body p {
+    font-family: var(--font-body);
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* 4. SEZIONI EDITORIALI */
+  .ng-guide-articles-stack {
+    padding-top: 3.25rem;
+    padding-bottom: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+  .ng-guide-article-block {
+    max-width: 820px;
+    scroll-margin-top: 90px;
+    padding-bottom: 3rem;
+    border-bottom: 1px solid var(--border-secondary);
+  }
+  .ng-guide-article-block:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .ng-transport-article {
+    max-width: 100%;
+  }
+  .ng-transport-text-body {
+    max-width: 820px;
+  }
+  .ng-tips-pills {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+  }
+  .ng-pill-solid {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.25rem 0.65rem;
+    border-radius: 3px;
+    background: var(--bg-brand-section, #123e39);
+    color: #ffffff;
+  }
+  .ng-pill-outline {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.25rem 0.65rem;
+    border-radius: 3px;
+    border: 1px solid var(--border-secondary);
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-tips-title-block h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin: 0 0 1rem;
+  }
+  .ng-tips-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .ng-tips-section-divider {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    margin: 0.75rem 0 0;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-tips-paragraph-block h3,
+  .ng-tips-paragraph-block h4 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.45rem;
+  }
+  .ng-tips-paragraph-block p {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    line-height: 1.72;
+    color: var(--text-secondary);
+    margin: 0 0 0.9rem;
+  }
+  .ng-tips-paragraph-block p:last-child {
+    margin-bottom: 0;
+  }
+  .ng-first-dropcap::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-size: 3.2rem;
+    font-weight: 700;
+    line-height: 0.85;
+    padding-right: 0.6rem;
+    padding-top: 0.15rem;
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-tips-inline-photo {
+    margin: 1rem 0;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border-secondary);
+  }
+  .ng-tips-inline-photo img {
+    width: 100%;
+    height: 360px;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 4C. MAPPA + TOURIST PASS */
+  .ng-transport-cards-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2.25rem;
+    align-items: stretch;
+  }
+  .ng-transport-map-card {
+    min-height: 350px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-tertiary, #f2f4f7);
+    position: relative;
+  }
+  .ng-transport-map-canvas {
+    width: 100%;
+    height: 100%;
+    min-height: 350px;
+  }
+  .ng-transport-pass-card {
+    flex: unset !important;
+    min-width: 0 !important;
+    min-height: 350px;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+  .ng-transport-pass-footer {
+    margin-top: auto;
+  }
+  .ng-transport-map-canvas .mapboxgl-popup-content {
+    border-radius: 10px;
+    padding: 0.65rem 0.85rem;
+    box-shadow: 0 8px 20px rgba(10, 13, 18, 0.16);
+    font-family: var(--font-body);
+    max-width: 230px;
+  }
+  .ng-transport-popup-eyebrow {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-brand-tertiary, #0e9384);
+    margin-bottom: 0.15rem;
+  }
+  .ng-transport-popup-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+  .ng-transport-popup-addr {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 0.2rem;
+    line-height: 1.3;
+  }
+  .ng-transport-pin {
+    width: 42px;
+    height: 42px;
+    display: block;
+    object-fit: contain;
+    cursor: default;
+    filter: drop-shadow(0 4px 8px rgba(10, 13, 18, 0.25));
+  }
+  .ng-transport-pass-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+  .ng-transport-pass-logo {
+    max-height: 36px;
+    max-width: 110px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .ng-transport-city-photo-card {
+    min-height: 350px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-secondary);
+    background: var(--bg-tertiary, #f2f4f7);
+    position: relative;
+  }
+  .ng-transport-city-photo-card img {
+    width: 100%;
+    height: 100%;
+    min-height: 350px;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 5. LO SAPEVI CHE? */
+  .ng-dyk-carousel-section {
+    background: var(--bg-secondary, #f9fafb);
+    border-top: 1px solid var(--border-secondary);
+    border-bottom: 1px solid var(--border-secondary);
+    padding: 3.25rem 0 3.75rem;
+    scroll-margin-top: 85px;
+  }
+  .ng-dyk-two-up-track {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+  .ng-dyk-two-up-track::-webkit-scrollbar {
+    display: none;
+  }
+  .ng-dyk-compact-card {
+    flex: 0 0 calc(50% - 0.75rem);
+    min-width: calc(50% - 0.75rem);
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1.5rem 1.75rem;
+    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    border-radius: 10px;
+  }
+  .ng-dyk-compact-body {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .ng-dyk-eyebrow {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-dyk-compact-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin: 0;
+  }
+  .ng-dyk-compact-body p {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.58;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* 6. FASCIA ALTRE DESTINAZIONI */
+  .ng-destinations-band {
+    background: var(--bg-brand-section, #123e39);
+    color: #ffffff;
+    padding: 3.5rem 0 4rem;
+  }
+  .ng-destinations-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .ng-destinations-head h2 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #ffffff;
+    margin: 0;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-destinations-track {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.35rem;
+  }
+  .ng-destinations-track.is-carousel {
+    display: flex;
+    gap: 1.35rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+  .ng-destinations-track.is-carousel::-webkit-scrollbar {
+    display: none;
+  }
+  .ng-destinations-track.is-carousel .ng-dest-card {
+    flex: 0 0 calc((100% - 4.05rem) / 4);
+    min-width: 240px;
+    scroll-snap-align: start;
+  }
+  .ng-dest-arrow {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #ffffff;
+    outline: none;
+  }
+  .ng-dest-arrow:hover {
+    background: var(--bg-accent-solid, #40e0d0);
+    border-color: var(--bg-accent-solid, #40e0d0);
+    color: #103b36;
+  }
+  .ng-dest-card {
+    position: relative;
+    height: 300px;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .ng-dest-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+  .ng-dest-card:hover img {
+    transform: scale(1.05);
+  }
+  .ng-dest-card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(12, 36, 33, 0.12) 30%,
+      rgba(12, 36, 33, 0.9) 100%
+    );
+  }
+  .ng-dest-card-content {
+    position: relative;
+    z-index: 2;
+    padding: 1.35rem;
+    text-align: center;
+  }
+  .ng-dest-kicker {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--bg-accent-solid, #40e0d0);
+    margin-bottom: 0.3rem;
+  }
+  .ng-dest-card-content h3 {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0 0 0.85rem;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 960px) {
+    .ng-featured-itineraries-row,
+    .ng-transport-cards-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .ng-poster-card {
+      height: 300px;
+    }
+    .ng-dyk-compact-card {
+      flex: 0 0 100%;
+      min-width: 100%;
+    }
+    .ng-destinations-track {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ng-destinations-track.is-carousel .ng-dest-card {
+      flex: 0 0 calc((100% - 1.35rem) / 2);
+    }
+  }
+  @media (max-width: 640px) {
+    .ng-district-full-card {
+      flex: 0 0 300px;
+    }
+    .ng-tips-inline-photo img {
+      height: 240px;
+    }
+    .ng-destinations-track {
+      grid-template-columns: 1fr;
+    }
+    .ng-destinations-track.is-carousel .ng-dest-card {
+      flex: 0 0 82%;
+    }
+  }
+</style>
+
+<script is:inline src="https://api.mapbox.com/mapbox-gl-js/v3.6.0/mapbox-gl.js"></script>
+<script define:vars={{ transportCardsData, mapboxToken: import.meta.env.PUBLIC_MAPBOX_TOKEN, lang }}>
+  document.addEventListener('DOMContentLoaded', function () {
+    // 1. Controlli carosello Quartieri
+    document.querySelectorAll('[data-carousel-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const track = document.getElementById(btn.getAttribute('data-carousel-prev') || '');
+        track?.scrollBy({ left: -380, behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('[data-carousel-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const track = document.getElementById(btn.getAttribute('data-carousel-next') || '');
+        track?.scrollBy({ left: 380, behavior: 'smooth' });
+      });
+    });
+
+    // 2. Controlli carosello Lo Sapevi Che?
+    const dykTrack = document.getElementById('guide-dyk-track');
+    document.querySelector('[data-dyk-prev]')?.addEventListener('click', () => {
+      if (!dykTrack) return;
+      dykTrack.scrollBy({ left: -dykTrack.clientWidth, behavior: 'smooth' });
+    });
+    document.querySelector('[data-dyk-next]')?.addEventListener('click', () => {
+      if (!dykTrack) return;
+      dykTrack.scrollBy({ left: dykTrack.clientWidth, behavior: 'smooth' });
+    });
+
+    // 3. Controlli carosello Altre destinazioni
+    const destTrack = document.getElementById('other-destinations-track');
+    if (destTrack && destTrack.classList.contains('is-carousel')) {
+      document.getElementById('other-dest-prev')?.addEventListener('click', function () {
+        destTrack.scrollBy({ left: -destTrack.clientWidth, behavior: 'smooth' });
+      });
+      document.getElementById('other-dest-next')?.addEventListener('click', function () {
+        destTrack.scrollBy({ left: destTrack.clientWidth, behavior: 'smooth' });
+      });
+    }
+
+    // 4. Mappa Mapbox Stazione e Aeroporto con tooltip aperti
+    const transportMapContainer = document.getElementById('guide-transport-map');
+    if (transportMapContainer && window.mapboxgl && mapboxToken) {
+      mapboxgl.accessToken = mapboxToken;
+
+      const points = [transportCardsData.station, transportCardsData.airport].filter(
+        (item) => item && Array.isArray(item.coords) && item.coords.length === 2
+      );
+
+      if (points.length > 0) {
+        const map = new mapboxgl.Map({
+          container: 'guide-transport-map',
+          style: 'mapbox://styles/fmanc73/cmcsvm03o051s01r1fvwfdwqy',
+          center: points[0].coords,
+          zoom: 11.5,
+          language: lang,
+          scrollZoom: false,
+        });
+
+        map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+        map.on('load', function () {
+          map.resize();
+          const bounds = new mapboxgl.LngLatBounds();
+
+          points.forEach((item) => {
+            bounds.extend(item.coords);
+
+            const pinEl = document.createElement('img');
+            pinEl.src = item.iconUrl;
+            pinEl.alt = item.name;
+            pinEl.className = 'ng-transport-pin';
+
+            new mapboxgl.Marker({ element: pinEl, anchor: 'bottom' })
+              .setLngLat(item.coords)
+              .addTo(map);
+
+            const popupHtml = `
+              <div>
+                <span class="ng-transport-popup-eyebrow">${item.label}</span>
+                <strong class="ng-transport-popup-title">${item.name}</strong>
+                ${item.address ? `<span class="ng-transport-popup-addr">${item.address}</span>` : ''}
+              </div>
+            `;
+
+            new mapboxgl.Popup({
+              className: 'ng-compact-popup',
+              anchor: 'bottom',
+              offset: [0, -44],
+              closeButton: false,
+              closeOnClick: false,
+              focusAfterOpen: false,
+            })
+              .setLngLat(item.coords)
+              .setHTML(popupHtml)
+              .addTo(map);
+          });
+
+          if (points.length > 1) {
+            map.fitBounds(bounds, {
+              padding: { top: 165, bottom: 35, left: 110, right: 110 },
+              maxZoom: 13.0,
+              duration: 0,
+            });
+          } else {
+            map.easeTo({
+              center: points[0].coords,
+              zoom: 13.8,
+              offset: [0, 55],
+              duration: 0,
+            });
+          }
+        });
+      }
+    }
+  });
+</script>

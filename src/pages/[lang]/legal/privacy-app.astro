@@ -1,0 +1,538 @@
+---
+import { SUPPORTED_LANGS, type Lang } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const content: Record<Lang, any> = {
+  it: {
+    payoff: 'Ti sveliamo le città d\'arte',
+    title: 'Esplorando App - Informativa sulla Privacy e Cookie Policy',
+    desc: 'Informativa sulla Privacy e Cookie Policy per l’Applicazione mobile Esplorando',
+    updated: 'Ultimo aggiornamento: 3 dicembre 2026',
+    heading: 'Informativa sulla Privacy e Cookie Policy (App)',
+    intro: 'Lo scopo del presente documento è informare l’interessato (di seguito “Interessato”) in merito al trattamento dei suoi dati personali (di seguito “Dati Personali”) raccolti dal titolare del trattamento, <strong>Dante AI S.r.l.</strong>, con sede legale in Via Bocchetto, 6, 20123 Milano, Italia, P.IVA 03341790594, email <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a> (di seguito “Titolare”), tramite l’applicazione <strong>Esplorando</strong> (di seguito “Applicazione”).',
+    notice: '⚠️ <strong>Nota bene:</strong> La presente informativa si applica esclusivamente all’App "Esplorando". Per i trattamenti relativi al sito web "Esplorando", si rimanda alla specifica <a href="/it/legal/privacy/">Informativa sulla Privacy del Sito Web</a>.<br />Modifiche e aggiornamenti saranno efficaci non appena pubblicati sull’Applicazione. In caso di mancata accettazione delle modifiche apportate all’Informativa sulla Privacy, l’Interessato dovrà cessare l’utilizzo dell’Applicazione e potrà chiedere al Titolare la cancellazione dei propri Dati Personali.',
+    s1Title: '1. Tipologie di Dati Trattati',
+    s1Li1: '<strong>Dati di Contatto e Account</strong>: Nome, cognome, indirizzo e-mail, numero di telefono, credenziali di autenticazione (login), immagini del profilo ed eventuali ulteriori informazioni personali inviate dall’Interessato in fase di registrazione.',
+    s1Li2: '<strong>Dati Fiscali e di Pagamento</strong>: Codice fiscale, partita IVA, dati della carta di credito, coordinate bancarie e storico delle transazioni necessari per elaborare gli acquisti di biglietti e voucher all’interno dell’Applicazione.',
+    s1Li3: '<strong>Dati relativi all’Interazione con l’AI (Prompt, Media Caricati e Preferenze)</strong>: Domande, input testuali ("Prompt"), trascrizioni vocali, immagini caricate (per il riconoscimento dei monumenti) o documenti PDF di viaggio, città selezionata, preferenze linguistiche e interessi di viaggio condivisi volontariamente dall’Interessato durante l’interazione con l’assistente virtuale ("Dante").<br /><em>Nota speciale:</em> Qualora l’Interessato fornisca volontariamente categorie particolari di dati (es. dati relativi alla salute come allergie alimentari, disabilità motorie per l’accessibilità o orientamento religioso per esigenze alimentari) all’interno della chat, questi saranno trattati esclusivamente per filtrare i punti di interesse e fornire le informazioni o il servizio richiesti.',
+    s1AutoIntro: 'Il Titolare tratta le seguenti tipologie di Dati Personali raccolti automaticamente:',
+    s1AutoLi1: '<strong>Dati Tecnici</strong>: Dati Personali prodotti da dispositivi, applicazioni, strumenti e protocolli quali informazioni sul dispositivo utilizzato, indirizzi IP, tipo di browser, provider Internet (ISP) e sistema operativo.',
+    s1AutoLi2: '<strong>Dati di Utilizzo</strong>: Pagine visitate, numero di clic, azioni intraprese, durata delle sessioni e storico delle interazioni.',
+    s1AutoLi3: '<strong>Dati di Geolocalizzazione</strong>: Dati relativi alla posizione esatta dell’Interessato (es. coordinate GPS). Tali dati vengono raccolti solo previo consenso specifico dell’Interessato per consentire all’App di fornire suggerimenti e servizi basati sulla posizione. L’Interessato può revocare il consenso in qualsiasi momento tramite le impostazioni del dispositivo.',
+    s1Outro: 'Qualora l’Interessato decida di non fornire i Dati Personali per i quali sussiste un obbligo legale o contrattuale, sarà impossibile per il Titolare instaurare o proseguire qualsiasi rapporto con l’Interessato.',
+    s2Title: '2. Cookie, Identificatori e Servizi di Terze Parti',
+    s2P1: 'L’Applicazione utilizza tecnologie di archiviazione locale (es. "Local Storage") e identificatori tecnici strettamente necessari al funzionamento, alla sicurezza e al mantenimento della sessione dell’Interessato (es. login automatico). Per tali strumenti tecnici non è richiesto il consenso.',
+    s2P2: '<strong>Servizi di Terze Parti:</strong>',
+    s2Li1: '<em>Google LLC (Google Gemini API):</em> Utilizzato per alimentare l’assistente conversazionale AI ("Dante"), il riconoscimento delle immagini e l’analisi degli itinerari, previo consenso esplicito dell’utente prima della trasmissione dei dati (vedi Sezione 4).',
+    s2Li2: '<em>Stripe:</em> Durante la procedura di pagamento, Stripe può utilizzare cookie o identificatori tecnici per finalità di sicurezza e prevenzione delle frodi.',
+    s2Li3: '<em>Link Esterni:</em> Cliccando su link verso piattaforme esterne, l’Interessato abbandona l’Applicazione. Tali siti possono installare propri cookie; si prega di fare riferimento alle rispettive Cookie Policy.',
+    s3Title: '3. Base giuridica e finalità del trattamento',
+    s3Intro: 'Il trattamento dei Dati Personali è necessario:',
+    s3A: '<strong>a. Per l’esecuzione del contratto con l’Interessato:</strong>',
+    s3ALi1: 'Erogazione dei Servizi Assistiti da AI: Elaborare gli input dell’Interessato tramite l’assistente AI al fine di recuperare, organizzare e presentare itinerari, punti di interesse e approfondimenti culturali.',
+    s3ALi2: 'Registrazione e Autenticazione: Consentire all’Interessato di registrarsi e accedere all’Applicazione.',
+    s3ALi3: 'Gestione di Pagamenti e Ordini: Elaborare l’acquisto di biglietti, voucher e servizi offerti tramite l’Applicazione.',
+    s3ALi4: 'Supporto: Rispondere alle richieste dell’Interessato.',
+    s3B: '<strong>b. Sulla base del consenso esplicito dell’Interessato:</strong>',
+    s3BLi1: 'Trattamento AI di Terze Parti: Prima di trasmettere messaggi di chat, immagini caricate o documenti PDF al nostro fornitore terzo di servizi AI (Google Gemini API), l’Applicazione richiede l’autorizzazione esplicita in-app dell’Interessato.',
+    s3BLi2: 'Servizi di Geolocalizzazione: Rilevare la presenza dell’Interessato in un luogo specifico per offrire informazioni in tempo reale basate sulla posizione.',
+    s3BLi3: 'Marketing e Notifiche: Inviare notifiche push, materiale commerciale/promozionale o svolgere attività di vendita diretta relative ai prodotti/servizi del Titolare.',
+    s3BLi4: 'Profilazione per Marketing: Analizzare le preferenze dell’Interessato (derivate dalle interazioni e dall’utilizzo) per fornire annunci personalizzati o offerte su misura.',
+    s3C: '<strong>c. Per il Legittimo Interesse del Titolare:</strong>',
+    s3CLi1: 'Sicurezza e Antifrode: Garantire la sicurezza dell’infrastruttura dell’Applicazione.',
+    s3CLi2: 'Ottimizzazione del Servizio: Dati aggregati e anonimizzati possono essere utilizzati per analizzare i modelli di interazione al fine di migliorare la pertinenza dei risultati forniti dall’Applicazione.',
+    s3CLi3: 'Difesa Legale: Tutelare il Titolare in sede giudiziaria.',
+    s4Title: '4. Modalità del trattamento, Condivisione con AI di Terze Parti e Destinatari',
+    s4Intro: 'Il trattamento dei Dati Personali viene effettuato mediante strumenti informatici con logiche strettamente correlate alle finalità indicate. I Dati Personali sono trattati esclusivamente da:',
+    s4Li1: 'Persone autorizzate dal Titolare impegnate alla riservatezza (es. personale amministrativo e di supporto).',
+    s4AiTitle: '<strong>Fornitore Terzo di Servizi AI — Google LLC (Google Gemini API):</strong>',
+    s4AiLi1: '<em>Quali dati vengono inviati:</em> Prompt/domande in chat, trascrizioni vocali (speech-to-text), foto caricate (per il riconoscimento visivo dei monumenti), itinerari di viaggio in PDF caricati, contesto della città selezionata e preferenza linguistica. Credenziali dell’account, indirizzi email e dati di pagamento non vengono <strong>mai</strong> inviati al fornitore AI.',
+    s4AiLi2: '<em>Chi riceve i dati:</em> Google LLC, in qualità di Responsabile del Trattamento tramite Google Gemini API.',
+    s4AiLi3: '<em>Finalità e Consenso dell’Utente:</em> I dati vengono trasmessi esclusivamente in tempo reale per generare consigli di viaggio, riconoscere monumenti e rispondere alle domande dell’utente, e solo dopo aver ottenuto l’autorizzazione esplicita dell’utente in-app.',
+    s4AiLi4: '<em>Garanzia di Protezione dei Dati:</em> Google LLC garantisce un livello di protezione dei dati personali equivalente a quello richiesto dalle normative vigenti (incluso il GDPR) e ha il divieto contrattuale di utilizzare input o output delle API per addestrare i propri modelli pubblici o per scopi pubblicitari.',
+    s4ProvTitle: '<strong>Altri Fornitori Terzi di Servizi</strong> (che agiscono in qualità di Responsabili del Trattamento per conto del Titolare):',
+    s4ProvLi1: 'Fornitori di Hosting e Cloud: Supabase e Cloudflare, che forniscono i server sicuri e l’infrastruttura edge su cui risiedono l’Applicazione e i relativi database.',
+    s4ProvLi2: 'Processori di Pagamento: Stripe (per gli acquisti diretti di biglietti partner, es. Arte&amp;Musei), che elabora i dati di pagamento in modo autonomo e sicuro.',
+    s4ProvLi3: 'Piattaforme Affiliate: In caso di acquisto di servizi esterni (es. tour tramite Viator), l’utente viene reindirizzato alla piattaforma terza che agisce in qualità di Titolare autonomo del trattamento.',
+    s4LiLast: 'Soggetti o enti ai quali sia obbligatorio comunicare i Dati Personali per legge.',
+    s5Title: '5. Luogo del Trattamento e Trasferimenti Internazionali',
+    s5P1: 'I Dati Personali sono archiviati e trattati principalmente su server sicuri situati all’interno dello Spazio Economico Europeo (SEE). Laddove i dati siano trattati tramite fornitori di API terzi operanti a livello globale (come Google LLC per Google Gemini API), qualsiasi trasferimento al di fuori del SEE è regolato da decisioni di adeguatezza (come il Data Privacy Framework UE-USA) e dalle Clausole Contrattuali Standard (SCC) che garantiscono un livello equivalente di protezione dei dati.',
+    s6Title: '6. Periodo di conservazione dei Dati Personali',
+    s6Intro: 'I Dati Personali saranno conservati per il periodo necessario a conseguire le finalità per cui sono stati raccolti:',
+    s6Li1: 'Dati Contrattuali e di Servizio: Conservati per tutta la durata del rapporto e per i successivi 10 anni per obblighi amministrativi/fiscali.',
+    s6Li2: 'Cronologia Chat e Interazioni AI: Conservati per il tempo necessario a fornire il servizio (es. durata della sessione o pianificazione del viaggio) e successivamente cancellati o anonimizzati.',
+    s6Li3: 'Dati di Marketing e Profilazione: Conservati fino alla revoca del consenso.',
+    s6Li4: 'Dati di Geolocalizzazione: Trattati in tempo reale e non archiviati permanentemente in associazione all’identità dell’utente, salvo necessità per la continuità del servizio richiesto.',
+    s7Title: '7. Diritti dell’Interessato',
+    s7Intro: 'Gli Interessati possono esercitare specifici diritti in merito ai Dati Personali trattati dal Titolare (articoli 15-22 GDPR). In particolare, l’Interessato ha il diritto di:',
+    s7Li1: 'Revocare il consenso in qualsiasi momento (inclusa la revoca del consenso al trattamento AI di terze parti cessando l’uso della chat o contattandoci).',
+    s7Li2: 'Accedere ai propri Dati Personali e richiederne una copia.',
+    s7Li3: 'Verificare e richiedere la rettifica dei propri Dati Personali.',
+    s7Li4: 'Ottenere la limitazione del trattamento.',
+    s7Li5: 'Ottenere la cancellazione (Diritto all’Oblio) dei propri Dati Personali.',
+    s7Li6: 'Opporsi al trattamento dei propri Dati Personali.',
+    s7Li7: 'Portabilità dei Dati: Ricevere i propri dati in un formato strutturato e di uso comune.',
+    s7Li8: 'Proporre reclamo all’autorità di controllo competente.',
+    s7Outro: 'Per esercitare tali diritti, gli Interessati possono inviare una richiesta al seguente indirizzo e-mail: <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>. Le richieste saranno evase entro 30 giorni.',
+    s8Title: '8. Fornitori',
+    s8P1: 'Utilizziamo Loops (Astrodon Corporation) per l’invio di email di prodotto, marketing e transazionali. Loops tratta i dati di contatto da noi forniti, come nome e indirizzo email, e i dati relativi alle email inviate, esclusivamente per nostro conto e in virtù di un accordo sul trattamento dei dati. Scopri di più nell’<a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">informativa sulla privacy di Loops</a> e nell’<a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">accordo sul trattamento dei dati (DPA)</a>.',
+  },
+  en: {
+    payoff: 'Cities of art, unveiled',
+    title: 'Esplorando App - Privacy & Cookie Policy',
+    desc: 'Privacy and Cookie Policy for Esplorando Mobile Application',
+    updated: 'Last Updated: December 3rd, 2026',
+    heading: 'Privacy & Cookie Policy (App)',
+    intro: 'The purpose of this document is to inform the natural person (hereinafter “Data Subject”) about the processing of his/her personal data (hereinafter “Personal Data”) collected by the data controller, <strong>Dante AI S.r.l.</strong>, with registered office at Via Bocchetto, 6, 20123 Milano, Italy, VAT No. 03341790594, email <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a> (hereinafter “Data Controller”), via the application <strong>Esplorando</strong> (hereinafter “Application”).',
+    notice: '⚠️ <strong>Please Note:</strong> This policy applies exclusively to the "Esplorando" App. For data processing related to the "Esplorando" website, please refer to the specific <a href="/en/legal/privacy/">Website Privacy Policy</a>.<br />Changes and updates will be effective as soon as they are published on the Application. In case of non-acceptance of the changes made to the Privacy Policy, the Data Subject shall stop using this Application and may ask the Data Controller to delete his/her Personal Data.',
+    s1Title: '1. Types of Data Processed',
+    s1Li1: '<strong>Contact and Account Data</strong>: First name, last name, e-mail address, phone number, authentication credentials (login), profile pictures, and any further personal information sent by the Data Subject during registration.',
+    s1Li2: '<strong>Fiscal and Payment Data</strong>: Tax code, VAT number, credit card data, bank account details, and transaction history required to process purchases of tickets and vouchers within the Application.',
+    s1Li3: '<strong>Data related to AI Interaction (Prompts, Uploaded Media, and Preferences)</strong>: Questions, text inputs ("Prompts"), voice transcriptions, uploaded images (for monument recognition) or travel PDF documents, selected city, language preferences, and travel interests voluntarily shared by the Data Subject while interacting with the virtual assistant ("Dante").<br /><em>Special Note:</em> If the Data Subject voluntarily provides special categories of data (e.g., health data such as food allergies, motor disabilities for accessibility, or religious orientation for dietary requirements) within the chat, these will be processed solely to filter points of interest and provide the requested information or service.',
+    s1AutoIntro: 'The Data Controller processes the following types of Personal Data collected automatically:',
+    s1AutoLi1: '<strong>Technical Data</strong>: Personal Data produced by devices, applications, tools and protocols such as information about the device used, IP addresses, browser type, type of Internet provider (ISP), and operating system.',
+    s1AutoLi2: '<strong>Usage Data</strong>: Pages visited, number of clicks, actions taken, duration of sessions, and interaction history.',
+    s1AutoLi3: '<strong>Geolocation Data</strong>: Data relating to the exact location of the Data Subject (e.g., GPS coordinates). This data is collected only with the specific consent of the Data Subject to allow the App to provide location-based suggestions and services. The Data Subject may withdraw consent at any time via the device settings.',
+    s1Outro: 'If the Data Subject decides not to provide Personal Data for which there is a legal or contractual obligation, it will be impossible for the Data Controller to establish or continue any relationship with the Data Subject.',
+    s2Title: '2. Cookies, Identifiers and Third-Party Services',
+    s2P1: 'The Application uses local storage technologies (e.g., "Local Storage") and technical identifiers strictly necessary for the operation, security, and maintenance of the Data Subject\'s session (e.g., automatic login). Consent is not required for these technical tools.',
+    s2P2: '<strong>Third-Party Services:</strong>',
+    s2Li1: '<em>Google LLC (Google Gemini API):</em> Used to power the conversational AI assistant ("Dante"), image recognition, and itinerary parsing, subject to explicit user consent prior to data transmission (see Section 4).',
+    s2Li2: '<em>Stripe:</em> During the payment process, Stripe may use cookies or technical identifiers for security and fraud prevention purposes.',
+    s2Li3: '<em>External Links:</em> By clicking on links to external platforms, the Data Subject leaves the Application. Such sites may install their own cookies; please refer to their respective Cookie Policies.',
+    s3Title: '3. Legal basis and purpose of data processing',
+    s3Intro: 'The processing of Personal Data is necessary:',
+    s3A: '<strong>a. For the performance of the contract with the Data Subject:</strong>',
+    s3ALi1: 'Provision of AI-Assisted Services: To process the Data Subject\'s inputs through the AI assistant in order to retrieve, organize, and present itineraries, points of interest, and cultural insights.',
+    s3ALi2: 'Registration and Authentication: To allow the Data Subject to register and access the Application.',
+    s3ALi3: 'Management of Payments and Orders: To process the purchase of tickets, vouchers, and services offered via the Application.',
+    s3ALi4: 'Support: To answer the Data Subject\'s requests.',
+    s3B: '<strong>b. On the basis of the Data Subject\'s explicit consent:</strong>',
+    s3BLi1: 'Third-Party AI Processing: Prior to transmitting any chat messages, uploaded images, or PDF documents to our third-party AI service provider (Google Gemini API), the Application requests the Data Subject\'s explicit in-app permission.',
+    s3BLi2: 'Geolocation Services: To detect the presence of the Data Subject in a specific place to offer real-time, location-based information.',
+    s3BLi3: 'Marketing and Notifications: To send push notifications, commercial/promotional materials, or to perform direct sales activities regarding the Data Controller’s products/services.',
+    s3BLi4: 'Profiling for Marketing: To analyze the Data Subject\'s preferences (derived from interactions and usage) to provide customized advertisements or personalized offers.',
+    s3C: '<strong>c. For the Legitimate Interest of the Data Controller:</strong>',
+    s3CLi1: 'Security and Anti-fraud: To guarantee the security of the Application’s infrastructure.',
+    s3CLi2: 'Service Optimization: Aggregated and anonymized data may be used to analyze interaction patterns to improve the relevance of the results provided by the Application.',
+    s3CLi3: 'Legal Defense: To protect the Data Controller in judicial proceedings.',
+    s4Title: '4. Data processing methods, Third-Party AI Sharing, and Receivers of Personal Data',
+    s4Intro: 'The processing of Personal Data is performed via computer tools with logic strictly related to the specified purposes. Personal Data are processed exclusively by:',
+    s4Li1: 'Persons authorized by the Data Controller committed to confidentiality (e.g., administration, support staff).',
+    s4AiTitle: '<strong>Third-Party AI Service Provider — Google LLC (Google Gemini API):</strong>',
+    s4AiLi1: '<em>What data is sent:</em> Chat prompts/questions, voice-to-text transcriptions, uploaded photos (for visual monument recognition), uploaded travel PDF itineraries, selected city context, and language preference. Account credentials, email addresses, and payment details are <strong>never</strong> sent to the AI provider.',
+    s4AiLi2: '<em>Who receives the data:</em> Google LLC, acting as a Data Processor through the Google Gemini API.',
+    s4AiLi3: '<em>Purpose &amp; User Consent:</em> Data is transmitted exclusively in real time to generate travel recommendations, recognize landmarks, and answer user queries, and only after obtaining the user\'s explicit permission in-app.',
+    s4AiLi4: '<em>Data Protection Guarantee:</em> Google LLC provides the same or equal level of protection for personal data as required by applicable privacy laws (including GDPR) and is contractually prohibited from using API inputs or outputs to train its public foundation models or for advertising purposes.',
+    s4ProvTitle: '<strong>Other Third-Party Service Providers</strong> (acting as Data Processors on behalf of the Data Controller):',
+    s4ProvLi1: 'Hosting and Cloud Providers: Supabase and Cloudflare, providing the secure servers and edge infrastructure where the Application and its databases reside.',
+    s4ProvLi2: 'Payment Processors: Stripe (for direct purchases of partner tickets, e.g., Arte&amp;Musei), which processes payment data autonomously and securely.',
+    s4ProvLi3: 'Affiliate Platforms: In the event of purchasing external services (e.g., tours via Viator), the user is redirected to the third-party platform which acts as an independent Data Controller.',
+    s4LiLast: 'Subjects or bodies to whom it is mandatory to communicate Personal Data by law.',
+    s5Title: '5. Place of Processing and International Transfers',
+    s5P1: 'Personal Data are primarily stored and processed on secure servers located within the European Economic Area (EEA). Where data is processed through third-party API providers operating globally (such as Google LLC for the Google Gemini API), any transfer outside the EEA is governed by adequacy decisions (such as the EU-U.S. Data Privacy Framework) and Standard Contractual Clauses (SCCs) ensuring an equivalent level of data protection.',
+    s6Title: '6. Personal Data storage period',
+    s6Intro: 'Personal Data will be stored for the period required to fulfill the purposes for which it was collected:',
+    s6Li1: 'Contractual &amp; Service Data: Stored for the duration of the relationship and for 10 years thereafter for administrative/tax obligations.',
+    s6Li2: 'Chat History &amp; AI Interactions: Stored for the time necessary to provide the service (e.g., duration of the session or trip planning) and subsequently deleted or anonymized.',
+    s6Li3: 'Marketing &amp; Profiling Data: Stored until consent is revoked.',
+    s6Li4: 'Geolocation Data: Processed in real-time and not stored permanently associated with the user identity, unless necessary for the continuity of the service requested.',
+    s7Title: '7. Rights of the Data Subject',
+    s7Intro: 'Data Subjects may exercise specific rights regarding the Personal Data processed by the Data Controller (Articles 15-22 GDPR). In particular, the Data Subject has the right to:',
+    s7Li1: 'Withdraw consent at any time (including withdrawing consent to third-party AI processing by ceasing use of the chat or contacting us).',
+    s7Li2: 'Access their Personal Data and request a copy.',
+    s7Li3: 'Verify and request rectification of their Personal Data.',
+    s7Li4: 'Obtain the restriction of processing.',
+    s7Li5: 'Obtain the erasure (Right to be Forgotten) of their Personal Data.',
+    s7Li6: 'Object to the processing of their Personal Data.',
+    s7Li7: 'Data Portability: Receive their data in a structured, commonly used format.',
+    s7Li8: 'Lodge a complaint with the competent supervisory authority.',
+    s7Outro: 'To exercise these rights, Data Subjects may send a request to the following e-mail address: <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>. Requests will be processed within 30 days.',
+    s8Title: '8. Providers',
+    s8P1: 'We use Loops (Astrodon Corporation) to send product, marketing and transactional emails. Loops processes the contact details we provide, such as your name and email address, and data about the emails we send you, only on our behalf and under a data processing agreement. Learn more in <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">Loops’ privacy policy</a> and <a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">data processing agreement</a>.',
+  },
+  es: {
+    payoff: 'Ciudades de arte reveladas',
+    title: 'Esplorando App - Política de Privacidad y Cookies',
+    desc: 'Política de Privacidad y Cookies para la Aplicación móvil Esplorando',
+    updated: 'Última actualización: 3 de diciembre de 2026',
+    heading: 'Política de Privacidad y Cookies (App)',
+    intro: 'El propósito de este documento es informar a la persona física (en adelante, “Interesado”) sobre el tratamiento de sus datos personales (en adelante, “Datos Personales”) recopilados por el responsable del tratamiento, <strong>Dante AI S.r.l.</strong>, con domicilio social en Via Bocchetto, 6, 20123 Milán, Italia, NIF/IVA 03341790594, correo electrónico <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a> (en adelante, “Responsable”), a través de la aplicación <strong>Esplorando</strong> (en adelante, “Aplicación”).',
+    notice: '⚠️ <strong>Nota importante:</strong> Esta política se aplica exclusivamente a la App "Esplorando". Para el tratamiento de datos relacionado con el sitio web "Esplorando", consulta la <a href="/es/legal/privacy/">Política de Privacidad del Sitio Web</a>.<br />Los cambios y actualizaciones entrarán en vigor tan pronto como se publiquen en la Aplicación. En caso de no aceptación de los cambios realizados en la Política de Privacidad, el Interesado deberá dejar de utilizar esta Aplicación y podrá solicitar al Responsable la eliminación de sus Datos Personales.',
+    s1Title: '1. Tipos de Datos Tratados',
+    s1Li1: '<strong>Datos de Contacto y Cuenta</strong>: Nombre, apellidos, dirección de correo electrónico, número de teléfono, credenciales de autenticación (inicio de sesión), fotos de perfil y cualquier otra información personal enviada por el Interesado durante el registro.',
+    s1Li2: '<strong>Datos Fiscales y de Pago</strong>: Código fiscal, número de IVA, datos de tarjeta de crédito, datos bancarios e historial de transacciones necesarios para procesar compras de entradas y vales dentro de la Aplicación.',
+    s1Li3: '<strong>Datos relacionados con la Interacción con IA (Prompts, Archivos Subidos y Preferencias)</strong>: Preguntas, entradas de texto ("Prompts"), transcripciones de voz, imágenes subidas (para el reconocimiento de monumentos) o documentos PDF de viaje, ciudad seleccionada, preferencias de idioma e intereses de viaje compartidos voluntariamente por el Interesado al interactuar con el asistente virtual ("Dante").<br /><em>Nota especial:</em> Si el Interesado proporciona voluntariamente categorías especiales de datos (p. ej., datos de salud como alergias alimentarias, discapacidades motoras para accesibilidad u orientación religiosa para requisitos dietéticos) dentro del chat, estos se tratarán únicamente para filtrar puntos de interés y proporcionar la información o el servicio solicitados.',
+    s1AutoIntro: 'El Responsable trata los siguientes tipos de Datos Personales recopilados automáticamente:',
+    s1AutoLi1: '<strong>Datos Técnicos</strong>: Datos Personales producidos por dispositivos, aplicaciones, herramientas y protocolos, como información sobre el dispositivo utilizado, direcciones IP, tipo de navegador, proveedor de Internet (ISP) y sistema operativo.',
+    s1AutoLi2: '<strong>Datos de Uso</strong>: Páginas visitadas, número de clics, acciones realizadas, duración de las sesiones e historial de interacciones.',
+    s1AutoLi3: '<strong>Datos de Geolocalización</strong>: Datos relativos a la ubicación exacta del Interesado (p. ej., coordenadas GPS). Estos datos se recopilan únicamente con el consentimiento específico del Interesado para permitir que la App ofrezca sugerencias y servicios basados en la ubicación. El Interesado puede retirar su consentimiento en cualquier momento a través de los ajustes del dispositivo.',
+    s1Outro: 'Si el Interesado decide no proporcionar los Datos Personales para los cuales existe una obligación legal o contractual, será imposible para el Responsable establecer o continuar cualquier relación con el Interesado.',
+    s2Title: '2. Cookies, Identificadores y Servicios de Terceros',
+    s2P1: 'La Aplicación utiliza tecnologías de almacenamiento local (p. ej., "Local Storage") e identificadores técnicos estrictamente necesarios para el funcionamiento, la seguridad y el mantenimiento de la sesión del Interesado (p. ej., inicio de sesión automático). No se requiere consentimiento para estas herramientas técnicas.',
+    s2P2: '<strong>Servicios de Terceros:</strong>',
+    s2Li1: '<em>Google LLC (Google Gemini API):</em> Utilizado para impulsar el asistente conversacional de IA ("Dante"), el reconocimiento de imágenes y el análisis de itinerarios, sujeto al consentimiento explícito del usuario antes de la transmisión de datos (véase la Sección 4).',
+    s2Li2: '<em>Stripe:</em> Durante el proceso de pago, Stripe puede utilizar cookies o identificadores técnicos con fines de seguridad y prevención del fraude.',
+    s2Li3: '<em>Enlaces Externos:</em> Al hacer clic en enlaces a plataformas externas, el Interesado abandona la Aplicación. Dichos sitios pueden instalar sus propias cookies; consulta sus respectivas Políticas de Cookies.',
+    s3Title: '3. Base jurídica y finalidad del tratamiento de datos',
+    s3Intro: 'El tratamiento de los Datos Personales es necesario:',
+    s3A: '<strong>a. Para la ejecución del contrato con el Interesado:</strong>',
+    s3ALi1: 'Prestación de Servicios Asistidos por IA: Procesar las entradas del Interesado a través del asistente de IA para recuperar, organizar y presentar itinerarios, puntos de interés e información cultural.',
+    s3ALi2: 'Registro y Autenticación: Permitir que el Interesado se registre y acceda a la Aplicación.',
+    s3ALi3: 'Gestión de Pagos y Pedidos: Procesar la compra de entradas, vales y servicios ofrecidos a través de la Aplicación.',
+    s3ALi4: 'Soporte: Responder a las solicitudes del Interesado.',
+    s3B: '<strong>b. Sobre la base del consentimiento explícito del Interesado:</strong>',
+    s3BLi1: 'Procesamiento de IA de Terceros: Antes de transmitir mensajes de chat, imágenes subidas o documentos PDF a nuestro proveedor externo de servicios de IA (Google Gemini API), la Aplicación solicita el permiso explícito del Interesado dentro de la aplicación.',
+    s3BLi2: 'Servicios de Geolocalización: Detectar la presencia del Interesado en un lugar específico para ofrecer información en tiempo real basada en la ubicación.',
+    s3BLi3: 'Marketing y Notificaciones: Enviar notificaciones push, materiales comerciales/promocionales o realizar actividades de venta directa sobre los productos/servicios del Responsable.',
+    s3BLi4: 'Elaboración de Perfiles para Marketing: Analizar las preferencias del Interesado (derivadas de las interacciones y el uso) para ofrecer anuncios personalizados u ofertas a medida.',
+    s3C: '<strong>c. Para el Interés Legítimo del Responsable del Tratamiento:</strong>',
+    s3CLi1: 'Seguridad y Antifraude: Garantizar la seguridad de la infraestructura de la Aplicación.',
+    s3CLi2: 'Optimización del Servicio: Los datos agregados y anonimizados pueden utilizarse para analizar patrones de interacción con el fin de mejorar la relevancia de los resultados proporcionados por la Aplicación.',
+    s3CLi3: 'Defensa Legal: Proteger al Responsable en procedimientos judiciales.',
+    s4Title: '4. Métodos de tratamiento, Compartición con IA de Terceros y Destinatarios',
+    s4Intro: 'El tratamiento de los Datos Personales se realiza mediante herramientas informáticas con una lógica estrictamente relacionada con las finalidades especificadas. Los Datos Personales son tratados exclusivamente por:',
+    s4Li1: 'Personas autorizadas por el Responsable comprometidas con la confidencialidad (p. ej., personal administrativo y de soporte).',
+    s4AiTitle: '<strong>Proveedor Externo de Servicios de IA — Google LLC (Google Gemini API):</strong>',
+    s4AiLi1: '<em>Qué datos se envían:</em> Prompts/preguntas del chat, transcripciones de voz a texto, fotos subidas (para el reconocimiento visual de monumentos), itinerarios de viaje en PDF subidos, contexto de la ciudad seleccionada y preferencia de idioma. Las credenciales de la cuenta, direcciones de correo electrónico y datos de pago <strong>nunca</strong> se envían al proveedor de IA.',
+    s4AiLi2: '<em>Quién recibe los datos:</em> Google LLC, actuando como Encargado del Tratamiento a través de Google Gemini API.',
+    s4AiLi3: '<em>Finalidad y Consentimiento del Usuario:</em> Los datos se transmiten exclusivamente en tiempo real para generar recomendaciones de viaje, reconocer monumentos y responder a las consultas del usuario, y solo después de obtener el permiso explícito del usuario dentro de la aplicación.',
+    s4AiLi4: '<em>Garantía de Protección de Datos:</em> Google LLC proporciona el mismo nivel de protección para los datos personales que el exigido por las leyes de privacidad aplicables (incluido el RGPD) y tiene prohibido contractualmente utilizar las entradas o salidas de la API para entrenar sus modelos fundacionales públicos o con fines publicitarios.',
+    s4ProvTitle: '<strong>Otros Proveedores Externos de Servicios</strong> (que actúan como Encargados del Tratamiento en nombre del Responsable):',
+    s4ProvLi1: 'Proveedores de Alojamiento y Nube: Supabase y Cloudflare, que proporcionan los servidores seguros y la infraestructura edge donde residen la Aplicación y sus bases de datos.',
+    s4ProvLi2: 'Procesadores de Pago: Stripe (para compras directas de entradas de socios, p. ej., Arte&amp;Musei), que procesa los datos de pago de forma autónoma y segura.',
+    s4ProvLi3: 'Plataformas Afiliadas: En caso de compra de servicios externos (p. ej., tours a través de Viator), el usuario es redirigido a la plataforma tercera que actúa como Responsable independiente del tratamiento.',
+    s4LiLast: 'Sujetos u organismos a los que sea obligatorio comunicar los Datos Personales por ley.',
+    s5Title: '5. Lugar del Tratamiento y Transferencias Internacionales',
+    s5P1: 'Los Datos Personales se almacenan y procesan principalmente en servidores seguros ubicados dentro del Espacio Económico Europeo (EEE). Cuando los datos se procesan a través de proveedores externos de API que operan a nivel mundial (como Google LLC para Google Gemini API), cualquier transferencia fuera del EEE se rige por decisiones de adecuación (como el Marco de Privacidad de Datos UE-EE. UU.) y Cláusulas Contractuales Tipo (CCT) que garantizan un nivel equivalente de protección de datos.',
+    s6Title: '6. Plazo de conservación de los Datos Personales',
+    s6Intro: 'Los Datos Personales se conservarán durante el período necesario para cumplir con las finalidades para las que fueron recopilados:',
+    s6Li1: 'Datos Contractuales y de Servicio: Conservados durante la vigencia de la relación y durante 10 años posteriores por obligaciones administrativas/fiscales.',
+    s6Li2: 'Historial de Chat e Interacciones con IA: Conservados durante el tiempo necesario para prestar el servicio (p. ej., duración de la sesión o planificación del viaje) y posteriormente eliminados o anonimizados.',
+    s6Li3: 'Datos de Marketing y Elaboración de Perfiles: Conservados hasta que se revoque el consentimiento.',
+    s6Li4: 'Datos de Geolocalización: Procesados en tiempo real y no almacenados de forma permanente asociados a la identidad del usuario, salvo que sea necesario para la continuidad del servicio solicitado.',
+    s7Title: '7. Derechos del Interesado',
+    s7Intro: 'Los Interesados pueden ejercer derechos específicos respecto a los Datos Personales tratados por el Responsable (Artículos 15-22 RGPD). En particular, el Interesado tiene derecho a:',
+    s7Li1: 'Retirar el consentimiento en cualquier momento (incluida la retirada del consentimiento para el procesamiento de IA de terceros dejando de usar el chat o contactándonos).',
+    s7Li2: 'Acceder a sus Datos Personales y solicitar una copia.',
+    s7Li3: 'Verificar y solicitar la rectificación de sus Datos Personales.',
+    s7Li4: 'Obtener la limitación del tratamiento.',
+    s7Li5: 'Obtener la supresión (Derecho al Olvido) de sus Datos Personales.',
+    s7Li6: 'Oponerse al tratamiento de sus Datos Personales.',
+    s7Li7: 'Portabilidad de los Datos: Recibir sus datos en un formato estructurado y de uso común.',
+    s7Li8: 'Presentar una reclamación ante la autoridad de control competente.',
+    s7Outro: 'Para ejercer estos derechos, los Interesados pueden enviar una solicitud a la siguiente dirección de correo electrónico: <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>. Las solicitudes se tramitarán en un plazo de 30 días.',
+    s8Title: '8. Proveedores',
+    s8P1: 'Utilizamos Loops (Astrodon Corporation) para enviar correos electrónicos de producto, marketing y transaccionales. Loops procesa los datos de contacto que le proporcionamos, como su nombre y dirección de correo electrónico, y los datos sobre los correos que le enviamos, únicamente en nuestro nombre y en virtud de un acuerdo de procesamiento de datos. Obtenga más información en la <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">política de privacidad de Loops</a> y en el <a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">acuerdo de procesamiento de datos</a>.',
+  },
+  fr: {
+    payoff: 'Les villes d\'art dévoilées',
+    title: 'Esplorando App - Politique de Confidentialité et de Cookies',
+    desc: 'Politique de Confidentialité et de Cookies pour l’Application mobile Esplorando',
+    updated: 'Dernière mise à jour : 3 décembre 2026',
+    heading: 'Politique de Confidentialité et de Cookies (App)',
+    intro: 'Le présent document a pour objet d’informer la personne physique (ci-après « Personne Concernée ») du traitement de ses données personnelles (ci-après « Données Personnelles ») collectées par le responsable du traitement, <strong>Dante AI S.r.l.</strong>, dont le siège social est situé Via Bocchetto, 6, 20123 Milan, Italie, n° de TVA 03341790594, e-mail <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a> (ci-après « Responsable du Traitement »), via l’application <strong>Esplorando</strong> (ci-après « Application »).',
+    notice: '⚠️ <strong>Remarque importante :</strong> La présente politique s’applique exclusivement à l’Application « Esplorando ». Pour le traitement des données lié au site web « Esplorando », veuillez consulter la <a href="/fr/legal/privacy/">Politique de Confidentialité du Site Web</a>.<br />Les modifications et mises à jour prendront effet dès leur publication sur l’Application. En cas de non-acceptation des modifications apportées à la Politique de Confidentialité, la Personne Concernée devra cesser d’utiliser cette Application et pourra demander au Responsable du Traitement la suppression de ses Données Personnelles.',
+    s1Title: '1. Types de Données Traitées',
+    s1Li1: '<strong>Données de Contact et de Compte</strong> : Prénom, nom, adresse e-mail, numéro de téléphone, identifiants d’authentification (connexion), photos de profil et toute autre information personnelle transmise par la Personne Concernée lors de l’inscription.',
+    s1Li2: '<strong>Données Fiscales et de Paiement</strong> : Code fiscal, numéro de TVA, données de carte bancaire, coordonnées bancaires et historique des transactions nécessaires au traitement des achats de billets et de bons au sein de l’Application.',
+    s1Li3: '<strong>Données liées à l’Interaction avec l’IA (Requêtes, Médias Téléchargés et Préférences)</strong> : Questions, saisies textuelles (« Prompts »), transcriptions vocales, images téléchargées (pour la reconnaissance des monuments) ou documents de voyage PDF, ville sélectionnée, préférences linguistiques et centres d’intérêt partagés volontairement par la Personne Concernée lors de ses échanges avec l’assistant virtuel (« Dante »).<br /><em>Remarque particulière :</em> Si la Personne Concernée fournit volontairement des catégories particulières de données (par ex. des données de santé telles que des allergies alimentaires, un handicap moteur pour l’accessibilité ou des convictions religieuses pour des régimes alimentaires) dans le chat, celles-ci seront traitées uniquement pour filtrer les points d’intérêt et fournir les informations ou le service demandés.',
+    s1AutoIntro: 'Le Responsable du Traitement traite les types suivants de Données Personnelles collectées automatiquement :',
+    s1AutoLi1: '<strong>Données Techniques</strong> : Données Personnelles produites par les appareils, applications, outils et protocoles, telles que les informations sur l’appareil utilisé, les adresses IP, le type de navigateur, le fournisseur d’accès Internet (FAI) et le système d’exploitation.',
+    s1AutoLi2: '<strong>Données d’Utilisation</strong> : Pages visitées, nombre de clics, actions effectuées, durée des sessions et historique des interactions.',
+    s1AutoLi3: '<strong>Données de Géolocalisation</strong> : Données relatives à la position exacte de la Personne Concernée (par ex. coordonnées GPS). Ces données sont collectées uniquement avec le consentement spécifique de la Personne Concernée afin de permettre à l’Application de fournir des suggestions et services géolocalisés. La Personne Concernée peut retirer son consentement à tout moment via les paramètres de son appareil.',
+    s1Outro: 'Si la Personne Concernée décide de ne pas fournir les Données Personnelles pour lesquelles il existe une obligation légale ou contractuelle, il sera impossible pour le Responsable du Traitement d’établir ou de poursuivre toute relation avec la Personne Concernée.',
+    s2Title: '2. Cookies, Identifiants et Services Tiers',
+    s2P1: 'L’Application utilise des technologies de stockage local (par ex. « Local Storage ») et des identifiants techniques strictement nécessaires au fonctionnement, à la sécurité et au maintien de la session de la Personne Concernée (par ex. connexion automatique). Aucun consentement n’est requis pour ces outils techniques.',
+    s2P2: '<strong>Services Tiers :</strong>',
+    s2Li1: '<em>Google LLC (Google Gemini API) :</em> Utilisé pour alimenter l’assistant conversationnel IA (« Dante »), la reconnaissance d’images et l’analyse d’itinéraires, sous réserve du consentement explicite de l’utilisateur avant toute transmission de données (voir Section 4).',
+    s2Li2: '<em>Stripe :</em> Lors du processus de paiement, Stripe peut utiliser des cookies ou des identifiants techniques à des fins de sécurité et de prévention de la fraude.',
+    s2Li3: '<em>Liens Externes :</em> En cliquant sur des liens vers des plateformes externes, la Personne Concernée quitte l’Application. Ces sites peuvent installer leurs propres cookies ; veuillez consulter leurs politiques de cookies respectives.',
+    s3Title: '3. Base légale et finalité du traitement des données',
+    s3Intro: 'Le traitement des Données Personnelles est nécessaire :',
+    s3A: '<strong>a. Pour l’exécution du contrat avec la Personne Concernée :</strong>',
+    s3ALi1: 'Fourniture de Services Assistés par IA : Traiter les saisies de la Personne Concernée via l’assistant IA afin de rechercher, organiser et présenter des itinéraires, des points d’intérêt et des contenus culturels.',
+    s3ALi2: 'Inscription et Authentification : Permettre à la Personne Concernée de s’inscrire et d’accéder à l’Application.',
+    s3ALi3: 'Gestion des Paiements et Commandes : Traiter l’achat de billets, bons et services proposés via l’Application.',
+    s3ALi4: 'Assistance : Répondre aux demandes de la Personne Concernée.',
+    s3B: '<strong>b. Sur la base du consentement explicite de la Personne Concernée :</strong>',
+    s3BLi1: 'Traitement IA par un Tiers : Avant de transmettre des messages de chat, des images téléchargées ou des documents PDF à notre prestataire tiers de services IA (Google Gemini API), l’Application demande l’autorisation explicite de la Personne Concernée dans l’application.',
+    s3BLi2: 'Services de Géolocalisation : Détecter la présence de la Personne Concernée à un endroit précis afin d’offrir des informations géolocalisées en temps réel.',
+    s3BLi3: 'Marketing et Notifications : Envoyer des notifications push, des communications commerciales/promotionnelles ou mener des activités de vente directe concernant les produits/services du Responsable du Traitement.',
+    s3BLi4: 'Profilage à des fins Marketing : Analyser les préférences de la Personne Concernée (issues des interactions et de l’utilisation) afin de proposer des publicités personnalisées ou des offres sur mesure.',
+    s3C: '<strong>c. Pour l’Intérêt Légitime du Responsable du Traitement :</strong>',
+    s3CLi1: 'Sécurité et Lutte contre la Fraude : Garantir la sécurité de l’infrastructure de l’Application.',
+    s3CLi2: 'Optimisation du Service : Des données agrégées et anonymisées peuvent être utilisées pour analyser les schémas d’interaction afin d’améliorer la pertinence des résultats fournis par l’Application.',
+    s3CLi3: 'Défense Juridique : Protéger le Responsable du Traitement dans le cadre de procédures judiciaires.',
+    s4Title: '4. Modalités de traitement, Partage avec une IA Tierce et Destinataires',
+    s4Intro: 'Le traitement des Données Personnelles est effectué à l’aide d’outils informatiques selon des logiques strictement liées aux finalités indiquées. Les Données Personnelles sont traitées exclusivement par :',
+    s4Li1: 'Les personnes autorisées par le Responsable du Traitement soumises à une obligation de confidentialité (par ex. personnel administratif et d’assistance).',
+    s4AiTitle: '<strong>Prestataire Tiers de Services IA — Google LLC (Google Gemini API) :</strong>',
+    s4AiLi1: '<em>Données transmises :</em> Requêtes/questions de chat, transcriptions vocales, photos téléchargées (pour la reconnaissance visuelle de monuments), itinéraires de voyage PDF téléchargés, contexte de la ville sélectionnée et préférence linguistique. Les identifiants de compte, adresses e-mail et informations de paiement ne sont <strong>jamais</strong> envoyés au prestataire IA.',
+    s4AiLi2: '<em>Destinataire des données :</em> Google LLC, agissant en qualité de Sous-traitant via Google Gemini API.',
+    s4AiLi3: '<em>Finalité et Consentement de l’Utilisateur :</em> Les données sont transmises exclusivement en temps réel pour générer des recommandations de voyage, reconnaître des monuments et répondre aux questions de l’utilisateur, uniquement après obtention de son autorisation explicite dans l’application.',
+    s4AiLi4: '<em>Garantie de Protection des Données :</em> Google LLC assure un niveau de protection des données personnelles équivalent à celui exigé par les lois applicables (y compris le RGPD) et a l’interdiction contractuelle d’utiliser les entrées ou sorties de l’API pour entraîner ses modèles publics ou à des fins publicitaires.',
+    s4ProvTitle: '<strong>Autres Prestataires Tiers de Services</strong> (agissant en qualité de Sous-traitants pour le compte du Responsable du Traitement) :',
+    s4ProvLi1: 'Hébergeurs et Fournisseurs Cloud : Supabase et Cloudflare, qui fournissent les serveurs sécurisés et l’infrastructure edge hébergeant l’Application et ses bases de données.',
+    s4ProvLi2: 'Prestataires de Paiement : Stripe (pour les achats directs de billets partenaires, par ex. Arte&amp;Musei), qui traite les données de paiement de manière autonome et sécurisée.',
+    s4ProvLi3: 'Plateformes Affiliées : En cas d’achat de services externes (par ex. visites via Viator), l’utilisateur est redirigé vers la plateforme tierce qui agit en tant que Responsable du Traitement indépendant.',
+    s4LiLast: 'Les entités ou autorités auxquelles la communication des Données Personnelles est obligatoire en vertu de la loi.',
+    s5Title: '5. Lieu du Traitement et Transferts Internationaux',
+    s5P1: 'Les Données Personnelles sont principalement stockées et traitées sur des serveurs sécurisés situés au sein de l’Espace Économique Européen (EEE). Lorsque des données sont traitées via des fournisseurs d’API tiers opérant à l’échelle mondiale (tels que Google LLC pour Google Gemini API), tout transfert hors de l’EEE est encadré par des décisions d’adéquation (telles que le Cadre de protection des données UE-États-Unis) et des Clauses Contractuelles Types (CCT) garantissant un niveau équivalent de protection des données.',
+    s6Title: '6. Durée de conservation des Données Personnelles',
+    s6Intro: 'Les Données Personnelles seront conservées pendant la durée nécessaire à l’accomplissement des finalités pour lesquelles elles ont été collectées :',
+    s6Li1: 'Données Contractuelles et de Service : Conservées pendant toute la durée de la relation et pendant 10 ans par la suite pour les obligations administratives et fiscales.',
+    s6Li2: 'Historique de Chat et Interactions IA : Conservés pendant le temps nécessaire à la fourniture du service (par ex. durée de la session ou planification du voyage), puis supprimés ou anonymisés.',
+    s6Li3: 'Données de Marketing et de Profilage : Conservées jusqu’au retrait du consentement.',
+    s6Li4: 'Données de Géolocalisation : Traitées en temps réel et non conservées de façon permanente en association avec l’identité de l’utilisateur, sauf nécessité pour la continuité du service demandé.',
+    s7Title: '7. Droits de la Personne Concernée',
+    s7Intro: 'Les Personnes Concernées peuvent exercer des droits spécifiques concernant les Données Personnelles traitées par le Responsable du Traitement (Articles 15 à 22 du RGPD). En particulier, la Personne Concernée a le droit de :',
+    s7Li1: 'Retirer son consentement à tout moment (y compris retirer son consentement au traitement IA par un tiers en cessant d’utiliser le chat ou en nous contactant).',
+    s7Li2: 'Accéder à ses Données Personnelles et en demander une copie.',
+    s7Li3: 'Vérifier et demander la rectification de ses Données Personnelles.',
+    s7Li4: 'Obtenir la limitation du traitement.',
+    s7Li5: 'Obtenir l’effacement (Droit à l’Oubli) de ses Données Personnelles.',
+    s7Li6: 'S’opposer au traitement de ses Données Personnelles.',
+    s7Li7: 'Portabilité des Données : Recevoir ses données dans un format structuré et couramment utilisé.',
+    s7Li8: 'Introduire une réclamation auprès de l’autorité de contrôle compétente.',
+    s7Outro: 'Pour exercer ces droits, les Personnes Concernées peuvent adresser une demande à l’adresse e-mail suivante : <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>. Les demandes seront traitées sous 30 jours.',
+    s8Title: '8. Prestataires',
+    s8P1: 'Nous utilisons Loops (Astrodon Corporation) pour envoyer des e-mails produit, marketing et transactionnels. Loops traite les coordonnées que nous fournissons, telles que votre nom et votre adresse e-mail, ainsi que les données relatives aux e-mails que nous vous envoyons, uniquement pour notre compte et dans le cadre d’un accord de traitement des données. En savoir plus dans la <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Loops</a> et l’<a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">accord de traitement des données</a>.',
+  },
+  de: {
+    payoff: 'Kunststädte, neu entdeckt',
+    title: 'Esplorando App - Datenschutz- und Cookie-Richtlinie',
+    desc: 'Datenschutz- und Cookie-Richtlinie für die mobile Anwendung Esplorando',
+    updated: 'Zuletzt aktualisiert: 3. Dezember 2026',
+    heading: 'Datenschutz- und Cookie-Richtlinie (App)',
+    intro: 'Zweck dieses Dokuments ist es, die natürliche Person (nachfolgend „betroffene Person“) über die Verarbeitung ihrer personenbezogenen Daten (nachfolgend „personenbezogene Daten“) zu informieren, die vom Verantwortlichen, <strong>Dante AI S.r.l.</strong>, mit Sitz in Via Bocchetto, 6, 20123 Mailand, Italien, USt-IdNr. 03341790594, E-Mail <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a> (nachfolgend „Verantwortlicher“), über die Anwendung <strong>Esplorando</strong> (nachfolgend „Anwendung“) erhoben werden.',
+    notice: '⚠️ <strong>Bitte beachten Sie:</strong> Diese Richtlinie gilt ausschließlich für die App „Esplorando“. Für die Datenverarbeitung im Zusammenhang mit der Website „Esplorando“ konsultieren Sie bitte die spezifische <a href="/de/legal/privacy/">Website-Datenschutzerklärung</a>.<br />Änderungen und Aktualisierungen werden wirksam, sobald sie in der Anwendung veröffentlicht werden. Bei Nichtakzeptanz der an der Datenschutzrichtlinie vorgenommenen Änderungen hat die betroffene Person die Nutzung dieser Anwendung einzustellen und kann den Verantwortlichen auffordern, ihre personenbezogenen Daten zu löschen.',
+    s1Title: '1. Arten der verarbeiteten Daten',
+    s1Li1: '<strong>Kontakt- und Kontodaten</strong>: Vorname, Nachname, E-Mail-Adresse, Telefonnummer, Authentifizierungsdaten (Login), Profilbilder sowie alle weiteren personenbezogenen Daten, die von der betroffenen Person bei der Registrierung übermittelt werden.',
+    s1Li2: '<strong>Steuer- und Zahlungsdaten</strong>: Steuernummer, USt-IdNr., Kreditkartendaten, Bankverbindung und Transaktionshistorie, die zur Abwicklung von Ticket- und Gutscheinkäufen innerhalb der Anwendung erforderlich sind.',
+    s1Li3: '<strong>Daten im Zusammenhang mit der KI-Interaktion (Prompts, hochgeladene Medien und Präferenzen)</strong>: Fragen, Texteingaben („Prompts“), Sprachtranskriptionen, hochgeladene Bilder (zur Erkennung von Sehenswürdigkeiten) oder PDF-Reisedokumente, ausgewählte Stadt, Spracheinstellungen und Reiseinteressen, die von der betroffenen Person bei der Interaktion mit dem virtuellen Assistenten („Dante“) freiwillig geteilt werden.<br /><em>Besonderer Hinweis:</em> Wenn die betroffene Person im Chat freiwillig besondere Kategorien personenbezogener Daten angibt (z. B. Gesundheitsdaten wie Lebensmittelallergien, motorische Einschränkungen für Barrierefreiheit oder religiöse Überzeugungen für Ernährungsvorschriften), werden diese ausschließlich verarbeitet, um Sehenswürdigkeiten zu filtern und die gewünschten Informationen oder Dienste bereitzustellen.',
+    s1AutoIntro: 'Der Verantwortliche verarbeitet die folgenden Arten personenbezogener Daten, die automatisch erhoben werden:',
+    s1AutoLi1: '<strong>Technische Daten</strong>: Personenbezogene Daten, die von Geräten, Anwendungen, Tools und Protokollen erzeugt werden, wie Informationen über das verwendete Gerät, IP-Adressen, Browsertyp, Internetdienstanbieter (ISP) und Betriebssystem.',
+    s1AutoLi2: '<strong>Nutzungsdaten</strong>: Besuchte Seiten, Anzahl der Klicks, durchgeführte Aktionen, Sitzungsdauer und Interaktionsverlauf.',
+    s1AutoLi3: '<strong>Geolokalisierungsdaten</strong>: Daten über den genauen Standort der betroffenen Person (z. B. GPS-Koordinaten). Diese Daten werden nur mit ausdrücklicher Einwilligung der betroffenen Person erhoben, damit die App standortbezogene Vorschläge und Dienste bereitstellen kann. Die betroffene Person kann ihre Einwilligung jederzeit über die Geräteeinstellungen widerrufen.',
+    s1Outro: 'Entscheidet sich die betroffene Person gegen die Bereitstellung personenbezogener Daten, für die eine gesetzliche oder vertragliche Verpflichtung besteht, ist es dem Verantwortlichen nicht möglich, eine Beziehung mit der betroffenen Person einzugehen oder fortzusetzen.',
+    s2Title: '2. Cookies, Identifikatoren und Dienste von Drittanbietern',
+    s2P1: 'Die Anwendung verwendet lokale Speichertechnologien (z. B. „Local Storage“) und technische Identifikatoren, die für den Betrieb, die Sicherheit und die Aufrechterhaltung der Sitzung der betroffenen Person (z. B. automatische Anmeldung) unbedingt erforderlich sind. Für diese technischen Hilfsmittel ist keine Einwilligung erforderlich.',
+    s2P2: '<strong>Dienste von Drittanbietern:</strong>',
+    s2Li1: '<em>Google LLC (Google Gemini API):</em> Wird verwendet, um den konversationellen KI-Assistenten („Dante“), die Bilderkennung und die Reiseplananalyse bereitzustellen, vorbehaltlich der ausdrücklichen Einwilligung des Nutzers vor der Datenübermittlung (siehe Abschnitt 4).',
+    s2Li2: '<em>Stripe:</em> Während des Zahlungsvorgangs kann Stripe Cookies oder technische Identifikatoren zu Sicherheits- und Betrugspräventionszwecken verwenden.',
+    s2Li3: '<em>Externe Links:</em> Durch Klicken auf Links zu externen Plattformen verlässt die betroffene Person die Anwendung. Solche Websites können eigene Cookies setzen; bitte beachten Sie deren jeweilige Cookie-Richtlinien.',
+    s3Title: '3. Rechtsgrundlage und Zweck der Datenverarbeitung',
+    s3Intro: 'Die Verarbeitung personenbezogener Daten ist erforderlich:',
+    s3A: '<strong>a. Zur Erfüllung des Vertrags mit der betroffenen Person:</strong>',
+    s3ALi1: 'Bereitstellung KI-gestützter Dienste: Verarbeitung der Eingaben der betroffenen Person durch den KI-Assistenten, um Reiserouten, Sehenswürdigkeiten und kulturelle Einblicke abzurufen, zu strukturieren und darzustellen.',
+    s3ALi2: 'Registrierung und Authentifizierung: Ermöglichung der Registrierung und des Zugriffs auf die Anwendung für die betroffene Person.',
+    s3ALi3: 'Verwaltung von Zahlungen und Bestellungen: Abwicklung des Kaufs von Tickets, Gutscheinen und Dienstleistungen, die über die Anwendung angeboten werden.',
+    s3ALi4: 'Support: Beantwortung der Anfragen der betroffenen Person.',
+    s3B: '<strong>b. Auf Grundlage der ausdrücklichen Einwilligung der betroffenen Person:</strong>',
+    s3BLi1: 'KI-Verarbeitung durch Drittanbieter: Vor der Übermittlung von Chatnachrichten, hochgeladenen Bildern oder PDF-Dokumenten an unseren Drittanbieter für KI-Dienste (Google Gemini API) holt die Anwendung in der App die ausdrückliche Erlaubnis der betroffenen Person ein.',
+    s3BLi2: 'Geolokalisierungsdienste: Erkennung des Aufenthaltsorts der betroffenen Person, um standortbezogene Informationen in Echtzeit anzubieten.',
+    s3BLi3: 'Marketing und Benachrichtigungen: Versand von Push-Benachrichtigungen, kommerziellen/werblichen Materialien oder Durchführung von Direktvertriebsaktivitäten bezüglich der Produkte/Dienstleistungen des Verantwortlichen.',
+    s3BLi4: 'Profiling zu Marketingzwecken: Analyse der Präferenzen der betroffenen Person (abgeleitet aus Interaktionen und Nutzung), um personalisierte Werbung oder maßgeschneiderte Angebote bereitzustellen.',
+    s3C: '<strong>c. Zur Wahrung der berechtigten Interessen des Verantwortlichen:</strong>',
+    s3CLi1: 'Sicherheit und Betrugsbekämpfung: Gewährleistung der Sicherheit der Infrastruktur der Anwendung.',
+    s3CLi2: 'Serviceoptimierung: Aggregierte und anonymisierte Daten können zur Analyse von Interaktionsmustern verwendet werden, um die Relevanz der von der Anwendung bereitgestellten Ergebnisse zu verbessern.',
+    s3CLi3: 'Rechtsverteidigung: Schutz des Verantwortlichen in Gerichtsverfahren.',
+    s4Title: '4. Datenverarbeitungsmethoden, Weitergabe an Drittanbieter-KI und Empfänger',
+    s4Intro: 'Die Verarbeitung personenbezogener Daten erfolgt mithilfe elektronischer Werkzeuge nach Verfahren, die eng mit den angegebenen Zwecken verknüpft sind. Personenbezogene Daten werden ausschließlich verarbeitet von:',
+    s4Li1: 'Vom Verantwortlichen autorisierten Personen, die zur Vertraulichkeit verpflichtet sind (z. B. Verwaltungs- und Supportmitarbeiter).',
+    s4AiTitle: '<strong>Drittanbieter für KI-Dienste — Google LLC (Google Gemini API):</strong>',
+    s4AiLi1: '<em>Welche Daten werden gesendet:</em> Chat-Prompts/Fragen, Sprache-zu-Text-Transkriptionen, hochgeladene Fotos (zur visuellen Erkennung von Sehenswürdigkeiten), hochgeladene PDF-Reisepläne, ausgewählter Stadtkontext und Spracheinstellung. Kontozugangsdaten, E-Mail-Adressen und Zahlungsdaten werden <strong>niemals</strong> an den KI-Anbieter gesendet.',
+    s4AiLi2: '<em>Wer empfängt die Daten:</em> Google LLC, handelnd als Auftragsverarbeiter über die Google Gemini API.',
+    s4AiLi3: '<em>Zweck &amp; Nutzereinwilligung:</em> Die Daten werden ausschließlich in Echtzeit übermittelt, um Reiseempfehlungen zu generieren, Sehenswürdigkeiten zu erkennen und Nutzeranfragen zu beantworten, und zwar erst nach Einholung der ausdrücklichen Einwilligung des Nutzers in der App.',
+    s4AiLi4: '<em>Datenschutzgarantie:</em> Google LLC gewährleistet ein Datenschutzniveau, das den geltenden Datenschutzgesetzen (einschließlich DSGVO) entspricht, und ist vertraglich verpflichtet, API-Eingaben oder -Ausgaben nicht zum Training seiner öffentlichen Basismodelle oder zu Werbezwecken zu verwenden.',
+    s4ProvTitle: '<strong>Sonstige Drittanbieter</strong> (handelnd als Auftragsverarbeiter im Auftrag des Verantwortlichen):',
+    s4ProvLi1: 'Hosting- und Cloud-Anbieter: Supabase und Cloudflare, die die sicheren Server und die Edge-Infrastruktur bereitstellen, auf denen die Anwendung und ihre Datenbanken betrieben werden.',
+    s4ProvLi2: 'Zahlungsabwickler: Stripe (für Direktkäufe von Partnertickets, z. B. Arte&amp;Musei), der Zahlungsdaten eigenständig und sicher verarbeitet.',
+    s4ProvLi3: 'Partnerplattformen: Beim Kauf externer Dienstleistungen (z. B. Touren über Viator) wird der Nutzer auf die Drittplattform weitergeleitet, die als eigenständiger Verantwortlicher handelt.',
+    s4LiLast: 'Stellen oder Behörden, an die personenbezogene Daten gesetzlich übermittelt werden müssen.',
+    s5Title: '5. Ort der Verarbeitung und internationale Übermittlungen',
+    s5P1: 'Personenbezogene Daten werden hauptsächlich auf sicheren Servern innerhalb des Europäischen Wirtschaftsraums (EWR) gespeichert und verarbeitet. Sofern Daten über weltweit tätige Drittanbieter-APIs (wie Google LLC für die Google Gemini API) verarbeitet werden, unterliegt jede Übermittlung außerhalb des EWR Angemessenheitsbeschlüssen (wie dem EU-U.S. Data Privacy Framework) sowie Standardvertragsklauseln (SCC), die ein gleichwertiges Datenschutzniveau gewährleisten.',
+    s6Title: '6. Speicherdauer personenbezogener Daten',
+    s6Intro: 'Personenbezogene Daten werden für den Zeitraum gespeichert, der zur Erfüllung der Zwecke erforderlich ist, für die sie erhoben wurden:',
+    s6Li1: 'Vertrags- und Servicedaten: Werden für die Dauer der Geschäftsbeziehung und darüber hinaus für 10 Jahre aufgrund verwaltungs-/steuerrechtlicher Pflichten gespeichert.',
+    s6Li2: 'Chatverlauf &amp; KI-Interaktionen: Werden für die Zeit gespeichert, die zur Erbringung des Dienstes erforderlich ist (z. B. Dauer der Sitzung oder Reiseplanung), und anschließend gelöscht oder anonymisiert.',
+    s6Li3: 'Marketing- &amp; Profiling-Daten: Werden bis zum Widerruf der Einwilligung gespeichert.',
+    s6Li4: 'Geolokalisierungsdaten: Werden in Echtzeit verarbeitet und nicht dauerhaft mit der Identität des Nutzers verknüpft gespeichert, sofern dies nicht für die Kontinuität des angeforderten Dienstes erforderlich ist.',
+    s7Title: '7. Rechte der betroffenen Person',
+    s7Intro: 'Betroffene Personen können bestimmte Rechte hinsichtlich der vom Verantwortlichen verarbeiteten personenbezogenen Daten ausüben (Artikel 15–22 DSGVO). Insbesondere hat die betroffene Person das Recht:',
+    s7Li1: 'Ihre Einwilligung jederzeit zu widerrufen (einschließlich des Widerrufs der Einwilligung zur KI-Verarbeitung durch Drittanbieter, indem Sie die Nutzung des Chats einstellen oder uns kontaktieren).',
+    s7Li2: 'Auskunft über ihre personenbezogenen Daten zu verlangen und eine Kopie anzufordern.',
+    s7Li3: 'Die Berichtigung ihrer personenbezogenen Daten zu überprüfen und zu verlangen.',
+    s7Li4: 'Die Einschränkung der Verarbeitung zu verlangen.',
+    s7Li5: 'Die Löschung (Recht auf Vergessenwerden) ihrer personenbezogenen Daten zu verlangen.',
+    s7Li6: 'Widerspruch gegen die Verarbeitung ihrer personenbezogenen Daten einzulegen.',
+    s7Li7: 'Datenübertragbarkeit: Ihre Daten in einem strukturierten, gängigen Format zu erhalten.',
+    s7Li8: 'Beschwerde bei der zuständigen Aufsichtsbehörde einzulegen.',
+    s7Outro: 'Zur Ausübung dieser Rechte können betroffene Personen eine Anfrage an folgende E-Mail-Adresse senden: <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>. Anfragen werden innerhalb von 30 Tagen bearbeitet.',
+    s8Title: '8. Dienstleister',
+    s8P1: 'Wir verwenden Loops (Astrodon Corporation) für den Versand von Produkt-, Marketing- und Transaktions-E-Mails. Loops verarbeitet die von uns bereitgestellten Kontaktdaten wie Ihren Namen und Ihre E-Mail-Adresse sowie Daten über die an Sie gesendeten E-Mails ausschließlich in unserem Auftrag und im Rahmen einer Vereinbarung zur Auftragsverarbeitung. Weitere Informationen finden Sie in der <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Loops</a> und in der <a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">Vereinbarung zur Auftragsverarbeitung</a>.',
+  },
+};
+
+const c = content[lang] || content.en;
+---
+
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{c.title}</title>
+  <meta name="description" content={c.desc}>
+  <link rel="stylesheet" href="/css/font.css">
+  <link rel="stylesheet" href="/css/animation.css">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link rel="stylesheet" href="/css/legal.css">
+</head>
+<body id="legal-page" class="overlay-card">
+  <main class="legal-card overlay-card">
+    <header class="legal-header">
+      <!--a href={`/${lang}/`} target="_top"-->
+        <img src={`/images/Logomark_claim_${lang}.svg`} alt={c.payoff} class="legal-logo" width="180" height="auto" />
+      <!--/a-->
+      <div>
+        <span class="legal-badge">{c.updated}</span>
+      </div>
+      <h1 class="legal-title">{c.heading}</h1>
+
+      <p class="legal-intro" set:html={c.intro} />
+
+      <div class="legal-notice-box" set:html={c.notice} />
+    </header>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s1Title}</h2>
+      <ul>
+        <li set:html={c.s1Li1} />
+        <li set:html={c.s1Li2} />
+        <li set:html={c.s1Li3} />
+      </ul>
+      <p>{c.s1AutoIntro}</p>
+      <ul>
+        <li set:html={c.s1AutoLi1} />
+        <li set:html={c.s1AutoLi2} />
+        <li set:html={c.s1AutoLi3} />
+      </ul>
+      <p>{c.s1Outro}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s2Title}</h2>
+      <p>{c.s2P1}</p>
+      <p set:html={c.s2P2} />
+      <ul>
+        <li set:html={c.s2Li1} />
+        <li set:html={c.s2Li2} />
+        <li set:html={c.s2Li3} />
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s3Title}</h2>
+      <p>{c.s3Intro}</p>
+      <ul>
+        <li>
+          <span set:html={c.s3A} />
+          <ul>
+            <li>{c.s3ALi1}</li>
+            <li>{c.s3ALi2}</li>
+            <li>{c.s3ALi3}</li>
+            <li>{c.s3ALi4}</li>
+          </ul>
+        </li>
+        <li>
+          <span set:html={c.s3B} />
+          <ul>
+            <li>{c.s3BLi1}</li>
+            <li>{c.s3BLi2}</li>
+            <li>{c.s3BLi3}</li>
+            <li>{c.s3BLi4}</li>
+          </ul>
+        </li>
+        <li>
+          <span set:html={c.s3C} />
+          <ul>
+            <li>{c.s3CLi1}</li>
+            <li>{c.s3CLi2}</li>
+            <li>{c.s3CLi3}</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s4Title}</h2>
+      <p>{c.s4Intro}</p>
+      <ul>
+        <li>{c.s4Li1}</li>
+        <li>
+          <span set:html={c.s4AiTitle} />
+          <ul>
+            <li set:html={c.s4AiLi1} />
+            <li set:html={c.s4AiLi2} />
+            <li set:html={c.s4AiLi3} />
+            <li set:html={c.s4AiLi4} />
+          </ul>
+        </li>
+        <li>
+          <span set:html={c.s4ProvTitle} />
+          <ul>
+            <li>{c.s4ProvLi1}</li>
+            <li set:html={c.s4ProvLi2} />
+            <li>{c.s4ProvLi3}</li>
+          </ul>
+        </li>
+        <li>{c.s4LiLast}</li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s5Title}</h2>
+      <p>{c.s5P1}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s6Title}</h2>
+      <p>{c.s6Intro}</p>
+      <ul>
+        <li>{c.s6Li1}</li>
+        <li>{c.s6Li2}</li>
+        <li>{c.s6Li3}</li>
+        <li>{c.s6Li4}</li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s7Title}</h2>
+      <p>{c.s7Intro}</p>
+      <ul>
+        <li>{c.s7Li1}</li>
+        <li>{c.s7Li2}</li>
+        <li>{c.s7Li3}</li>
+        <li>{c.s7Li4}</li>
+        <li>{c.s7Li5}</li>
+        <li>{c.s7Li6}</li>
+        <li>{c.s7Li7}</li>
+        <li>{c.s7Li8}</li>
+      </ul>
+      <p set:html={c.s7Outro} />
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s8Title}</h2>
+      <p set:html={c.s8P1} />
+    </section>
+  </main>
+</body>
+</html>

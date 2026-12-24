@@ -1,14 +1,27 @@
 ---
 import { generateCssVariables } from '../lib/designTokens';
+import { translateTag } from '../lib/translations';
+import {
+  getPublishedEssentials,
+  getPublishedFreePois,
+  getPublishedItineraries,
+  getCityLabel,
+  type Lang,
+} from '../lib/supabase';
+import { extractArrayField, resolveArtistKey, ARTISTS_REGISTRY } from '../lib/taxonomyLinks';
+import { SUPPORTED_LANGS, getLocalizedField, getUiLabels, t } from '../lib/i18n';
+import '../styles/global.css';
 
 interface Props {
   title: string;
   description: string;
-  lang: 'it' | 'en';
+  lang: Lang;
   canonicalPath: string;
-  alternatePath: string;
+  alternatePath?: string;
   ogImage?: string;
   jsonLd?: Record<string, any> | Record<string, any>[];
+  splitLayout?: boolean;
+  splitImage?: string;
 }
 
 const {
@@ -16,21 +29,181 @@ const {
   description,
   lang,
   canonicalPath,
-  alternatePath,
-  ogImage = 'https://esplorando.ai/app/assets/MgDGauCB1vsmEedtSDNCIWcNSs.png',
+  ogImage = 'https://esplorando.ai/images/app_icon_dark.png',
   jsonLd,
+  splitLayout = false,
+  splitImage,
 } = Astro.props;
 
 const siteOrigin = 'https://esplorando.ai';
 const canonicalUrl = `${siteOrigin}${canonicalPath}`;
-const alternateUrl = `${siteOrigin}${alternatePath}`;
-const otherLang = lang === 'it' ? 'en' : 'it';
 const schemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const tokenCss = generateCssVariables();
-const pathSegments = canonicalPath.split('/').filter(Boolean); // es. ['it', 'roma', 'guida']
-const knownCities = ['roma', 'firenze', 'venezia', 'milano', 'napoli'];
-const activeCity = pathSegments[1] && knownCities.includes(pathSegments[1]) ? pathSegments[1] : null;
-const mapHref = activeCity ? `/${lang}/mappa/?city=${activeCity}` : `/${lang}/mappa/`;
+
+const langPrefixRegex = new RegExp(`^/${lang}(?=/|$)`);
+const buildLangPath = (targetLang: Lang) =>
+  canonicalPath.replace(langPrefixRegex, `/${targetLang}`);
+
+const [essentials, allPois, allItineraries] = await Promise.all([
+  getPublishedEssentials(),
+  getPublishedFreePois(),
+  getPublishedItineraries(),
+]);
+
+const publishedCities = essentials
+  .map((e: any) => (e.city || '').toLowerCase().trim())
+  .filter(Boolean)
+  .map((slug: string) => ({ slug, label: getCityLabel(slug, lang) }));
+
+const cityTypeLabel = t(lang, 'Dante.Select_city');
+const itineraryTypeLabel = t(lang, 'Itineraries.Itinerary');
+const noResultsLabel = t(lang, 'Generals.No_results');
+
+const viewAllSearchLabels: Record<Lang, string> = {
+  it: 'Vedi tutti i risultati per',
+  en: 'View all results for',
+  es: 'Ver todos los resultados para',
+  fr: 'Voir tous les résultats pour',
+  de: 'Alle Ergebnisse ansehen für',
+};
+const viewAllSearchLabel = viewAllSearchLabels[lang] || viewAllSearchLabels.en;
+
+const artistTypeLabels: Record<Lang, string> = {
+  it: 'Artista',
+  en: 'Artist',
+  es: 'Artista',
+  fr: 'Artiste',
+  de: 'Künstler',
+};
+
+const styleTypeLabels: Record<Lang, string> = {
+  it: 'Stile',
+  en: 'Style',
+  es: 'Estilo',
+  fr: 'Style',
+  de: 'Stil',
+};
+
+const artistTypeLabel = artistTypeLabels[lang] || artistTypeLabels.en;
+const styleTypeLabel = styleTypeLabels[lang] || styleTypeLabels.en;
+
+// Raccoglie artisti e stili effettivamente presenti nei POI pubblicati
+const uniqueArtistsMap = new Map<string, { title: string; searchTerms: string }>();
+const uniqueStylesMap = new Map<string, { title: string; searchTerms: string }>();
+
+for (const p of allPois) {
+  for (const rawArtist of extractArrayField(p, 'artist')) {
+    const key = resolveArtistKey(rawArtist);
+    if (key && !uniqueArtistsMap.has(key)) {
+      const def = ARTISTS_REGISTRY[key];
+      uniqueArtistsMap.set(key, {
+        title: def.label,
+        searchTerms: [def.label, ...def.aliases].join(' ').toLowerCase(),
+      });
+    } else if (!key && rawArtist) {
+      const norm = rawArtist.toLowerCase().trim();
+      if (!uniqueArtistsMap.has(norm)) {
+        uniqueArtistsMap.set(norm, { title: rawArtist, searchTerms: norm });
+      }
+    }
+  }
+
+  for (const rawStyle of extractArrayField(p, 'style')) {
+    const norm = rawStyle.toLowerCase().trim();
+    if (norm && !uniqueStylesMap.has(norm)) {
+      const translated = translateTag(norm, lang);
+      const label = translated?.label || rawStyle;
+      uniqueStylesMap.set(norm, {
+        title: label,
+        searchTerms: [label, norm, rawStyle].join(' ').toLowerCase(),
+      });
+    }
+  }
+}
+
+const artistSearchItems = Array.from(uniqueArtistsMap.values()).map((a) => ({
+  title: a.title,
+  subtitle: artistTypeLabel,
+  searchTerms: a.searchTerms,
+  type: artistTypeLabel,
+  url: `/${lang}/esplora/?q=${encodeURIComponent(a.title)}`,
+}));
+
+const styleSearchItems = Array.from(uniqueStylesMap.values()).map((s) => ({
+  title: s.title,
+  subtitle: styleTypeLabel,
+  searchTerms: s.searchTerms,
+  type: styleTypeLabel,
+  url: `/${lang}/esplora/?q=${encodeURIComponent(s.title)}`,
+}));
+
+// Indice di ricerca globale nelle 5 lingue (Città, POI con stili e artisti, Itinerari)
+const globalSearchIndex = [
+  ...artistSearchItems,
+  ...styleSearchItems,
+  ...publishedCities.map((c) => ({
+    title: c.label,
+    subtitle: t(lang, 'Landing_page.Practical_Guide'),
+    searchTerms: `${c.label} ${c.slug}`.toLowerCase(),
+    type: cityTypeLabel,
+    url: `/${lang}/${c.slug}/`,
+  })),
+  ...allPois.map((p: any) => {
+    const cSlug = (p.city || '').toLowerCase().trim();
+    const cityName = getCityLabel(cSlug, lang);
+    const poiTitle = getLocalizedField(p, 'name', lang) || '';
+    const styles = extractArrayField(p, 'style');
+    const artists = extractArrayField(p, 'artist').flatMap((raw) => {
+      const key = resolveArtistKey(raw);
+      return key ? [raw, ARTISTS_REGISTRY[key].label, ...ARTISTS_REGISTRY[key].aliases] : [raw];
+    });
+
+    return {
+      title: poiTitle,
+      subtitle: cityName,
+      searchTerms: [poiTitle, cityName, cSlug, ...styles, ...artists].join(' ').toLowerCase(),
+      type: 'POI',
+      url: `/${lang}/${cSlug}/${p.poi_id}/`,
+    };
+  }),
+  ...allItineraries.map((it: any) => {
+    const cSlug = (it.city || '').toLowerCase().trim();
+    const cityName = getCityLabel(cSlug, lang);
+    const itTitle = getLocalizedField(it, 'name', lang) || '';
+
+    return {
+      title: itTitle,
+      subtitle: cityName,
+      searchTerms: `${itTitle} ${cityName} ${cSlug}`.toLowerCase(),
+      type: itineraryTypeLabel,
+      url: `/${lang}/${cSlug}/itinerari/${it.itinerary_id}/`,
+    };
+  }),
+].filter((item) => item.title);
+
+const ui = getUiLabels(lang);
+
+const validEmail = `${t(lang, 'Landing_page.Insert_a_valid_email')}`;
+const Wait_a_minute = `${t(lang, 'Landing_page.Wait_a_minute')}`;
+
+const partnerLinkLabels: Record<Lang, string> = {
+  it: 'Diventa Partner',
+  en: 'Become a Partner',
+  es: 'Conviértete Partner',
+  fr: 'Devenir Partenaire',
+  de: 'Partner werden',
+};
+const partnerLabel = t(lang, 'Partner.Nav_Link', undefined, partnerLinkLabels[lang] || partnerLinkLabels.en);
+
+const trademarkNotice: Record<string, string> = {
+  it: '© 2026 Dante AI S.r.l. — Esplorando® e il relativo logo sono marchi registrati nell’Unione Europea (EUIPO n. 019383927). Tutti i diritti riservati.',
+  en: '© 2026 Dante AI S.r.l. — Esplorando® and its logo are registered trademarks in the European Union (EUIPO No. 019383927). All rights reserved.',
+  es: '© 2026 Dante AI S.r.l. — Esplorando® y su logotipo son marcas registradas en la Unión Europea (EUIPO n.º 019383927). Todos los derechos reservados.',
+  fr: '© 2026 Dante AI S.r.l. — Esplorando® et son logo sont des marques déposées et enregistrées dans l’Union européenne (EUIPO n° 019383927). Tous droits réservés.',
+  de: '© 2026 Dante AI S.r.l. — Esplorando® und das zugehörige Logo sind eingetragene Marken in der Europäischen Union (EUIPO Nr. 019383927). Alle Rechte vorbehalten.',
+};
+
+const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
 ---
 
 <!doctype html>
@@ -43,14 +216,15 @@ const mapHref = activeCity ? `/${lang}/mappa/?city=${activeCity}` : `/${lang}/ma
     <meta name="robots" content="index, follow, max-image-preview:large" />
 
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang={lang} href={canonicalUrl} />
-    <link rel="alternate" hreflang={otherLang} href={alternateUrl} />
+    {SUPPORTED_LANGS.map((l) => (
+      <link rel="alternate" hreflang={l} href={`${siteOrigin}${buildLangPath(l)}`} />
+    ))}
     <link rel="alternate" hreflang="x-default" href={`${siteOrigin}/it/`} />
 
     <!-- Favicon -->
-    <link href="/app/images/j8f2sZLbKKlB1ePr4YsPSvl3cw.png" rel="icon" media="(prefers-color-scheme: light)" />
-    <link href="/app/images/MUZs9WYIbDR69z4MbUev7a4.png" rel="icon" media="(prefers-color-scheme: dark)" />
-    <link rel="apple-touch-icon" href="/app/images/2HR68SI6z1TbnebIJrWPKd65EXw.png" />
+    <link href="/app/images/icon-light.png" rel="icon" media="(prefers-color-scheme: light)" />
+    <link href="/app/images/icon-dark.png" rel="icon" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/app/images/touch-icon.png" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -76,221 +250,800 @@ const mapHref = activeCity ? `/${lang}/mappa/?city=${activeCity}` : `/${lang}/ma
     <!-- Font Body (Bespoke Serif dalla landing /app) -->
     <link rel="stylesheet" href="/app/css/font.css?v=1.1" />
 
-    <!-- Variabili Design System generate dai JSON Flutter -->
+    <!-- Variabili Design System -->
     <style set:html={tokenCss}></style>
 
     {schemas.map((schema) => (
       <script type="application/ld+json" set:html={JSON.stringify(schema)} />
     ))}
-
-    <style is:global>
-      *, *::before, *::after {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        font-family: var(--font-body);
-        font-size: var(--font-size-text-md);
-        line-height: var(--line-height-text-md);
-        color: var(--text-secondary);
-        background: var(--bg-secondary);
-        -webkit-font-smoothing: antialiased;
-      }
-
-      h1, h2, h3, h4, h5, h6 {
-        font-family: var(--font-display);
-        color: var(--text-primary);
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        margin-top: 0;
-      }
-
-      a {
-        color: var(--text-brand-tertiary);
-        text-decoration: none;
-        transition: color 0.15s ease;
-      }
-      a:hover {
-        color: var(--text-brand-secondary_hover);
-      }
-
-      .container {
-        max-width: 1140px;
-        margin: 0 auto;
-        padding: 0 20px;
-      }
-
-      /* ============================================================
-         BOTTONI WEB (Altezza 40px, Radius 8px, Font Expletus text-md)
-         ============================================================ */
-      .btn-primary,
-      .btn-secondary,
-      .btn-outline {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        height: 40px;
-        padding: 0 16px;
-        border-radius: var(--radius-md); /* 8px */
-        font-family: var(--font-display);
-        font-size: var(--font-size-text-md); /* 16px = text-md */
-        line-height: var(--line-height-text-md); /* 24px */
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        text-decoration: none !important;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-      }
-
-      /* PrimaryButtonMd: sfondo bg-accent-solid (#40e0d0), testo Turquoise.800 (#1a5a53) */
-      .btn-primary {
-        background: var(--bg-accent-solid);
-        color: var(--text-accent-primary) !important;
-        border: 1px solid var(--bg-accent-solid);
-      }
-      .btn-primary:hover {
-        background: var(--bg-accent-solid_hover);
-        border-color: var(--bg-accent-solid_hover);
-        color: var(--text-accent-primary) !important;
-      }
-
-      /* SecondaryButtonMd: trasparente con bordo accent */
-      .btn-secondary {
-        background: transparent;
-        color: var(--text-accent-primary) !important;
-        border: 1px solid var(--bg-accent-solid);
-      }
-      .btn-secondary:hover {
-        background: var(--bg-accent-primary);
-      }
-
-      /* Outline neutra (per filtri / azioni secondarie su card) */
-      .btn-outline {
-        background: var(--bg-primary);
-        color: var(--text-primary) !important;
-        border: 1px solid var(--border-primary);
-      }
-      .btn-outline:hover {
-        background: var(--bg-primary_hover);
-        border-color: var(--gray-400);
-      }
-
-      /* ============================================================
-         BADGE DESIGN SYSTEM (Expletus Sans, border + tint)
-         ============================================================ */
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        height: 28px;
-        padding: 0 12px;
-        border-radius: var(--radius-md);
-        font-family: var(--font-display);
-        font-size: var(--font-size-text-xs);
-        line-height: var(--line-height-text-xs);
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-      .badge-turquoise {
-        background: var(--turquoise-50);
-        border: 1px solid var(--turquoise-400);
-        color: var(--turquoise-800);
-      }
-      .badge-tangerine {
-        background: var(--tangerine-100);
-        border: 1px solid var(--tangerine-400);
-        color: var(--tangerine-800);
-      }
-      .badge-purple {
-        background: var(--purple-50);
-        border: 1px solid var(--purple-400);
-        color: var(--purple-700);
-      }
-      .badge-fuchsia {
-        background: var(--fuchsia-50);
-        border: 1px solid var(--fuchsia-400);
-        color: var(--fuchsia-700);
-      }
-      .badge-pink {
-        background: var(--pink-50);
-        border: 1px solid var(--pink-400);
-        color: var(--pink-700);
-      }
-
-      /* ============================================================
-         CARD & SUPERFICI (Ombra shadow-sm e bordi border-secondary)
-         ============================================================ */
-      .card {
-        background: var(--bg-primary);
-        border: 1px solid var(--border-secondary);
-        border-radius: var(--radius-2xl);
-        box-shadow: var(--shadow-sm);
-      }
-    </style>
   </head>
   <body>
-    <header style="background:var(--bg-primary);border-bottom:1px solid var(--border-secondary);position:sticky;top:0;z-index:50;">
-      <div class="container" style="display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px;">
-        <a href={`/${lang}/`} style="display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.35rem;color:var(--brand-700);letter-spacing:-0.02em;">
-          Esplorando
+    {splitLayout ? (
+      <div class="split-layout">
+        <main class="split-content-column">
+          <a href={`/${lang}/`} class="split-brand-link" aria-label="Esplorando Home">
+            <img
+              src={`/images/Logomark_claim_${lang}.svg`}
+              alt="Esplorando"
+              class="split-brand-logo"
+            />
+          </a>
+          <slot />
+        </main>
+        <aside
+          class="split-side-column"
+          aria-hidden="true"
+          style={splitImage ? `background-image: url('${splitImage}');` : undefined}
+        ></aside>
+      </div>
+    ) : (
+      <>
+    <button
+      type="button"
+      id="global-back-to-top"
+      class="global-back-to-top"
+      aria-label="Torna su"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15"></polyline>
+      </svg>
+    </button>
+
+    <header class="site-header">
+      <div class="container" style="display:flex;align-items:center;justify-content:space-between;height:4.25rem;gap:0.75rem;">
+        <a href={`/${lang}/`} style="display:inline-flex;align-items:center;gap:0.625rem;font-family:var(--font-display);font-weight:700;font-size:1.35rem;color:var(--brand-700);letter-spacing:-0.02em;flex-shrink:0;">
+          <picture>
+            <source media="(max-width: 767px)" srcset="/images/logo_brand_esplorando.png" />
+            <img
+              src={`/images/Logomark_claim_${lang}.svg`}
+              alt="Esplorando"
+              class="header-brand-logo"
+              style="height:40px;width:auto;display:block;"
+            />
+          </picture>
         </a>
-        <nav style="display:flex;align-items:center;gap:16px;font-family:var(--font-display);font-size:var(--font-size-text-sm);font-weight:700;">
-          <a href={`/${lang}/`} style="color:var(--text-secondary);">{lang === 'it' ? 'Città' : 'Cities'}</a>
-          <a href={mapHref} style="color:var(--text-secondary);">{lang === 'it' ? 'Mappa Interattiva' : 'Interactive Map'}</a>
-          <a
-            href={alternatePath}
-            aria-label="Cambia lingua"
-            style="height:40px;padding:0 12px;display:inline-flex;align-items:center;border:1px solid var(--border-primary);border-radius:var(--radius-md);color:var(--text-primary);"
+
+        <!-- Menu Desktop -->
+        <nav class="main-nav" style="display:flex;align-items:center;gap:0.75rem;font-family:var(--font-display);font-size:var(--font-size-text-sm);font-weight:700;">
+          <!-- Campo di ricerca globale (form + dropdown) -->
+          <form
+            class="header-search-wrap"
+            id="header-search-wrap"
+            action={`/${lang}/esplora/`}
+            method="get"
           >
-            {otherLang.toUpperCase()}
+            <input
+              type="search"
+              id="header-global-search"
+              name="q"
+              class="header-search-input"
+              autocomplete="off"
+              placeholder={`${t(lang, 'Generals.Search')}...`}
+              aria-label={t(lang, 'Generals.Search')}
+            />
+            <button
+              type="submit"
+              class="header-search-submit"
+              aria-label={t(lang, 'Generals.Search')}
+            >
+              <img src="/images/ico_search.png" alt="" width="16" height="16" />
+            </button>
+            <div class="header-search-results" id="header-search-results"></div>
+          </form>
+
+          <!-- Dropdown Città -->
+          <div class="nav-dropdown">
+            <button type="button" class="nav-dropdown-trigger">
+              <span>{t(lang, 'Landing_page.Explore')}</span>
+              <img
+                src="/images/ico_chevron_down.png"
+                alt=""
+                aria-hidden="true"
+                class="nav-chevron-icon"
+              />
+            </button>
+            <div class="nav-dropdown-menu">
+              {publishedCities.map((c) => (
+                <a href={`/${lang}/${c.slug}/`} class="nav-dropdown-item">{c.label}</a>
+              ))}
+            </div>
+          </div>
+
+          <a href={`/${lang}/itinerari/`} class="nav-link">
+            {t(lang, 'Generals.Itineraries')}
           </a>
-          <a href="/app/index.html" class="btn-primary">
-            {lang === 'it' ? 'Scarica App' : 'Get the App'}
+
+          <a href={`/${lang}/tour/`} class="nav-link">
+            {t(lang, 'Landing_page.Tours')} & {t(lang, 'Landing_page.Experiences')}
           </a>
+
+          <a href={`/${lang}/partner/`} class="nav-link">
+            {partnerLabel}
+          </a>
+
+          <a href={`/${lang}/app/`} class="btn-secondary header-app-btn">
+            <!--span>Esplorando App</span-->
+            <span class="header-app-btn-icons" aria-hidden="true">
+              <img src="/images/ico_ios.png" alt="" />
+              <img src="/images/ico_android.png" alt="" />
+            </span>
+          </a>
+
+          <!-- Selettore Lingua Desktop (ultimo elemento) -->
+          <div class="nav-dropdown lang-dropdown">
+            <button
+              type="button"
+              class="nav-dropdown-trigger lang-dropdown-trigger"
+              aria-label="Language"
+            >
+              <span>{lang.toUpperCase()}</span>
+              <img
+                src={`/images/ico_flag_${lang}.png`}
+                alt={lang.toUpperCase()}
+                width="18"
+                height="18"
+                class="lang-flag-icon"
+              />
+              <img
+                src="/images/ico_chevron_down.png"
+                alt=""
+                aria-hidden="true"
+                class="nav-chevron-icon"
+              />
+            </button>
+
+            <div class="nav-dropdown-menu lang-dropdown-menu">
+              {SUPPORTED_LANGS.map((targetLang) => (
+                <a
+                  href={buildLangPath(targetLang)}
+                  data-switch-lang={targetLang}
+                  class={`nav-dropdown-item lang-dropdown-item ${targetLang === lang ? 'is-active' : ''}`}
+                  aria-current={targetLang === lang ? 'true' : undefined}
+                >
+                  <span>{targetLang.toUpperCase()}</span>
+                  <img
+                    src={`/images/ico_flag_${targetLang}.png`}
+                    alt={targetLang.toUpperCase()}
+                    width="18"
+                    height="18"
+                    class="lang-flag-icon"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
         </nav>
+
+        <!-- Bottone Menu Mobile (visibile sotto 640px) -->
+        <button
+          type="button"
+          id="mobile-menu-toggle"
+          class="mobile-menu-btn"
+          aria-label="Menu"
+          aria-expanded="false"
+        >
+          <img src="/images/ico_menu.png" alt="Menu" id="mobile-menu-icon" />
+        </button>
+      </div>
+
+      <!-- Drawer Menu Mobile -->
+      <div id="mobile-nav-drawer" class="mobile-nav-drawer">
+        <div class="container" style="padding-top:1rem;padding-bottom:1.25rem;display:flex;flex-direction:column;gap:0.875rem;">
+          <!-- Ricerca anche su mobile -->
+          <form class="mobile-search-wrap" action={`/${lang}/esplora/`} method="get">
+            <input
+              type="search"
+              id="mobile-global-search"
+              name="q"
+              class="header-search-input"
+              style="padding-left:0.875rem;"
+              autocomplete="off"
+              placeholder={`${t(lang, 'Generals.Search')}...`}
+            />
+            <div class="header-search-results" id="mobile-search-results" style="position:static;width:100%;margin-top:0.375rem;box-shadow:none;"></div>
+          </form>
+
+          <div style="display:flex;flex-direction:column;gap:0.25rem;">
+            <!-- Accordion Città al clic -->
+            <div class="mobile-cities-accordion">
+              <button
+                type="button"
+                id="mobile-cities-toggle"
+                class="mobile-drawer-link mobile-cities-trigger"
+                aria-expanded="false"
+                aria-controls="mobile-cities-submenu"
+              >
+                <span>{t(lang, 'Landing_page.Explore')}</span>
+                <img
+                  src="/images/ico_chevron_down.png"
+                  alt=""
+                  aria-hidden="true"
+                  class="mobile-cities-chevron"
+                />
+              </button>
+
+              <div id="mobile-cities-submenu" class="mobile-cities-submenu">
+                {publishedCities.map((c) => (
+                  <a href={`/${lang}/${c.slug}/`} class="mobile-cities-sublink">
+                    {c.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <a href={`/${lang}/itinerari/`} class="mobile-drawer-link">
+              {t(lang, 'Generals.Itineraries')}
+            </a>
+            <a href={`/${lang}/tour/`} class="mobile-drawer-link">
+              {t(lang, 'Landing_page.Tours')} & {t(lang, 'Landing_page.Experiences')}
+            </a>
+            <a href={`/${lang}/partner/`} class="mobile-drawer-link">
+              {partnerLabel}
+            </a>
+          </div>
+
+          <div style="padding-top:0.5rem;">
+            <a href={`/${lang}/app/`} class="btn-secondary header-app-btn" style="width:100%;justify-content:center;">
+              <span>Esplorando App</span>
+              <span class="header-app-btn-icons" aria-hidden="true">
+                <img src="/images/ico_ios.png" alt="" />
+                <img src="/images/ico_android.png" alt="" />
+              </span>
+            </a>
+          </div>
+
+          <!-- Selettore Lingua Mobile (ultimo elemento del drawer) -->
+          <div class="mobile-lang-switcher" aria-label="Language">
+            {SUPPORTED_LANGS.map((targetLang) => (
+              <a
+                href={buildLangPath(targetLang)}
+                data-switch-lang={targetLang}
+                class={`mobile-lang-chip ${targetLang === lang ? 'is-active' : ''}`}
+                aria-current={targetLang === lang ? 'true' : undefined}
+              >
+                <span>{targetLang.toUpperCase()}</span>
+                <img
+                  src={`/images/ico_flag_${targetLang}.png`}
+                  alt={targetLang.toUpperCase()}
+                  width="18"
+                  height="18"
+                  class="lang-flag-icon"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
     </header>
+
+    <!-- Banner di conferma iscrizione Newsletter (stile Viator) -->
+    <div
+      id="newsletter-top-banner"
+      role="status"
+      aria-live="polite"
+      style="display:none;position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:9999;width:min(92vw, 960px);background:#ffffff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.08);padding:16px 20px;align-items:center;gap:14px;"
+    >
+      <div style="width:36px;height:36px;border-radius:10px;border:1px solid #e5e7eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#1a5a53;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-family:var(--font-display);font-weight:700;font-size:15px;line-height:1.35;color:#181d27;">
+          {ui.news_title}
+        </div>
+        <div style="font-size:13.5px;line-height:1.4;color:#535862;margin-top:2px;">
+          {t(lang, 'Landing_page.Early_adopter')}
+        </div>
+      </div>
+      <button
+        type="button"
+        id="newsletter-top-banner-close"
+        aria-label="Close"
+        style="background:transparent;border:none;cursor:pointer;color:#40e0d0;font-size:20px;line-height:1;padding:4px 6px;flex-shrink:0;"
+      >
+        &times;
+      </button>
+    </div>
 
     <main>
       <slot />
     </main>
 
-    <footer id="download-app" style="background:var(--brand-950);color:var(--text-white);margin-top:64px;padding:48px 0 28px;">
+    
+    </>
+    )}
+    <footer id="download-app" class="site-footer">
+
       <div class="container">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px;">
-          <div>
-            <strong style="font-family:var(--font-display);font-size:1.35rem;color:var(--turquoise-500);letter-spacing:-0.02em;">Esplorando</strong>
-            <p style="color:var(--gray-300);font-size:var(--font-size-text-sm);line-height:var(--line-height-text-sm);">
-              {lang === 'it'
-                ? 'La guida culturale intelligente con storie d’autore, audioguide e itinerari su misura nelle città d’arte italiane.'
-                : 'The smart cultural guide with curated stories, audio guides, and tailored itineraries across Italian art cities.'}
-            </p>
+        <div class="site-footer-columns">
+          <!-- Colonna 1: Logo + Newsletter -->
+          <div style="display:flex;flex-direction:column;align-items:flex-start;gap:0.875rem;min-width:0;max-width:480px;">
+            <a href={`/${lang}/`} aria-label="Esplorando Home" style="display:inline-flex;align-items:center;">
+              <img src={`/images/Logomark_claim_${lang}.svg`} alt="Esplorando" style="height:60px;width:auto;display:block;" />
+            </a>
+            <div style="width:100%;margin-top:0.35rem;">
+              <strong style="display:block;margin-bottom:0.5rem;">
+                {ui.news_desc}
+              </strong>
+
+              <div class="newsletter-form-container" style="width:100%;">
+                <form
+                  id="form-site-footer"
+                  class="newsletter-form"
+                  action="https://app.loops.so/api/newsletter-form/cmaxkadqc2vtiyc0i6rtz835h"
+                  method="POST"
+                  data-lang={lang}
+                  data-invalid-msg={ui.invalidEmail}
+                  data-ratelimit-msg={ui.rateLimit}
+                  style="display:flex;flex-direction:column;gap:0.55rem;width:100%;"
+                >
+                  <div style="display:flex;flex-direction:row;gap:0.5rem;width:100%;">
+                    <input
+                      type="email"
+                      name="newsletter-form-input"
+                      placeholder={ui.news_placeholder}
+                      required
+                      autocomplete="email"
+                      class="newsletter-form-input"
+                      style="flex:1;min-width:0;padding:0.5rem 0.9rem;border-radius:4px;border:1px solid var(--border-secondary);background:#ffffff;color:var(--text-primary);font-family:var(--font-display);font-size:0.9rem;outline:none;"
+                    />
+                    <button
+                      type="submit"
+                      class="newsletter-form-button btn-primary"
+                      style="flex-shrink:0;padding:0.7rem 1.1rem;border-radius:4px;border:none;cursor:pointer;background:#40e0d0;color:#1a5a53;font-family:var(--font-display);font-weight:700;font-size:0.9rem;"
+                    >
+                      {ui.submit}
+                    </button>
+                    <button
+                      type="button"
+                      class="newsletter-loading-button"
+                      style="display:none;flex-shrink:0;padding:0.7rem 1.1rem;border-radius:4px;border:none;cursor:wait;background:#40e0d0;color:#1a5a53;font-family:var(--font-display);font-weight:700;font-size:0.9rem;opacity:0.8;"
+                    >
+                      {ui.loading}
+                    </button>
+                  </div>
+
+                  <div style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.8rem;line-height:1.35;color:var(--text-secondary);">
+                    <input
+                      type="checkbox"
+                      id="privacyConsent-site-footer"
+                      name="privacyConsent"
+                      checked
+                      required
+                      style="margin-top: 2px;"
+                    />
+                    <label for="privacyConsent-site-footer" style="cursor:pointer;">
+                      {ui.privacyPrefix}{' '}
+                      <a
+                        href={`/${lang}/legal/privacy/`}
+                        onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/privacy/', this.textContent);`}
+                        style="text-decoration:underline;color:var(--text-primary);"
+                      >
+                        {ui.privacyLink}
+                      </a>.
+                    </label>
+                  </div>
+                </form>
+
+                <div class="newsletter-error" style="display:none;margin-top:0.5rem;color:#b91c1c;font-size:0.85rem;">
+                  <p style="margin:0;"><span class="newsletter-error-message">{ui.invalidEmail}</span></p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div>
-            <strong style="display:block;font-family:var(--font-display);font-size:var(--font-size-text-md);margin-bottom:8px;">
-              {lang === 'it' ? 'Esplora su iOS e Android' : 'Explore on iOS & Android'}
-            </strong>
-            <p style="color:var(--gray-300);font-size:var(--font-size-text-sm);line-height:var(--line-height-text-sm);margin-bottom:16px;">
-              {lang === 'it'
-                ? 'Sblocca i racconti completi, le audioguide narrate da Dante e la navigazione offline.'
-                : 'Unlock full stories, audio guides narrated by Dante, and offline navigation.'}
+
+          <!-- Colonna 2: Download App -->
+          <div style="min-width:0;">
+            <!--strong style="display:block;margin-bottom:0.5rem;">
+              {t(lang, 'Generals.Esplorando_payoff')} 
+            </strong-->
+            <p style="color:var(--text-primary);font-size:var(--font-size-text-md);line-height:var(--line-height-text-sm);margin-bottom:1rem;
+      white-space: pre-line;">
+              <strong>{t(lang, 'Generals.Download_claim')}</strong>
             </p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <a href="/app/index.html" class="btn-primary">App Store</a>
-              <a href="/app/index.html" class="btn-secondary" style="color:var(--text-white) !important;border-color:var(--turquoise-500);">Google Play</a>
+            <div style="display:flex;gap:0.625rem;flex-wrap:wrap;">
+              <a href={`https://apple.co/4ARgekc`} target="_blank" rel="noopener" class="ng-store-badge-link">
+                <img src="/images/applestore_badge_en.png" alt="Download on the App Store" style="height:40px;" />
+              </a>
+              <a href={`https://shorturl.at/yMzXm`} target="_blank" rel="noopener" class="ng-store-badge-link">
+                <img src="/images/googleplay_badge_en.png" alt="Get it on Google Play" style="height:40px;" />
+              </a>
             </div>
           </div>
         </div>
 
-        <div style="border-top:1px solid var(--brand-800);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-family:var(--font-body);font-size:var(--font-size-text-xs);color:var(--gray-400);">
-          <span>© 2026 Dante AI srl — Esplorando. {lang === 'it' ? 'Tutti i diritti riservati.' : 'All rights reserved.'}</span>
-          <a href="https://admin.esplorando.ai" target="_blank" rel="noopener" style="color:var(--gray-300);text-decoration:underline;">
-            {lang === 'it' ? 'Area Riservata (Admin)' : 'Partner & Admin Login'}
-          </a>
+        <div class="site-footer-bottom" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+          <span style="font-size:0.84rem;line-height:1.45;">
+            {footerCopyrightText}
+          </span>
+
+          <nav aria-label="Footer legal and partner links" style="display:flex;align-items:center;flex-wrap:wrap;gap:1.25rem;">
+            <a
+              href={`/${lang}/manifesto/`}
+              class="footer-accent-link"
+            >
+              {t(lang, 'Landing_page.Manifesto', undefined, 'Manifesto')}
+            </a>
+            <a
+              href={`/${lang}/contact/`}
+              class="footer-accent-link"
+            >
+              {t(lang, 'Landing_page.Get_in_Touch', undefined, 'Get in Touch')}
+            </a>
+            <a
+              href={`/${lang}/legal/privacy/`}
+              class="footer-accent-link"
+              onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/privacy/', this.textContent);`}
+            >
+              {t(lang, 'Dante.Privacy_Policy', undefined, 'Privacy & Cookie Policy')}
+            </a>
+            <a
+              href={`/${lang}/legal/eula/`}
+              class="footer-accent-link"
+              onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/eula/', this.textContent);`}
+            >
+              {t(lang, 'Esplorando_Premium.Terms_and_conditions', undefined, 'Terms & Conditions (EULA)')}
+            </a>
+            <a
+              href={`/${lang}/legal/credits/`}
+              class="footer-accent-link"
+              onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/credits/', this.textContent);`}
+            >
+              {lang === 'it' ? 'Crediti & Fonti' : lang === 'es' ? 'Créditos y Fuentes' : lang === 'fr' ? 'Crédits & Sources' : lang === 'de' ? 'Quellen & Impressum' : 'Credits & Sources'}
+            </a>
+            <a href={`/${lang}/partner/`} class="footer-accent-link">
+              Esplorando Verified Partner
+            </a>
+            <a href="https://admin.esplorando.ai" target="_blank" rel="noopener" class="footer-accent-link">
+              Admin
+            </a>
+          </nav>
         </div>
       </div>
     </footer>
+
+    <script define:vars={{ globalSearchIndex, lang, noResultsLabel, viewAllSearchLabel }}>
+      function renderSearchDropdown(inputEl, resultsBox, maxItems) {
+        const rawQ = inputEl.value.trim();
+        const q = rawQ.toLowerCase();
+
+        if (q.length < 2) {
+          resultsBox.classList.remove('is-open');
+          resultsBox.innerHTML = '';
+          return;
+        }
+
+        const matches = globalSearchIndex
+          .filter((item) => item.searchTerms.includes(q))
+          .slice(0, maxItems);
+
+        const viewAllHtml = `
+          <a
+            href="/${lang}/esplora/?q=${encodeURIComponent(rawQ)}"
+            class="header-search-item"
+            style="justify-content:center;font-weight:700;color:var(--text-brand-tertiary,#0e9384);border-top:1px solid var(--border-secondary);"
+          >
+            ${viewAllSearchLabel} “${rawQ}” →
+          </a>
+        `;
+
+        resultsBox.innerHTML =
+          matches.length === 0
+            ? `<div class="header-search-empty">${noResultsLabel}</div>`
+            : matches
+                .map(
+                  (item) => `
+                  <a href="${item.url}" class="header-search-item">
+                    <div style="min-width:0;">
+                      <span class="header-search-item-title">${item.title}</span>
+                      <span class="header-search-item-sub">${item.subtitle}</span>
+                    </div>
+                    <span class="badge ${item.type === 'POI' ? 'badge-turquoise' : 'badge-purple'}" style="flex-shrink:0;">
+                      ${item.type}
+                    </span>
+                  </a>
+                `
+                )
+                .join('') + viewAllHtml;
+
+        resultsBox.classList.add('is-open');
+      }
+
+      // 1. Ricerca globale desktop
+      const searchWrap = document.getElementById('header-search-wrap');
+      const searchInput = document.getElementById('header-global-search');
+      const resultsBox = document.getElementById('header-search-results');
+
+      if (searchInput && resultsBox) {
+        searchInput.addEventListener('input', () => renderSearchDropdown(searchInput, resultsBox, 8));
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const rawQ = searchInput.value.trim();
+            if (!rawQ) {
+              e.preventDefault();
+              return;
+            }
+            e.preventDefault();
+            window.location.href = `/${lang}/esplora/?q=${encodeURIComponent(rawQ)}`;
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!searchWrap?.contains(e.target)) {
+            resultsBox.classList.remove('is-open');
+          }
+        });
+      }
+
+      // 2. Menu Mobile
+      const mobileMenuBtn = document.getElementById('mobile-menu-toggle');
+      const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+      const mobileDrawer = document.getElementById('mobile-nav-drawer');
+
+      function closeMobileMenu() {
+        if (!mobileDrawer) return;
+        mobileDrawer.classList.remove('is-open');
+        mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+        if (mobileMenuIcon) {
+          mobileMenuIcon.src = '/images/ico_menu.png';
+        }
+      }
+
+      if (mobileMenuBtn && mobileDrawer) {
+        mobileMenuBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = mobileDrawer.classList.toggle('is-open');
+          mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+          if (mobileMenuIcon) {
+            mobileMenuIcon.src = isOpen ? '/images/ico_close.png' : '/images/ico_menu.png';
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          if (window.innerWidth > 640 && mobileDrawer.classList.contains('is-open')) {
+            closeMobileMenu();
+          }
+        });
+      }
+
+      // 2b. Sottomenu Città nel drawer mobile
+      const mobileCitiesBtn = document.getElementById('mobile-cities-toggle');
+      const mobileCitiesSubmenu = document.getElementById('mobile-cities-submenu');
+
+      if (mobileCitiesBtn && mobileCitiesSubmenu) {
+        mobileCitiesBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = mobileCitiesSubmenu.classList.toggle('is-open');
+          mobileCitiesBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+      }
+
+      // 3. Ricerca globale mobile
+      const mobileSearchInput = document.getElementById('mobile-global-search');
+      const mobileResultsBox = document.getElementById('mobile-search-results');
+
+      if (mobileSearchInput && mobileResultsBox) {
+        mobileSearchInput.addEventListener('input', () => renderSearchDropdown(mobileSearchInput, mobileResultsBox, 6));
+        mobileSearchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const rawQ = mobileSearchInput.value.trim();
+            if (!rawQ) {
+              e.preventDefault();
+              return;
+            }
+            e.preventDefault();
+            window.location.href = `/${lang}/esplora/?q=${encodeURIComponent(rawQ)}`;
+          }
+        });
+      }
+
+      // 4. Salvataggio scelta lingua manuale + rilevamento automatico al primo accesso
+      document.querySelectorAll('[data-switch-lang]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const chosen = el.getAttribute('data-switch-lang');
+          if (chosen) localStorage.setItem('esplorando_lang', chosen);
+        });
+      });
+
+      (function autoDetectLanguage() {
+        const supported = ['it', 'en', 'de', 'es', 'fr'];
+        const saved = localStorage.getItem('esplorando_lang');
+        if (saved) return;
+
+        const browserLangs = navigator.languages && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || 'it'];
+
+        const matched = browserLangs
+          .map((l) => String(l).toLowerCase().slice(0, 2))
+          .find((code) => supported.includes(code));
+
+        if (matched && matched !== lang) {
+          localStorage.setItem('esplorando_lang', matched);
+          const nextPath = window.location.pathname.replace(new RegExp(`^/${lang}(?=/|$)`), `/${matched}`);
+          window.location.replace(nextPath + window.location.search);
+        } else {
+          localStorage.setItem('esplorando_lang', lang);
+        }
+      })();
+    </script>
+
+    <!-- Modale Overlay Legale (Privacy & EULA) -->
+    <div id="legal-modal-overlay" class="legal-modal-overlay" onclick="closeLegalModal(event)">
+      <div class="legal-modal-card">
+        <button type="button" class="legal-modal-close-btn" aria-label="Close" onclick="closeLegalModal(event)">&times;</button>
+        <iframe id="legal-modal-iframe" src="" class="legal-modal-iframe" title="Legal Document"></iframe>
+      </div>
+    </div>
+
+    <script is:inline>
+      document.addEventListener('DOMContentLoaded', function () {
+        var backToTopBtn = document.getElementById('global-back-to-top');
+        if (!backToTopBtn) return;
+
+        window.addEventListener('scroll', function () {
+          backToTopBtn.classList.toggle('is-visible', window.scrollY > 300);
+        }, { passive: true });
+
+        backToTopBtn.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      window.openLegalModal = function (url, title) {
+        const modal = document.getElementById('legal-modal-overlay');
+        const iframe = document.getElementById('legal-modal-iframe');
+        if (!modal || !iframe) return;
+
+        iframe.src = url;
+        if (title) iframe.title = title.trim();
+
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      };
+
+      window.closeLegalModal = function (event) {
+        const modal = document.getElementById('legal-modal-overlay');
+        const iframe = document.getElementById('legal-modal-iframe');
+        if (!modal) return;
+
+        if (!event || event.target.id === 'legal-modal-overlay' || event.target.classList.contains('legal-modal-close-btn')) {
+          modal.classList.remove('active');
+          document.body.style.overflow = '';
+          if (iframe) iframe.src = '';
+        }
+      };
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          const modal = document.getElementById('legal-modal-overlay');
+          if (modal && modal.classList.contains('active')) {
+            window.closeLegalModal();
+          }
+        }
+      });
+    </script>
+
+    <!-- Script unificato Form Newsletter Loops + Banner in alto -->
+    <script is:inline>
+      document.addEventListener('DOMContentLoaded', function () {
+        var topBanner = document.getElementById('newsletter-top-banner');
+        var topBannerClose = document.getElementById('newsletter-top-banner-close');
+        var bannerTimer = null;
+
+        function showNewsletterBanner() {
+          if (!topBanner) return;
+          topBanner.style.display = 'flex';
+          if (bannerTimer) clearTimeout(bannerTimer);
+          bannerTimer = setTimeout(function () {
+            topBanner.style.display = 'none';
+          }, 7000);
+        }
+
+        if (topBannerClose && topBanner) {
+          topBannerClose.addEventListener('click', function () {
+            topBanner.style.display = 'none';
+          });
+        }
+
+        document.querySelectorAll('.newsletter-form-container').forEach(function (container) {
+          if (container.classList.contains('newsletter-handlers-added')) return;
+          var form = container.querySelector('.newsletter-form');
+          if (!form) return;
+
+          var errorContainer = container.querySelector('.newsletter-error');
+          var errorMessage = container.querySelector('.newsletter-error-message');
+          var submitButton = container.querySelector('.newsletter-form-button');
+          var loadingButton = container.querySelector('.newsletter-loading-button');
+          var formLang = (form.getAttribute('data-lang') || document.documentElement.lang || 'it').toUpperCase();
+          var invalidMsg = form.getAttribute('data-invalid-msg') || '{}';
+          var rateLimitMsg = form.getAttribute('data-ratelimit-msg') || '{}';
+
+          form.addEventListener('submit', function (event) {
+            if (!form.checkValidity()) {
+              form.reportValidity();
+              event.preventDefault();
+              return;
+            }
+            event.preventDefault();
+            if (errorContainer) errorContainer.style.display = 'none';
+
+            var timestamp = Date.now();
+            var previousTimestamp = localStorage.getItem('loops-form-timestamp');
+            if (previousTimestamp && Number(previousTimestamp) + 60000 > timestamp) {
+              if (errorMessage) errorMessage.innerText = rateLimitMsg;
+              if (errorContainer) errorContainer.style.display = 'flex';
+              return;
+            }
+            localStorage.setItem('loops-form-timestamp', String(timestamp));
+
+            submitButton.style.display = 'none';
+            loadingButton.style.display = 'flex';
+
+            var emailVal = form.querySelector('.newsletter-form-input').value;
+            var userGroup = form.id === 'form-footer' ? '' : 'earlyAdopters';
+
+            var formBody =
+              'userGroup=' + encodeURIComponent(userGroup) +
+              '&mailingLists=cmaz1p75c122j0iym7jp8hyds' +
+              '&language=' + encodeURIComponent(formLang) +
+              '&email=' + encodeURIComponent(emailVal);
+
+            fetch(form.action, {
+              method: 'POST',
+              body: formBody,
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            })
+              .then(function (res) { return Promise.all([res.ok, res.json(), res]); })
+              .then(function (arr) {
+                var ok = arr[0], data = arr[1], res = arr[2];
+                if (ok) {
+                  form.reset();
+                  showNewsletterBanner();
+                  if (window.mixpanel) {
+                    window.mixpanel.track('Sign up', { 'Form ID': form.id, 'Language': formLang });
+                  }
+                } else {
+                  if (errorMessage) errorMessage.innerText = data.message || res.statusText || invalidMsg;
+                  if (errorContainer) errorContainer.style.display = 'flex';
+                }
+              })
+              .catch(function (err) {
+                if (errorMessage) errorMessage.innerText = err.message || invalidMsg;
+                if (errorContainer) errorContainer.style.display = 'flex';
+                localStorage.setItem('loops-form-timestamp', '');
+              })
+              .finally(function () {
+                loadingButton.style.display = 'none';
+                submitButton.style.display = 'flex';
+              });
+          });
+
+          container.classList.add('newsletter-handlers-added');
+        });
+      });
+    </script>
+    <script is:inline src="/js/esplorando-ui.js" defer></script>
+    <script is:inline>
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.js-obfuscated-email').forEach(function (link) {
+          const u = link.getAttribute('data-u');
+          const d = link.getAttribute('data-d');
+          if (!u || !d) return;
+
+          const full = `${u}@${d}`;
+          link.setAttribute('href', `mailto:${full}`);
+
+          const label = link.querySelector('.js-email-label');
+          if (label) {
+            label.textContent = full;
+          } else {
+            link.textContent = full;
+          }
+        });
+      });
+    </script>
   </body>
 </html>

@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { type Lang } from '../../lib/supabase';
+import { getLangStaticPaths } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return getLangStaticPaths();
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const labels: Record<Lang, { pageTitle: string; eyebrow: string; title: string; message: string; back: string }> = {
+  it: {
+    pageTitle: 'Grazie · Esplorando',
+    eyebrow: 'Messaggio inviato',
+    title: 'Grazie per averci scritto!',
+    message: 'Abbiamo ricevuto la tua richiesta e ti risponderemo al più presto.',
+    back: 'Torna alla Home',
+  },
+  en: {
+    pageTitle: 'Thank You · Esplorando',
+    eyebrow: 'Message sent',
+    title: 'Thank you for reaching out!',
+    message: 'We have received your inquiry and will get back to you as soon as possible.',
+    back: 'Back to Home',
+  },
+  es: {
+    pageTitle: 'Gracias · Esplorando',
+    eyebrow: 'Mensaje enviado',
+    title: '¡Gracias por escribirnos!',
+    message: 'Hemos recibido tu consulta y te responderemos lo antes posible.',
+    back: 'Volver al inicio',
+  },
+  fr: {
+    pageTitle: 'Merci · Esplorando',
+    eyebrow: 'Message envoyé',
+    title: 'Merci de nous avoir écrit !',
+    message: 'Nous avons bien reçu votre demande et vous répondrons dans les plus brefs délais.',
+    back: "Retour à l'accueil",
+  },
+  de: {
+    pageTitle: 'Danke · Esplorando',
+    eyebrow: 'Nachricht gesendet',
+    title: 'Vielen Dank für deine Nachricht!',
+    message: 'Wir haben deine Anfrage erhalten und melden uns so schnell wie möglich.',
+    back: 'Zur Startseite',
+  },
+};
+
+const lbl = labels[lang] || labels.en;
+---
+
+<BaseLayout
+  title={lbl.pageTitle}
+  description={lbl.message}
+  lang={lang}
+  canonicalPath={`/${lang}/grazie/`}
+  alternatePath={`/en/grazie/`}
+  splitLayout={true}
+>
+  <section class="container ng-status-page">
+    <div class="ng-status-card">
+      <span class="ng-card-eyebrow">{lbl.eyebrow}</span>
+      <h1 class="ng-section-title" style="margin-top:0.5rem;">{lbl.title}</h1>
+      <p class="ng-status-text">{lbl.message}</p>
+      <a href={`/${lang}/`} class="ng-status-btn">{lbl.back}</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  .ng-status-page {
+    max-width: 820px;
+    padding-top: 4rem;
+    padding-bottom: 5rem;
+  }
+  .ng-status-card {
+    background: var(--bg-primary, #ffffff);
+    border: 1px solid var(--border-secondary, #eaecf0);
+    border-radius: 8px;
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+  .ng-status-text {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin: 1rem auto 2rem;
+    max-width: 520px;
+  }
+  .ng-status-btn {
+    display: inline-block;
+    padding: 0.85rem 1.75rem;
+    border-radius: 6px;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    background-color: var(--bg-accent-solid, #40e0d0);
+    color: #1a5a53;
+    text-decoration: none;
+    transition: background-color 0.2s, transform 0.15s;
+  }
+  .ng-status-btn:hover {
+    background-color: #36cbbe;
+    transform: translateY(-1px);
+  }
+</style>

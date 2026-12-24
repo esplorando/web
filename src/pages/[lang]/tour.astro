@@ -1,0 +1,627 @@
+---
+import { buildToursSeo } from '../../lib/seo';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedEssentials, getCityLabel, type Lang } from '../../lib/supabase';
+import { searchViatorCityTours, getViatorCategories, isExcludedViatorTour } from '../../lib/viator';
+import { getLangStaticPaths, t } from '../../lib/i18n';
+import { getPaginationTemplate } from '../../lib/translations';
+
+export function getStaticPaths() {
+  return getLangStaticPaths();
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const seo = buildToursSeo(lang);
+const essentials = await getPublishedEssentials();
+const viatorCategories = getViatorCategories(lang);
+
+const walkingTagObj = viatorCategories.find((cat: any) =>
+  ['walking tour', 'a piedi'].some((kw) => String(cat.label || '').toLowerCase().includes(kw))
+);
+const walkingTagId = walkingTagObj ? String(walkingTagObj.tag) : '';
+const walkingTextKeywords = ['walking tour', 'tour a piedi', 'a piedi', 'on foot', 'a pie', 'à pied', 'zu fuß'];
+
+const tourMap = new Map<string, any>();
+
+await Promise.all(
+  essentials.map(async (ess: any) => {
+    const citySlug = (ess.city || '').toLowerCase().trim();
+    if (!citySlug || !ess.viator_destination_id) return;
+
+    const cityImages = Array.isArray(ess.card_images) ? ess.card_images : [];
+    const results = await searchViatorCityTours(citySlug, ess.viator_destination_id, cityImages, lang);
+
+    results.forEach((item: any) => {
+      if (!item || !item.productCode) return;
+      if (isExcludedViatorTour(item, citySlug)) return;
+
+      const catTag = String(item.categoryTag || 12046);
+      const existing = tourMap.get(item.productCode);
+
+      if (existing) {
+        if (!existing.categoryTags.includes(catTag)) {
+          existing.categoryTags.push(catTag);
+        }
+        return;
+      }
+
+      const tags = [catTag];
+      const hay = `${item.title || ''} ${item.description || ''}`.toLowerCase();
+      if (walkingTagId && !tags.includes(walkingTagId) && walkingTextKeywords.some((kw) => hay.includes(kw))) {
+        tags.push(walkingTagId);
+      }
+
+      const mins = Number(item.durationMins) || 0;
+      const durationLabel = mins > 0
+        ? (mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h${mins % 60 > 0 ? ` ${mins % 60}m` : ''}`)
+        : '';
+
+      tourMap.set(item.productCode, {
+        id: item.productCode,
+        city: citySlug,
+        cityLabel: getCityLabel(citySlug, lang),
+        title: item.title,
+        description: item.description,
+        image: item.image,
+        price: item.price,
+        originalPrice: item.originalPrice || 0,
+        rating: item.rating || 0,
+        reviewsCount: item.reviewsCount || 0,
+        durationLabel,
+        usefulInfo: item.usefulInfo,
+        categoryTags: tags,
+        bookingUrl: item.bookingUrl,
+      });
+    });
+  })
+);
+
+const tourItems = Array.from(tourMap.values());
+
+const availableCities = Array.from(new Set(tourItems.map((item) => item.city))).map((slug) => ({
+  slug,
+  label: getCityLabel(slug, lang),
+}));
+
+const defaultCategoryObj =
+  viatorCategories.find((cat: any) =>
+    ['visite guidate', 'guided tour'].some((kw) =>
+      String(cat.label || '').toLowerCase().includes(kw)
+    )
+  ) || viatorCategories[0];
+
+const defaultCategoryTag = defaultCategoryObj ? String(defaultCategoryObj.tag) : 'all';
+
+const reviewsWord = t(lang, 'Tickets.Reviews').toLowerCase();
+const toursHeading = `${t(lang, 'Landing_page.Tours')} & ${t(lang, 'Generals.Tickets')}`;
+const paginationTemplate = t(lang, 'Common.Pagination_Text').split('(')[0].trim();
+const disclosureFull = t(lang, 'Tickets.Disclosure');
+const dotIdx = disclosureFull.indexOf('.');
+const viatorDisclosureTitle = dotIdx !== -1 ? disclosureFull.slice(0, dotIdx + 1).trim() : disclosureFull;
+const viatorDisclosureSubtitle = dotIdx !== -1 ? disclosureFull.slice(dotIdx + 1).trim() : '';
+---
+
+<BaseLayout
+  title={seo.title}
+  description={seo.description}
+  lang={lang}
+  canonicalPath={`/${lang}/tour/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/tour/`}
+>
+  <section class="container" style="padding-top:1.75rem;">
+    <nav id="tour-breadcrumb" style="font-size:0.88rem;color:var(--text-tertiary);margin-bottom:0.75rem;" aria-label="Breadcrumb">
+      <a href={`/${lang}/`}>Home</a> <span aria-hidden="true">&rsaquo;</span> <span id="breadcrumb-current">{toursHeading}</span>
+    </nav>
+
+    <h1 id="tour-page-title" style="margin-bottom:0.5rem;">
+      {toursHeading}
+    </h1>
+    <p style="color:var(--text-tertiary);max-width:680px;margin-bottom:1.5rem;">
+      {t(lang, 'Landing_page.Pain_Point_8')}
+    </p>
+
+    <!-- Barra Filtri a sinistra + Ricerca Viator a destra -->
+    <div class="filters-toolbar">
+      <div class="filter-pills-group">
+        <!-- Pillola Città (visibile solo se non si proviene da una città specifica) -->
+        {availableCities.length > 1 && (
+          <div class="dropdown-wrap" data-filter-type="city" id="city-filter-wrapper">
+            <button
+              type="button"
+              id="btn-filter-city"
+              class="filter-pill-btn"
+              data-default-label={t(lang, 'Dante.Select_city')}
+            >
+              <span class="pill-label">{t(lang, 'Dante.Select_city')}</span>
+              <img src="/images/ico_chevron_down.png" alt="" class="pill-icon" />
+            </button>
+            <div class="dropdown-menu" id="menu-filter-city">
+              {availableCities.map((c) => (
+                <button type="button" class="dropdown-option" data-value={c.slug} data-label={c.label}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <!-- Chip Categoria Viator -->
+        {viatorCategories.map((cat) => {
+          const catTagStr = String(cat.tag);
+          return (
+            <button
+              type="button"
+              class={`app-filter-chip ${catTagStr === defaultCategoryTag ? 'is-selected' : ''}`}
+              data-category={catTagStr}
+            >
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <!-- Campo di ricerca Viator a destra -->
+      <div class="search-box-wrap">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="search"
+          id="tour-search-input"
+          class="tour-search-input"
+          placeholder={`${t(lang, 'Generals.Search')}...`}
+          aria-label={t(lang, 'Generals.Search')}
+        />
+      </div>
+    </div>
+
+    <!-- Stato nessun risultato -->
+    <div id="tours-empty-state" style="display:none;text-align:center;padding:3rem 1rem;color:var(--text-tertiary);">
+      {t(lang, 'Generals.No_results')}
+    </div>
+
+    <!-- Griglia Tour (9 card per pagina) -->
+     <!-- Banner affiliazione Viator chiudibile -->
+    <div id="viator-affiliate-banner"></div>
+    <div id="tours-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1.375rem;">
+      {tourItems.map((tour) => {
+        const fullStars = Math.round(tour.rating);
+        const searchBlob = `${tour.title} ${tour.description} ${tour.cityLabel}`.toLowerCase();
+        return (
+          <a
+            href={tour.bookingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="card tour-card"
+            data-city={tour.city}
+            data-categories={(tour.categoryTags || (tour.categoryTag ? [tour.categoryTag] : [])).join(',')}
+            data-price={Math.round(Number(tour.price) || 0)}
+            data-search={searchBlob}
+            style="overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;"
+          >
+            <div style="position:relative;width:100%;height:190px;background:var(--bg-tertiary);">
+              <img
+                src={tour.image}
+                alt={tour.title}
+                style="width:100%;height:100%;object-fit:cover;display:block;"
+                loading="lazy"
+              />
+              {tour.usefulInfo && (
+                <span class="photo-warning-pill">{tour.usefulInfo}</span>
+              )}
+            </div>
+
+            <div style="padding:1.125rem;display:flex;flex-direction:column;flex:1;">
+              <h2 class="tour-card-title">{tour.title}</h2>
+
+              {tour.description && (
+                <p class="tour-card-intro">{tour.description}</p>
+              )}
+
+              {tour.reviewsCount > 0 && (
+                <div class="tour-reviews-row">
+                  <span class="tour-stars" aria-hidden="true">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 20 20"
+                        fill={star <= fullStars ? '#FDB022' : '#E4E7EC'}
+                      >
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                    ))}
+                  </span>
+                  <span class="tour-reviews-text">
+                    <strong>{tour.rating.toFixed(1)}</strong>{' '}
+                    ({tour.reviewsCount} {reviewsWord})
+                  </span>
+                </div>
+              )}
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding-top:0.75rem;margin-top:auto;">
+                <div style="display:inline-flex;align-items:center;gap:0.375rem;color:var(--text-tertiary);font-size:var(--font-size-text-md);">
+                  {tour.durationLabel && (
+                    <>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                      </svg>
+                      <span>{tour.durationLabel}</span>
+                    </>
+                  )}
+                </div>
+
+                <div style="display:inline-flex;align-items:center;gap:0.5rem;">
+                  <img
+                    src="/images/logo_viator.png"
+                    alt="Viator"
+                    style="height:32px;width:auto;display:block;object-fit:contain;"
+                  />
+                  {tour.originalPrice > 0 && (
+                    <span style="font-size:var(--font-size-text-md);color:var(--text-quaternary);text-decoration:line-through;">
+                      {Math.round(tour.originalPrice)} €
+                    </span>
+                  )}
+                  <span class="tour-price-cta">
+                    {Math.round(tour.price)} €
+                  </span>
+                </div>
+              </div>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+    <!-- Paginatore centrato in basso -->
+    <div
+      id="tours-pagination"
+      class="pagination-bar"
+      data-lang={lang}
+      data-home-label={'Home'}
+      data-tours-label={toursHeading}
+      data-pagination-template={getPaginationTemplate(lang)}
+    >
+      <button type="button" id="page-prev" class="page-arrow-btn" aria-label={t(lang, 'Generals.Back')}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+      </button>
+
+      <span id="page-indicator" class="page-indicator-text"></span>
+
+      <button type="button" id="page-next" class="page-arrow-btn" aria-label={t(lang, 'Generals.Next')}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <style>
+    .filters-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.75rem;
+    }
+    .filter-pills-group {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      flex-wrap: wrap;
+    }
+    .dropdown-wrap {
+      position: relative;
+    }
+    .search-box-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 17.5rem;
+      margin-left: auto;
+    }
+    .search-icon {
+      position: absolute;
+      left: 0.875rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-quaternary);
+      pointer-events: none;
+    }
+    .tour-search-input {
+      width: 100%;
+      height: 2.5rem;
+      padding: 0 0.875rem 0 2.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border-secondary);
+      background: var(--bg-primary);
+      font-family: var(--font-body);
+      font-size: var(--font-size-text-md);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tour-search-input:focus {
+      border-color: var(--turquoise-400);
+      box-shadow: 0 0 0 3px rgba(46, 211, 183, 0.15);
+    }
+    .tour-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .tour-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--turquoise-400);
+      box-shadow: 0 10px 24px rgba(10, 13, 18, 0.08);
+    }
+    .photo-warning-pill {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.75rem;
+      font-family: var(--font-display);
+      font-size: var(--font-size-text-xs);
+      line-height: var(--line-height-text-xs);
+      font-weight: 700;
+      color: #B42318;
+      background: #FEF3F2;
+      border: 1px solid #FECDCA;
+      padding: 0.25rem 0.625rem;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(10, 13, 18, 0.12);
+    }
+    .tour-card-title {
+      font-family: var(--font-display);
+      font-size: var(--font-size-text-md);
+      line-height: var(--line-height-text-md);
+      font-weight: 700;
+      color: var(--text-brand-tertiary);
+      margin: 0 0 0.375rem;
+    }
+    .tour-card-intro {
+      font-size: var(--font-size-text-md);
+      font-weight: 400;
+      line-height: var(--line-height-text-md);
+      color: var(--text-primary);
+      margin: 0 0 0.625rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tour-reviews-row {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      margin-bottom: 0.75rem;
+    }
+    .tour-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.125rem;
+    }
+    .tour-reviews-text {
+      font-family: var(--font-body);
+      font-size: var(--font-size-text-md);
+      line-height: var(--line-height-text-md);
+      color: var(--text-secondary);
+    }
+    .tour-price-cta {
+      font-family: var(--font-display);
+      font-size: var(--font-size-text-xl);
+      line-height: var(--line-height-text-xl);
+      font-weight: 700;
+      color: #067647;
+    }
+  </style>
+
+  <script is:inline src="/js/info-banner.js"></script>
+  <script define:vars={{ viatorDisclosureTitle, viatorDisclosureSubtitle }}>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof renderInfoBanner === 'function') {
+      renderInfoBanner({
+        target: '#viator-affiliate-banner',
+        title: viatorDisclosureTitle,
+        subtitle: viatorDisclosureSubtitle,
+        iconPath: '/images/ico_info_banner.png',
+        closeIconPath: '/images/ico_close.png',
+        storageKey: 'viator_banner_dismissed',
+      });
+    }
+  });
+</script>
+<script is:inline>
+    const categoryChips = Array.from(document.querySelectorAll('.app-filter-chip[data-category]'));
+    const preselectedChip = categoryChips.find((b) => b.classList.contains('is-selected'));
+
+    const ITEMS_PER_PAGE = 9;
+    let selectedCity = 'all';
+    let selectedCategory = preselectedChip?.dataset.category || 'all';
+    let onlyMax100 = true;
+    let searchQuery = '';
+    let currentPage = 1;
+
+    const max100Btn = document.getElementById('btn-filter-max100');
+    max100Btn?.addEventListener('click', () => {
+      onlyMax100 = !onlyMax100;
+      max100Btn.classList.toggle('is-selected', onlyMax100);
+      max100Btn.setAttribute('aria-pressed', String(onlyMax100));
+      currentPage = 1;
+      renderView();
+    });
+
+    const allCards = Array.from(document.querySelectorAll('.tour-card'));
+    const emptyState = document.getElementById('tours-empty-state');
+    const paginationBar = document.getElementById('tours-pagination');
+    const pageIndicator = document.getElementById('page-indicator');
+    const prevBtn = document.getElementById('page-prev');
+    const nextBtn = document.getElementById('page-next');
+    const searchInput = document.getElementById('tour-search-input');
+    const pageLang = paginationBar?.dataset.lang || 'it';
+    const homeLabel = paginationBar?.dataset.homeLabel || 'Home';
+    const toursLabel = paginationBar?.dataset.toursLabel || 'Tours';
+    const paginationTemplate = paginationBar?.dataset.paginationTemplate || 'Pagina {page} di {totalPages}';
+
+    function closeAllDropdowns() {
+      document.querySelectorAll('.dropdown-menu').forEach((m) => m.classList.remove('is-open'));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dropdown-wrap')) {
+        closeAllDropdowns();
+      }
+    });
+
+    function setupCityDropdown() {
+      const wrap = document.getElementById('city-filter-wrapper');
+      if (!wrap) return;
+      const btn = wrap.querySelector('.filter-pill-btn');
+      const labelEl = btn.querySelector('.pill-label');
+      const iconEl = btn.querySelector('.pill-icon');
+      const menu = wrap.querySelector('.dropdown-menu');
+      const defaultLabel = btn.dataset.defaultLabel;
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.classList.contains('is-active')) {
+          btn.classList.remove('is-active');
+          labelEl.textContent = defaultLabel;
+          iconEl.src = '/images/ico_chevron_down.png';
+          closeAllDropdowns();
+          selectedCity = 'all';
+          currentPage = 1;
+          renderView();
+          return;
+        }
+        const wasOpen = menu.classList.contains('is-open');
+        closeAllDropdowns();
+        if (!wasOpen) menu.classList.add('is-open');
+      });
+
+      menu.querySelectorAll('.dropdown-option').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const val = opt.dataset.value;
+          const lbl = opt.dataset.label;
+          btn.classList.add('is-active');
+          labelEl.textContent = lbl;
+          iconEl.src = '/images/ico_close.png';
+          closeAllDropdowns();
+          selectedCity = val;
+          currentPage = 1;
+          renderView();
+        });
+      });
+    }
+
+    setupCityDropdown();
+
+    categoryChips.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.category;
+        if (selectedCategory === cat) {
+          selectedCategory = 'all';
+          btn.classList.remove('is-selected');
+        } else {
+          categoryChips.forEach((b) => b.classList.remove('is-selected'));
+          selectedCategory = cat;
+          btn.classList.add('is-selected');
+        }
+        currentPage = 1;
+        renderView();
+      });
+    });
+
+    searchInput?.addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      currentPage = 1;
+      renderView();
+    });
+
+    prevBtn?.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderView(true);
+      }
+    });
+
+    nextBtn?.addEventListener('click', () => {
+      currentPage++;
+      renderView(true);
+    });
+
+    function renderView(scrollToTop = false) {
+      const matched = allCards.filter((card) => {
+        const matchC = selectedCity === 'all' || card.dataset.city === selectedCity;
+        const cardCats = (card.dataset.categories || '').split(',');
+        const matchCat = selectedCategory === 'all' || cardCats.includes(selectedCategory);
+        const cardPrice = Number(card.dataset.price || 0);
+        const matchPrice = !onlyMax100 || (cardPrice >= 30 && cardPrice <= 100);
+        const matchQ = !searchQuery || (card.dataset.search || '').includes(searchQuery);
+        return matchC && matchCat && matchPrice && matchQ;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(matched.length / ITEMS_PER_PAGE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+      const endIdx = startIdx + ITEMS_PER_PAGE;
+
+      allCards.forEach((card) => (card.style.display = 'none'));
+      matched.slice(startIdx, endIdx).forEach((card) => (card.style.display = 'flex'));
+
+      if (emptyState) {
+        emptyState.style.display = matched.length === 0 ? 'block' : 'none';
+      }
+
+      if (paginationBar) {
+        paginationBar.style.display = matched.length > ITEMS_PER_PAGE ? 'flex' : 'none';
+      }
+
+      if (pageIndicator) {
+        pageIndicator.textContent = paginationTemplate
+          .replace('{page}', String(currentPage))
+          .replace('{totalPages}', String(totalPages));
+      }
+
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+      if (scrollToTop) {
+        document.getElementById('tours-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // Se proviene dalla pagina città (?city=napoli), nasconde il selettore Città e filtra direttamente i risultati
+    const initialCityParam = new URLSearchParams(window.location.search).get('city');
+    if (initialCityParam) {
+      const cleanParam = initialCityParam.toLowerCase().trim();
+      const cityWrap = document.getElementById('city-filter-wrapper');
+      if (cityWrap) {
+        cityWrap.style.display = 'none';
+      }
+
+      const matchingOpt = cityWrap?.querySelector(`.dropdown-option[data-value="${cleanParam}"]`);
+      const cityDisplayName = matchingOpt?.dataset.label || (cleanParam.charAt(0).toUpperCase() + cleanParam.slice(1));
+
+      document.title = `${toursLabel} · ${cityDisplayName} | Esplorando`;
+      selectedCity = cleanParam;
+
+      const titleEl = document.getElementById('tour-page-title');
+      if (titleEl) {
+        titleEl.textContent = `${toursLabel} · ${cityDisplayName}`;
+      }
+
+      const breadcrumbEl = document.getElementById('tour-breadcrumb');
+      if (breadcrumbEl) {
+        breadcrumbEl.innerHTML = `<a href="/${pageLang}/">${homeLabel}</a> <span aria-hidden="true">&rsaquo;</span> <a href="/${pageLang}/${cleanParam}/">${cityDisplayName}</a> <span aria-hidden="true">&rsaquo;</span> <span>${toursLabel}</span>`;
+      }
+    }
+
+    renderView();
+  </script>
+</BaseLayout>

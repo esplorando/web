@@ -1,0 +1,384 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { type Lang } from '../../lib/supabase';
+import { getLangStaticPaths } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return getLangStaticPaths();
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const bookCallHref = 'https://danteaisrl.zohobookings.eu/274970000000035045';
+
+type ManifestoCopy = {
+  pageTitle: string;
+  pageDesc: string;
+  badgePrefix: string;
+  badgeText: string;
+  title: string;
+  principles: string[];
+  block1Title: string;
+  block1Intro: string;
+  block1Brain: string;
+  block1Heart: string;
+  block2Title: string;
+  block2Text: string;
+  block3Title: string;
+  block3Text: string;
+  callBannerPrimaryCta: string;
+  callBannerSecondaryCta: string;
+};
+
+const copy: Record<Lang, ManifestoCopy> = {
+  it: {
+    pageTitle: 'Manifesto · Esplorando',
+    pageDesc: 'La genesi, i principi ispiratori e la missione di Esplorando e Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'La nostra missione →',
+    title: 'Manifesto',
+    principles: [
+      'Crediamo nella fruizione di un turismo sostenibile e consapevole, rispettoso del patrimonio artistico, delle culture e delle tradizioni locali.',
+      'Ci impegniamo a favorire la conoscenza dei beni artistici, valorizzando in particolare i luoghi e i punti d’interesse meno conosciuti o al di fuori dei circuiti turistici tradizionali.',
+      'Vediamo nell’Intelligenza Artificiale un mezzo innovativo per facilitare la diffusione della conoscenza storico-artistica attraverso nuovi modelli di accesso e condivisione, in maniera eticamente responsabile.',
+    ],
+    block1Title: 'Il cuore e la mente di Esplorando',
+    block1Intro:
+      '“Esplorando” nasce per diventare il Digital Concierge di riferimento per il turismo culturale, colmando il vuoto tra contenuti generici e poco autentici e le offerte di nicchia costose.',
+    block1Brain:
+      'Il Cervello (AI Logistica): tecnologia proprietaria per l’ottimizzazione dinamica dei percorsi, dei tempi e degli spostamenti.',
+    block1Heart:
+      'Il Cuore (Curatela Editoriale): contenuti esclusivi e “Gemme Nascoste” selezionate per garantire profondità culturale lontano dal turismo di massa.',
+    block2Title: 'Missione',
+    block2Text:
+      'La missione di Dante AI Srl, attraverso il brand “Esplorando”, è restituire al viaggiatore il lusso della scoperta senza il peso della pianificazione. Vogliamo unire l’affidabilità di una guida esperta alla fluidità di un assistente tecnologico in tempo reale.',
+    block3Title: 'Investor relations & partnership',
+    block3Text:
+      'Siamo a tutti coloro - investitori e partner - che credono nei nostri valori e vogliono far parte del progetto Esplorando. Richiedi una call per conoscere più da vicino la nostra visione e i nostri obiettivi.',
+    callBannerPrimaryCta: 'Richiedi una call conoscitiva! →',
+    callBannerSecondaryCta: 'Richiedi maggiori dettagli',
+  },
+  en: {
+    pageTitle: 'Manifesto · Esplorando',
+    pageDesc: 'The genesis, guiding principles, and mission of Esplorando and Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Our mission →',
+    title: 'Manifesto',
+    principles: [
+      'We believe in sustainable, mindful tourism that respects artistic heritage, local cultures, and traditions.',
+      'We are committed to deepening knowledge of cultural heritage, shining a light on lesser-known places and points of interest off the beaten path.',
+      'We see Artificial Intelligence as an innovative way to make art-historical knowledge more accessible through new models of discovery and sharing, guided by ethical responsibility.',
+    ],
+    block1Title: 'The heart and mind of Esplorando',
+    block1Intro:
+      '“Esplorando” was created to become the go-to Digital Concierge for cultural tourism, bridging the gap between generic, inauthentic content and expensive, niche offerings.',
+    block1Brain:
+      'The Brain (Logistics AI): proprietary technology for real-time dynamic route, timing, and transport optimization.',
+    block1Heart:
+      'The Heart (Editorial Curation): exclusive stories and hand-picked “Hidden Gems” designed for genuine cultural depth away from mass tourism.',
+    block2Title: 'Mission',
+    block2Text:
+      'Through the “Esplorando” brand, Dante AI Srl’s mission is to give travelers back the luxury of discovery without the burden of planning—combining the reliability of an expert guide with the fluidity of a real-time AI companion.',
+    block3Title: 'Investor relations & partnership',
+    block3Text:
+      'We reach out to all those—investors and partners—who believe in our values ​​and wish to be part of the Esplorando project. Book a call to learn more about our vision and roadmap.',
+    callBannerPrimaryCta: 'Book an intro call! →',
+    callBannerSecondaryCta: 'Request more details',
+  },
+  es: {
+    pageTitle: 'Manifiesto · Esplorando',
+    pageDesc: 'El origen, los principios y la misión de Esplorando y Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Nuestra misión →',
+    title: 'Manifiesto',
+    principles: [
+      'Creemos en un turismo sostenible y consciente, respetuoso con el patrimonio artístico, las culturas y las tradiciones locales.',
+      'Nos comprometemos a fomentar el conocimiento del patrimonio artístico, poniendo en valor especialmente los lugares y puntos de interés menos conocidos o fuera de los circuitos turísticos tradicionales.',
+      'Vemos en la Inteligencia Artificial un medio innovador para acercar el conocimiento histórico-artístico mediante nuevos modelos de acceso y divulgación, de forma éticamente responsable.',
+    ],
+    block1Title: 'El corazón y la mente de Esplorando',
+    block1Intro:
+      '“Esplorando” nace para convertirse en el Digital Concierge de referencia del turismo cultural, cubriendo el vacío entre el contenido genérico y poco auténtico y las costosas ofertas especializadas.',
+    block1Brain:
+      'El Cerebro (IA Logística): tecnología propia para optimizar dinámicamente rutas, tiempos y desplazamientos.',
+    block1Heart:
+      'El Corazón (Curaduría Editorial): contenidos exclusivos y “Gemas Ocultas” seleccionadas para ofrecer profundidad cultural lejos del turismo de masas.',
+    block2Title: 'Misión',
+    block2Text:
+      'La misión de Dante AI Srl a través de “Esplorando” es devolver al viajero el lujo del descubrimiento sin el peso de la planificación, uniendo la fiabilidad de una guía experta con la fluidez de un asistente en tiempo real.',
+    block3Title: 'Investor relations & partnership',
+    block3Text:
+      'Estamos abiertos a todos aquellos —inversores y socios— que creen en nuestros valores y quieren formar parte del proyecto Esplorando. Solicita una llamada para conocerlo más de cerca.',
+    callBannerPrimaryCta: '¡Solicita una llamada! →',
+    callBannerSecondaryCta: 'Demander plus d’informations',
+  },
+  fr: {
+    pageTitle: 'Manifeste · Esplorando',
+    pageDesc: 'La genèse, les principes et la mission d’Esplorando et de Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Notre mission →',
+    title: 'Manifeste',
+    principles: [
+      'Nous croyons en un tourisme durable et conscient, respectueux du patrimoine artistique, des cultures et des traditions locales.',
+      'Nous nous engageons à favoriser la connaissance du patrimoine artistique, en mettant particulièrement en lumière les lieux et points d’intérêt méconnus ou en dehors des circuits touristiques traditionnels.',
+      'Nous voyons dans l’Intelligence Artificielle un levier innovant pour diffuser la connaissance historique et artistique à travers de nouveaux modèles d’accès et de partage, de manière éthiquement responsable.',
+    ],
+    block1Title: 'Dante AI, le cœur et l’esprit d’Esplorando',
+    block1Intro:
+      'Esplorando » est né pour devenir le Digital Concierge de référence du tourisme culturel, en comblant le vide entre des contenus génériques et peu authentiques et des offres de niche coûteuses.',
+    block1Brain:
+      'Le Cerveau (IA Logistique) : technologie propriétaire pour l’optimisation dynamique des itinéraires et des horaires.',
+    block1Heart:
+      'Le Cœur (Curation Éditoriale) : récits exclusifs et « Pépites Cachées » sélectionnées loin du tourisme de masse.',
+    block2Title: 'Mission',
+    block2Text:
+      'La mission de Dante AI Srl à travers « Esplorando » est de redonner au voyageur le luxe de la découverte sans la charge de la planification, en alliant l’expertise d’un guide à la fluidité d’un assistant temps réel.',
+    block3Title: 'Investor relations & partnership',
+    block3Text:
+      'Nous nous adressons à tous ceux — investisseurs et partenaires — qui croient en nos valeurs et souhaitent prendre part au projet Esplorando. Planifiez un appel pour en savoir plus.',
+    callBannerPrimaryCta: 'Planifier un appel ! →',
+    callBannerSecondaryCta: 'Solicitar más detalles',
+  },
+  de: {
+    pageTitle: 'Manifest · Esplorando',
+    pageDesc: 'Die Entstehung, Leitprinzipien und Mission von Esplorando und Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Unsere Mission →',
+    title: 'Manifest',
+    principles: [
+      'Wir glauben an einen nachhaltigen und bewussten Tourismus, der das künstlerische Erbe sowie lokale Kulturen und Traditionen respektiert.',
+      'Wir setzen uns dafür ein, das Wissen über Kunst- und Kulturgüter zu fördern – mit besonderem Fokus auf weniger bekannte Orte und Sehenswürdigkeiten abseits der klassischen Touristenpfade.',
+      'Wir sehen in Künstlicher Intelligenz ein innovatives Mittel, um kunsthistorisches Wissen durch neue Formen des Zugangs und des Teilens auf ethisch verantwortungsvolle Weise zu vermitteln.',
+    ],
+    block1Title: 'Dante AI, Herz und Verstand von Esplorando',
+    block1Intro:
+      '„Esplorando“ wurde entwickelt, um der führende Digital Concierge für Kulturtourismus zu werden - und schließt damit die Lücke zwischen generischen, wenig authentischen Inhalten und kostspieligen Nischenangeboten.',
+    block1Brain:
+      'Der Verstand (Logistik-KI): proprietäre Technologie zur dynamischen Optimierung von Routen, Zeiten und Wegen.',
+    block1Heart:
+      'Das Herz (Redaktionelle Kuration): exklusive Inhalte und handverlesene „Hidden Gems“ abseits des Massentourismus.',
+    block2Title: 'Mission',
+    block2Text:
+      'Die Mission von Dante AI Srl hinter „Esplorando“ ist es, Reisenden den Luxus des Entdeckens ohne den Planungsstress zurückzugeben - mit der Zuverlässigkeit eines Experten-Guides und der Leichtigkeit eines Echtzeit-Assistenten.',
+    block3Title: 'Investor relations & partnership',
+    block3Text:
+      'Wir richten uns an all jene – Investoren und Partner –, die an unsere Werte glauben und Teil des Projekts Esplorando werden möchten. Vereinbare einen Call, um mehr zu erfahren.',
+    callBannerPrimaryCta: 'Kennenlern-Call vereinbaren! →',
+    callBannerSecondaryCta: 'Weitere Details anfordern',
+  },
+};
+
+const d = copy[lang] || copy.en;
+---
+
+<BaseLayout
+  title={d.pageTitle}
+  description={d.pageDesc}
+  lang={lang}
+  canonicalPath={`/${lang}/manifesto/`}
+  alternatePath={`/en/manifesto/`}
+  splitLayout={true}
+  splitImage="/images/cover_venezia.jpg"
+>
+  <section class="container ng-manifesto-page">
+    <div class="manifesto-badge">
+      <span class="manifesto-badge-pill">{d.badgePrefix}</span>
+      <span class="manifesto-badge-text">{d.badgeText}</span>
+    </div>
+
+    <h1 class="ng-manifesto-title">{d.title}</h1> 
+
+    <!-- Principi (testo grande) -->
+    <div class="ng-manifesto-principles">
+      {d.principles.map((p) => (
+        <p class="ng-manifesto-principle-item">{p}</p>
+      ))}
+    </div>
+
+    <!-- Blocco 1: Il cuore e la mente --> 
+    <article class="ng-manifesto-block">
+      <div class="ng-manifesto-icon" aria-hidden="true">
+       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
+      </div>
+      <h2 class="ng-manifesto-block-title">{d.block1Title}</h2>
+      <p class="ng-manifesto-block-text">{d.block1Intro}</p>
+      <ul class="ng-manifesto-list">
+        <li>{d.block1Brain}</li>
+        <li>{d.block1Heart}</li>
+      </ul>
+    </article>
+
+    <!-- Blocco 2: Missione -->
+    <!--article class="ng-manifesto-block">
+      <div class="ng-manifesto-icon" aria-hidden="true">
+       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
+      </div>
+      <h2 class="ng-manifesto-block-title">{d.block2Title}</h2>
+      <p class="ng-manifesto-block-text">{d.block2Text}</p>
+    </articl--e>
+
+    <!-- Blocco 3: Investor relations + QR Code -->
+    <article class="ng-manifesto-block ng-manifesto-investor-block">
+      <div class="ng-manifesto-icon" aria-hidden="true">
+       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
+      </div>
+      <h2 class="ng-manifesto-block-title">{d.block3Title}</h2>
+      <p class="ng-manifesto-block-text">{d.block3Text}</p>
+
+      <div class="ng-manifesto-cta-row">
+        <a
+          href={`/${lang}/contact/?type=investor`}
+          rel="noopener noreferrer"
+          class="ng-manifesto-cta-link"
+        >
+          {d.callBannerSecondaryCta}
+        </a>
+
+        <!-- QR CODE Prenota call informativa -->
+        <!--a
+          href={bookCallHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ng-call-qr-box"
+          title={d.callBannerPrimaryCta}
+        >
+          <img
+            src="/images/Intro_call.png"
+            alt="QR Code Call"
+            width="84"
+            height="84"
+            loading="lazy"
+          />
+        </a-->
+      </div>
+    </article>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  .ng-manifesto-page {
+    max-width: 720px;
+    padding-top: 2.5rem;
+    padding-bottom: 4.5rem;
+  }
+  .manifesto-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Expletus Sans', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--brand-primary);
+    background-color: #ebfdff;
+    border: 1px solid #a5f0fb;
+    padding: 4px 14px 4px 4px;
+    border-radius: 9999px;
+    margin-bottom: 1.5rem;
+  }
+  .manifesto-badge-pill {
+    display: inline-block;
+    background-color: #ffffff;
+    border: 1px solid #a5f0fb;
+    color: var(--brand-primary);
+    padding: 2px 10px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .ng-manifesto-title {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: clamp(2.2rem, 4vw, 2.75rem);
+    font-weight: 700;
+    color: var(--text-primary, #101828);
+    margin: 0 0 1.5rem;
+    line-height: 1.15;
+  }
+  .ng-manifesto-principles {
+    margin-bottom: 3rem;
+  }
+  .ng-manifesto-principle-item {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    color: var(--text-primary, #182230);
+    margin: 0 0 1.15rem;
+    max-width: 560px;
+  }
+  .ng-manifesto-block {
+    margin-bottom: 2.75rem;
+    background-color: #f8f9fa;
+    border: 1px solid #eaecf0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-top: 1.75rem;
+  }
+  .ng-manifesto-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e4e7ec;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #344054;
+    margin-bottom: 1.1rem;
+  }
+  .ng-manifesto-block-title {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary, #101828);
+    margin: 0 0 0.6rem;
+  }
+  .ng-manifesto-block-text {
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: var(--text-secondary, #475467);
+    margin: 0;
+  }
+  .ng-manifesto-list {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: var(--text-secondary, #475467);
+  }
+  .ng-manifesto-list li {
+    margin-bottom: 0.45rem;
+  }
+  .ng-manifesto-cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+  }
+  .ng-manifesto-cta-link {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--brand-primary, #1a5a53);
+    text-decoration: none;
+    transition: opacity 0.2s;
+  }
+  .ng-manifesto-cta-link:hover {
+    opacity: 0.8;
+  }
+  .ng-call-qr-box {
+    display: inline-flex;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #eaecf0;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  }
+  .ng-call-qr-box img {
+    display: block;
+    border-radius: 6px;
+  }
+</style>

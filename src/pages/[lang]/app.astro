@@ -1,0 +1,1617 @@
+---
+import { buildAppSeo } from '../../lib/seo';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SUPPORTED_LANGS, t, getUiLabels, getAppBannerAssets, type Lang } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = (Astro.params.lang as Lang) || 'it';
+const seo = buildAppSeo(lang);
+
+const heroClaims = [
+  t(lang, 'Landing_page.Claim_01'),
+  t(lang, 'Landing_page.Claim_02'),
+  t(lang, 'Landing_page.Claim_03'),
+  t(lang, 'Landing_page.Claim_04'),
+  t(lang, 'Landing_page.Claim_05'),
+  t(lang, 'Landing_page.Claim_06'),
+  t(lang, 'Landing_page.Claim_07'),
+  t(lang, 'Landing_page.Claim_08'),
+];
+
+const d = {
+  meta_desc: t(lang, 'Landing_page.UVP'),
+  form_back: `&larr; ${t(lang, 'Generals.Back')}`,
+  Hero_1_title: t(lang, 'Landing_page.Hero_1'),
+  Hero_2_title: t(lang, 'Landing_page.Hero_2'),
+  newsletter_lead: t(lang, 'Landing_page.The_four_Renaissance_wonders_of_Rome'),
+  form_placeholder: t(lang, 'Forms.Email', undefined, 'Enter your email'),
+  form_submit: t(lang, 'Generals.Subscribe', undefined, 'Subscribe'),
+  form_loading: t(lang, 'Generals.Just_a_moment'),
+  form_privacy_label: t(lang, 'Landing_page.I_declare_that_I_have_read_the_Privacy_Policy'),
+  form_privacy_link: t(lang, 'Generals.Privacy_Policy', undefined, 'Privacy Policy'),
+  form_success: t(lang, 'Landing_page.Early_adopter'),
+  form_error: t(lang, 'Forms.Invalid_email', undefined, 'Please enter a valid email address or confirm the privacy policy.'),
+  Pain_Point_1_badge: t(lang, 'Landing_page.01_Create_your_ideal_journey'),
+  Pain_Point_1: t(lang, 'Landing_page.Pain_Point_4'),
+  Pain_Point_1_desc: t(lang, 'Landing_page.Pain_Point_5'),
+  Pain_Point_2_badge: t(lang, 'Landing_page.02_The_city_revealead'),
+  Pain_Point_2_title: t(lang, 'Landing_page.Pain_Point_2'),
+  Pain_Point_2_desc: t(lang, 'Landing_page.Pain_Point_6'),
+  Pain_Point_3_badge: t(lang, 'Landing_page.03_Explore_deeply_and_without_surprises'),
+  Pain_Point_3_title: t(lang, 'Landing_page.Pain_Point_3'),
+  Pain_Point_3_desc: t(lang, 'Landing_page.Pain_Point_8'),
+  test_badge: t(lang, "Landing_page.06_The_travel_app_you've_been_waiting_for"),
+  test_title: t(lang, 'Landing_page.Testimonial'),
+  test_req_title: t(lang, 'Landing_page.Testimonial_3'),
+  test_req_1: t(lang, 'Landing_page.Testomonial_1'),
+  test_req_2: t(lang, 'Landing_page.Testomonial_2'),
+  test_req_note: t(lang, 'Landing_page.Testimonial_-_Source_1'),
+  test_fb_title: t(lang, 'Landing_page.Testimonial_4'),
+  test_fb_1: t(lang, 'Landing_page.Feedback_1'),
+  test_fb_2: t(lang, 'Landing_page.Feedback_3'),
+  test_fb_note: t(lang, 'Landing_page.Testimonial_-_Source_2'),
+  ai_badge: t(lang, 'Landing_page.Discover_Esplorando'),
+  ai_title: t(lang, "Landing_page.05_Meet_Dante_your_smart_guide"),
+  feat1_title: t(lang, 'Landing_page.Feature_1'),
+  feat1_desc: t(lang, 'Landing_page.How_1'),
+  feat2_title: t(lang, 'Landing_page.Feature_2'),
+  feat2_desc: t(lang, 'Landing_page.How_2'),
+  feat3_title: t(lang, 'Landing_page.Feature_3'),
+  feat3_desc: t(lang, 'Landing_page.How_3'),
+  feat4_title: t(lang, 'Landing_page.Feature_4'),
+  feat4_desc: t(lang, 'Landing_page.How_4'),
+  faq_badge: t(lang, 'Landing_page.FAQ'),
+  faq_title: t(lang, 'Landing_page.Frequently_asked_questions'),
+  faq1_q: t(lang, 'Landing_page.Q_1'),
+  faq1_a: t(lang, 'Landing_page.A_1'),
+  faq2_q: t(lang, 'Landing_page.Q_2'),
+  faq2_a: t(lang, 'Landing_page.A_2'),
+  faq3_q: t(lang, 'Landing_page.Q_3'),
+  faq3_a: t(lang, 'Landing_page.A_3'),
+};
+
+const appSchemaJson = {
+  '@context': 'https://schema.org',
+  '@type': 'MobileApplication',
+  name: 'Esplorando',
+  applicationCategory: 'TravelApplication',
+  operatingSystem: 'iOS, Android',
+  description: seo.description,
+  url: `https://esplorando.ai/${lang}/app/`,
+  image: 'https://esplorando.ai/images/Welcome.png',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'EUR',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'Dante AI S.r.l.',
+    url: 'https://esplorando.ai',
+  },
+};
+
+const { 
+  appStoreBadge: appStoreBadgeSrc, 
+  googlePlayBadge: googlePlayBadgeSrc } =
+  getAppBannerAssets(lang);
+
+const mockups = {
+  // 2. ITINERARY PLANNING -->
+  mockup_01: `/images/mockup_01_${lang}.png`,
+  // 3. HIDDEN GEMS -->
+  mockup_02: `/images/mockup_02_${lang}.png`,
+  mockup_03: `/images/mockup_03_${lang}.png`,
+  // 5. PRACTICAL GUIDE -->
+  mockup_04: `/images/mockup_04_${lang}.png`,
+  mockup_05: `/images/mockup_05_${lang}.png`,
+  mockup_06: `/images/mockup_06_${lang}.png`,
+  // 6. HERO END -->
+  mockup_07: `/images/mockup_07_${lang}.png`,
+};
+const ui = getUiLabels(lang);
+---
+
+<BaseLayout
+  title={seo.title}
+  description={seo.description}
+  lang={lang}
+  canonicalPath={`/${lang}/app/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/app/`}
+  jsonLd={appSchemaJson}
+>
+  <link rel="stylesheet" href="/css/animation.css?v=1.1" />
+
+  <!-- Google Analytics & Google Ads -->
+  <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=AW-17648881523"></script>
+  <script is:inline>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-SN6CLHG0VD');
+    gtag('config', 'AW-17648881523');
+  </script>
+
+  <!-- Mixpanel -->
+  <script is:inline type="text/javascript">
+    (function (f, b) { if (!b.__SV) { var e, g, i, h; window.mixpanel = b; b._i = []; b.init = function (e, f, c) { function g(a, d) { var b = d.split("."); 2 == b.length && ((a = a[b[0]]), (d = b[1])); a[d] = function () { a.push([d].concat(Array.prototype.slice.call(arguments, 0))); }; } var a = b; "undefined" !== typeof c ? (a = b[c] = []) : (c = "mixpanel"); a.people = a.people || []; a.toString = function (a) { var d = "mixpanel"; "mixpanel" !== c && (d += "." + c); a || (d += " (stub)"); return d; }; a.people.toString = function () { return a.toString(1) + ".people (stub)"; }; i = "disable time_event track track_pageview track_links track_forms track_with_groups add_group set_group remove_group register register_once alias unregister identify name_tag set_config reset opt_in_tracking opt_out_tracking has_opted_in_tracking has_opted_out_tracking clear_opt_in_out_tracking start_batch_senders people.set people.set_once people.unset people.increment people.append people.union people.track_charge people.clear_charges people.delete_user people.remove".split(" "); for (h = 0; h < i.length; h++) g(a, i[h]); var j = "set set_once union unset remove delete".split(" "); a.get_group = function () { function b(c) { d[c] = function () { call2_args = arguments; call2 = [c].concat(Array.prototype.slice.call(call2_args, 0)); a.push([e, call2]); }; } for (var d = {}, e = ["get_group"].concat(Array.prototype.slice.call(arguments, 0)), c = 0; c < j.length; c++) b(j[c]); return d; }; b._i.push([e, f, c]); }; b.__SV = 1.2; e = f.createElement("script"); e.type = "text/javascript"; e.async = !0; e.src = "undefined" !== typeof MIXPANEL_CUSTOM_LIB_URL ? MIXPANEL_CUSTOM_LIB_URL : "file:" === f.location.protocol && "//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js".match(/^\/\//) ? "https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js" : "//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js"; g = f.getElementsByTagName("script")[0]; g.parentNode.insertBefore(e, g); } })(document, window.mixpanel || []);
+    mixpanel.init('baf08d8145d46b21aac32b5a6c8ac945', {
+      autocapture: true,
+      record_sessions_percent: 100,
+      record_heatmap_data: true
+    });
+    mixpanel.register({ 'platform': 'web' });
+  </script>
+
+  <div class="app-landing">
+    <!-- 1. HERO TOP -->
+    <section class="app-hero anim-fade">
+      <img
+        src="/images/bkg_roma.jpg"
+        alt={d.Hero_1_title}
+        class="app-hero-bg"
+        loading="eager"
+      />
+      <div class="app-hero-overlay"></div>
+
+      <div class="container app-hero-grid is-reversed">
+        <div class="app-hero-copy anim-up delay-1">
+          <h1>{d.Hero_1_title}</h1>
+
+          <div class="app-hero-subrow">
+            <div class="app-hero-dante-row">
+              <img
+                src="/images/Dante_avatar.png"
+                alt="Dante AI"
+                class="app-hero-dante-avatar"
+                width="76"
+                height="76"
+                loading="eager"
+              />
+              <div class="app-hero-rotator" aria-live="polite">
+                {heroClaims.map((claim, i) => (
+                  <p
+                    class={`app-hero-subtitle app-hero-slide ${i === 0 ? 'is-active' : ''}`}
+                    set:html={claim}
+                  />
+                ))}
+              </div>
+            </div>
+            
+            <div class="app-hero-download-row">
+              <!--img
+                src="/images/download_app_QR.png"
+                alt="QR Code Esplorando"
+                class="app-hero-qr"
+                width="80"
+                height="80"
+              /-->
+
+              <div class="app-hero-badges">
+                <a
+                  href="https://apple.co/4ARgekc"
+                  class="ng-store-badge-link"
+                  aria-label={ui.appStoreAlt}
+                  target="_blank"
+                >
+                  <img
+                    src={appStoreBadgeSrc}
+                    alt={ui.appStoreAlt}
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='/images/applestore_badge_en.png';"
+                  />
+                </a>
+                <a
+                  href="https://shorturl.at/yMzXm"
+                  class="ng-store-badge-link"
+                  aria-label={ui.googlePlayAlt}
+                  target="_blank"
+                >
+                  <img
+                    src={googlePlayBadgeSrc}
+                    alt={ui.googlePlayAlt}
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='/images/googleplay_badge_en.png';"
+                  />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!--div class="app-hero-mockup anim-left delay-1">
+          <img src="/images/Welcome.png" alt={d.hero_title} width="410" height="832" loading="eager" />
+        </div-->
+        <div class="app-hero-mockup anim-left delay-1">
+          <div class="app-phone-frame">
+            <!-- Video demo sotto la cornice -->
+            <video
+              class="app-phone-video"
+              src="https://cfjilzcoivydpnjozmmj.supabase.co/storage/v1/object/public/esplorando-media/demo_itinerary.mp4"
+              poster="/images/preview.png"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+            ></video>
+
+            <!-- Cornice mockup vuota sopra il video -->
+            <img
+              src="/images/mockup.png"
+              alt={d.Hero_1_title}
+              class="app-phone-shell"
+              loading="eager"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ITINERARY PLANNING -->
+    <section id="planning" class="app-section">
+      <div class="container app-split">
+        <div class="app-split-copy anim-up">
+          <span class="app-badge is-amber">{d.Pain_Point_1_badge}</span>
+          <h2 class="app-h2">{d.Pain_Point_1}</h2>
+          <p class="app-lead">{d.Pain_Point_1_desc}</p>
+        </div>
+        <div class="app-split-visual app-plan-stage anim-fade">
+          <img
+            src={mockups.mockup_01}
+            alt={d.Pain_Point_1}
+            class="app-plan-card anim-right delay-1"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_01_en.png';"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HIDDEN GEMS -->
+    <section id="transport" class="app-section app-section-tinted anim-fade">
+      <img src="/images/map_firenze.png" alt="" class="app-tinted-bg" loading="lazy" />
+      <div class="container app-split is-reversed">
+        <div class="app-split-visual app-phones-duo">
+          <!-- Secondo mockup (sotto, stessa altezza, parte dopo) -->
+          <img
+            src={mockups.mockup_03}
+            alt={d.Pain_Point_2_title}
+            class="app-duo-img is-back anim-right delay-2"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_03_en.png';"
+          />
+          <!-- Primo mockup (sopra, parte per primo) -->
+          <img
+            src={mockups.mockup_02}
+            alt={d.Pain_Point_2_title}
+            class="app-duo-img is-front anim-right delay-1"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_02_en.png';"
+          />
+        </div>
+
+        <div class="app-split-copy anim-up">
+          <span class="app-badge is-amber">{d.Pain_Point_2_badge}</span>
+          <h2 class="app-h2">{d.Pain_Point_2_title}</h2>
+          <p class="app-lead" set:html={d.Pain_Point_2_desc} />
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. AI ASSISTANT -->
+    <section class="app-section">
+      <div class="container">
+        <div class="app-center-head anim-up">
+          <span class="app-badge is-amber">{d.ai_badge}</span>
+          <h2 class="app-h2">{d.ai_title}</h2>
+        </div>
+
+        <div class="app-ai-grid anim-fade">
+          <div class="app-ai-col">
+            <article class="app-feat-card">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="-1 -1 22 22" fill="none">
+                  <path d="M9.5 3H9.9344C12.9816 3 14.5053 3 15.0836 3.54729C15.5836 4.02037 15.8051 4.71728 15.6702 5.39221C15.514 6.17302 14.2701 7.05285 11.7823 8.81253L7.71772 11.6875C5.2299 13.4471 3.98599 14.327 3.82984 15.1078C3.69486 15.7827 3.91642 16.4796 4.41636 16.9527C4.99474 17.5 6.51836 17.5 9.5656 17.5H10.5M6 3C6 4.65685 4.65685 6 3 6C1.34315 6 0 4.65685 0 3C0 1.34315 1.34315 0 3 0C4.65685 0 6 1.34315 6 3ZM20 17C20 18.6569 18.6569 20 17 20C15.3431 20 14 18.6569 14 17C14 15.3431 15.3431 14 17 14C18.6569 14 20 15.3431 20 17Z" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>{d.feat1_title}</h3>
+              <p>{d.feat1_desc}</p>
+            </article>
+
+            <article class="app-feat-card">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="-1 -1 22 22" fill="none">
+                  <path d="M20 10H18M20 10C20 15.5228 15.5228 20 10 20M20 10C20 4.47715 15.5228 0 10 0M17.0711 17.0711L15.6569 15.6569M2 10H0M0 10C0 15.5228 4.47715 20 10 20M0 10C0 4.47715 4.47715 0 10 0M4.34315 4.34315L2.92893 2.92893M10 2V0M15.6569 4.34315L17.0711 2.92893M10 20V18M2.92893 17.0711L4.34315 15.6569M10 6L14 10L10 14L6 10L10 6Z" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>{d.feat2_title}</h3>
+              <p>{d.feat2_desc}</p>
+            </article>
+          </div>
+
+          <div class="app-phone-frame">
+            <!-- Video demo sotto la cornice -->
+            <video
+              class="app-phone-video"
+              src="https://cfjilzcoivydpnjozmmj.supabase.co/storage/v1/object/public/esplorando-media/demo_embedding.mp4"
+              poster="/images/preview.png"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+            ></video>
+
+            <!-- Cornice mockup vuota sopra il video -->
+            <img
+              src="/images/mockup.png"
+              alt={d.Hero_1_title}
+              class="app-phone-shell"
+              loading="eager"
+            />
+          </div>
+
+          <div class="app-ai-col">
+            <article class="app-feat-card">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="-1 -1 22 22" fill="none">
+                  <path d="M2.5 20V15M2.5 5V0M0 2.5H5M0 17.5H5M11 1L9.26582 5.50886C8.98381 6.24209 8.84281 6.60871 8.62353 6.91709C8.42919 7.1904 8.1904 7.42919 7.91709 7.62353C7.60871 7.8428 7.24209 7.98381 6.50886 8.26582L2 10L6.50886 11.7342C7.24209 12.0162 7.60871 12.1572 7.91709 12.3765C8.1904 12.5708 8.42919 12.8096 8.62353 13.0829C8.84281 13.3913 8.98381 13.7579 9.26582 14.4911L11 19L12.7342 14.4911C13.0162 13.7579 13.1572 13.3913 13.3765 13.0829C13.5708 12.8096 13.8096 12.5708 14.0829 12.3765C14.3913 12.1572 14.7579 12.0162 15.4911 11.7342L20 10L15.4911 8.26582C14.7579 7.98381 14.3913 7.8428 14.0829 7.62353C13.8096 7.42919 13.5708 7.1904 13.3765 6.91709C13.1572 6.60871 13.0162 6.24209 12.7342 5.50886L11 1Z" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>{d.feat3_title}</h3>
+              <p>{d.feat3_desc}</p>
+            </article>
+
+            <article class="app-feat-card">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="22" height="20" viewBox="-1 -1 22 20" fill="none">
+                  <path d="M10 18L9.89995 17.8499C9.2053 16.808 8.85798 16.287 8.3991 15.9098C7.99286 15.5759 7.52476 15.3254 7.02161 15.1726C6.45325 15 5.82711 15 4.57482 15H3.2C2.07989 15 1.51984 15 1.09202 14.782C0.715695 14.5903 0.409734 14.2843 0.217987 13.908C0 13.4802 0 12.9201 0 11.8V3.2C0 2.07989 0 1.51984 0.217987 1.09202C0.409734 0.715695 0.715695 0.409734 1.09202 0.217987C1.51984 0 2.07989 0 3.2 0H3.6C5.84021 0 6.96031 0 7.81596 0.435974C8.56861 0.819467 9.18053 1.43139 9.56403 2.18404C10 3.03968 10 4.15979 10 6.4M10 18V6.4M10 18L10.1001 17.8499C10.7947 16.808 11.142 16.287 11.6009 15.9098C12.0071 15.5759 12.4752 15.3254 12.9784 15.1726C13.5467 15 14.1729 15 15.4252 15H16.8C17.9201 15 18.4802 15 18.908 14.782C19.2843 14.5903 19.5903 14.2843 19.782 13.908C20 13.4802 20 12.9201 20 11.8V3.2C20 2.07989 20 1.51984 19.782 1.09202C19.5903 0.715695 19.2843 0.409734 18.908 0.217987C18.4802 0 17.9201 0 16.8 0H16.4C14.1598 0 13.0397 0 12.184 0.435974C11.4314 0.819467 10.8195 1.43139 10.436 2.18404C10 3.03968 10 4.15979 10 6.4" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <h3>{d.feat4_title}</h3>
+              <p>{d.feat4_desc}</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+     <!-- 5. NEWSLETTER -->
+    <section class="app-newsletter anim-fade">
+      <img
+        src="/images/bkg_firenze.jpg"
+        alt=""
+        class="app-newsletter-bg"
+        loading="lazy"
+      />
+      <div class="app-newsletter-overlay"></div>
+
+      <div class="container app-newsletter-inner">
+        <p class="app-hero-subtitle">{ui.news_desc}</p>
+
+        <!-- Form Newsletter -->
+        <div class="newsletter-form-container app-nl-box">
+          <form
+                  id="form-app-mid"
+                  class="newsletter-form"
+                  action="https://app.loops.so/api/newsletter-form/cmaxkadqc2vtiyc0i6rtz835h"
+                  method="POST"
+                  data-lang={lang}
+                  data-invalid-msg={ui.invalidEmail}
+                  data-ratelimit-msg={ui.rateLimit}
+                  style="display:flex;flex-direction:column;gap:0.55rem;width:100%;"
+                >
+                  <div style="display:flex;flex-direction:row;gap:0.5rem;width:100%;">
+                    <input
+                      type="email"
+                      name="newsletter-form-input"
+                      placeholder={ui.news_placeholder}
+                      required
+                      autocomplete="email"
+                      class="newsletter-form-input"
+                      style="flex:1;min-width:0;padding:0.5rem 0.9rem;border-radius:4px;border:1px solid var(--border-secondary);background:#ffffff;color:var(--text-primary);font-family:var(--font-display);font-size:0.9rem;outline:none;"
+                    />
+                    <button
+                      type="submit"
+                      class="newsletter-form-button btn-primary"
+                      style="flex-shrink:0;padding:0.7rem 1.1rem;border-radius:4px;border:none;cursor:pointer;background:#40e0d0;color:#1a5a53;font-family:var(--font-display);font-weight:700;font-size:0.9rem;"
+                    >
+                      {ui.submit}
+                    </button>
+                    <button
+                      type="button"
+                      class="newsletter-loading-button"
+                      style="display:none;flex-shrink:0;padding:0.7rem 1.1rem;border-radius:4px;border:none;cursor:wait;background:#40e0d0;color:#1a5a53;font-family:var(--font-display);font-weight:700;font-size:0.9rem;opacity:0.8;"
+                    >
+                      {ui.loading}
+                    </button>
+                  </div>
+
+                  <div style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.8rem;line-height:1.35;color:#ffffff;">
+                    <input
+                      type="checkbox"
+                      id="privacyConsent-app-mid"
+                      name="privacyConsent"
+                      checked
+                      required
+                      style="margin-top:2px;accent-color:#40e0d0;"
+                    />
+                    <label for="privacyConsent-app-mid" style="cursor:pointer;color:#ffffff;">
+                      {ui.privacyPrefix}{' '}
+                      <a
+                        href={`/${lang}/legal/privacy/`}
+                        onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/privacy/', this.textContent);`}
+                        style="text-decoration:underline;color:#ffffff;"
+                      >
+                        {ui.privacyLink}
+                      </a>.
+                    </label>
+                  </div>
+                </form>
+
+          <div class="newsletter-success app-nl-msg" style="display:none;">
+            <p>{d.form_success}</p>
+          </div>
+          <div class="newsletter-error app-nl-msg is-error" style="display:none;">
+            <p><span class="newsletter-error-message">{d.form_error}</span></p>
+          </div>
+          <button class="newsletter-back-button app-nl-back" type="button" style="display:none;" set:html={d.form_back} />
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TESTIMONIALS -->
+    <!--section class="app-testimonials anim-fade">
+      <div class="container">
+        <div class="app-center-head anim-up">
+          <span class="app-badge is-amber">{d.test_badge}</span>
+          <h2 class="app-h2 is-white" set:html={d.test_title} />
+        </div>
+
+        <div class="app-test-layout anim-up delay-1">
+          <img
+            src="/images/AFZih0LbkDl6yxiMg3Z1pszGhg.png"
+            alt="Traveler"
+            width="120"
+            height="120"
+            class="app-test-avatar"
+            loading="lazy"
+          />
+
+          <div class="app-test-grid">
+            <article class="app-test-card">
+              <h3>{d.test_req_title}</h3>
+              <p>{d.test_req_1}</p>
+              <p>{d.test_req_2}</p>
+              <small>{d.test_req_note}</small>
+            </article>
+
+            <article class="app-test-card">
+              <h3>{d.test_fb_title}</h3>
+              <p>{d.test_fb_1}</p>
+              <p>{d.test_fb_2}</p>
+              <small>{d.test_fb_note}</small>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section-->
+
+    <!-- 7. PRACTICAL GUIDE -->
+    <section id="information" class="app-section app-section-info">
+      <div class="container">
+        <div class="app-center-head anim-up">
+          <span class="app-badge is-amber">{d.Pain_Point_3_badge}</span>
+          <h2 class="app-h2" set:html={d.Pain_Point_3_title} />
+          <p class="app-lead">{d.Pain_Point_3_desc}</p>
+        </div>
+
+        <div class="app-phones-trio">
+          <!-- 2. Sinistra: esce da destra verso sinistra subito dopo la centrale -->
+          <img
+            src={mockups.mockup_06}
+            alt={d.Pain_Point_3_title}
+            class="app-trio-side is-left anim-right app-trio-delay"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_06_en.png';"
+          />
+          <!-- 1. Centrale: appare per prima dal basso con fading -->
+          <img
+            src={mockups.mockup_04}
+            alt={d.Pain_Point_3_title}
+            class="app-trio-center anim-up"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_04_en.png';"
+          />
+          <!-- 2. Destra: esce da sinistra verso destra subito dopo la centrale -->
+          <img
+            src={mockups.mockup_05}
+            alt={d.Pain_Point_3_title}
+            class="app-trio-side is-right anim-left app-trio-delay"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_05_en.png';"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FAQ -->
+    <!--section class="app-section app-section-faq">
+      <div class="container">
+        <div class="app-center-head anim-up">
+          <span class="app-badge is-amber">{d.faq_badge}</span>
+          <h2 class="app-h2">{d.faq_title}</h2>
+        </div>
+
+        <div class="app-faq-grid">
+          <div class="app-faq-photo">
+            <img src="/images/WdqdPrqM8HEqEO9k50DXVtaS5Y.jpg" alt="" loading="lazy" />
+          </div>
+
+          <div class="app-faq-list">
+            <article class="app-faq-item">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="22" height="20" viewBox="-1 -1 22 20" fill="none">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M9.99315 2.13581C7.9938 -0.2016 4.65975 -0.830357 2.15469 1.31001C-0.350356 3.45038 -0.703032 7.02898 1.2642 9.5604C2.89982 11.6651 7.84977 16.1041 9.4721 17.5408C9.6536 17.7016 9.74436 17.7819 9.85021 17.8135C9.9426 17.8411 10.0437 17.8411 10.1361 17.8135C10.2419 17.7819 10.3327 17.7016 10.5142 17.5408C12.1365 16.1041 17.0865 11.6651 18.7221 9.5604C20.6893 7.02898 20.3797 3.42787 17.8316 1.31001C15.2835 -0.807843 11.9925 -0.2016 9.99315 2.13581Z" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <h3>{d.faq1_q}</h3>
+                <p>{d.faq1_a}</p>
+              </div>
+            </article>
+
+            <article class="app-faq-item">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="-1 -1 22 22" fill="none">
+                  <path d="M6 9.99982L10 13.9998M10 13.9998L14 9.99982M10 13.9998V4.79982C10 3.40911 10 2.71376 9.44948 1.93521C9.08371 1.41793 8.03058 0.779496 7.40278 0.694438C6.45789 0.566419 6.09907 0.753599 5.38143 1.12796C2.18333 2.79625 0 6.14306 0 9.99982C0 15.5227 4.47715 19.9998 10 19.9998C15.5228 19.9998 20 15.5227 20 9.99982C20 6.29841 17.989 3.06669 15 1.33764" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div>
+                <h3>{d.faq2_q}</h3>
+                <p>{d.faq2_a}</p>
+              </div>
+            </article>
+
+            <article class="app-faq-item">
+              <div class="app-feat-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" stroke="#0D6F90" stroke-width="2" />
+                  <path d="M12 11V17" stroke="#0D6F90" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="12" cy="7" r="1" fill="#0D6F90" />
+                </svg>
+              </div>
+              <div>
+                <h3>{d.faq3_q}</h3>
+                <p>{d.faq3_a}</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section-->
+
+    <!-- 9. HERO END -->
+    <section class="app-hero is-bottom anim-fade">
+      <img
+        src="/images/bkg_venezia.png"
+        alt={d.Hero_2_title}
+        class="app-hero-bg"
+        loading="lazy"
+      />
+      <div class="app-hero-overlay"></div>
+
+      <div class="container app-hero-grid">
+        <div class="app-hero-copy anim-up delay-1">
+          <h1>{d.Hero_2_title}</h1>
+          <div class="app-hero-subrow">
+            <div class="app-hero-dante-row">
+              <img
+                src="/images/Dante_avatar.png"
+                alt="Dante AI"
+                class="app-hero-dante-avatar"
+                width="76"
+                height="76"
+                loading="eager"
+              />
+              <div class="app-hero-rotator" aria-live="polite">
+                {heroClaims.map((claim, i) => (
+                  <p
+                    class={`app-hero-subtitle app-hero-slide ${i === 0 ? 'is-active' : ''}`}
+                    set:html={claim}
+                  />
+                ))}
+              </div>
+            </div>
+            <div class="app-hero-download-row">
+              <!--img
+                src="/images/download_app_QR.png"
+                alt="QR Code Esplorando"
+                class="app-hero-qr"
+                width="80"
+                height="80"
+              /-->
+
+              <div class="app-hero-badges">
+                <a
+                  href="https://apple.co/4ARgekc"
+                  class="ng-store-badge-link"
+                  aria-label={ui.appStoreAlt}
+                  target="_blank"
+                >
+                  <img
+                    src={appStoreBadgeSrc}
+                    alt={ui.appStoreAlt}
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='/images/applestore_badge_en.png';"
+                  />
+                </a>
+                <a
+                  href="https://shorturl.at/yMzXm"
+                  class="ng-store-badge-link"
+                  aria-label={ui.googlePlayAlt}
+                  target="_blank"
+                >
+                  <img
+                    src={googlePlayBadgeSrc}
+                    alt={ui.googlePlayAlt}
+                    loading="lazy"
+                    onerror="this.onerror=null;this.src='/images/googleplay_badge_en.png';"
+                  />
+                </a>
+              </div>
+            </div>
+          </div>
+      </div>
+
+        <div class="app-hero-mockup anim-right delay-1">
+          <img
+            src={mockups.mockup_07}
+            alt={d.Hero_2_title}
+            loading="lazy"
+            onerror="this.onerror=null;this.src='/images/mockups/en/mockup_07_en.png';"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <style>
+    .app-landing {
+      color: var(--text-primary);
+      background: var(--bg-primary, #ffffff);
+      overflow-x: hidden;
+    }
+
+    /* HERO */
+    .app-hero {
+      position: relative;
+      background: var(--bg-brand-section, #123e39);
+      color: #ffffff;
+      padding: 4.5rem 0 4rem;
+      overflow: hidden;
+    }
+    .app-hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .app-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        334deg,
+        rgba(8, 138, 178, 0.85) 15.49%,   /* #088AB2 (Brand 600) */
+        rgba(64, 224, 208, 0.72) 83.06%  /* #40E0D0 (Turquoise 500) */
+      );
+      z-index: 1;
+    }
+    .app-hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 2rem;
+      align-items: center;
+    }
+    .app-hero-grid.is-reversed {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    }
+    .app-hero-grid.is-reversed .app-hero-mockup {
+      order: -1;
+    }
+    .app-hero h1,
+    .app-hero-end-title {
+       white-space: pre-line;
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin: 0 0 1.25rem;
+    }
+    .app-hero-subrow {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+      /*margin-bottom: 1.75rem;*/
+    }
+    .app-hero-subtitle {
+      white-space: pre-line;
+      font-family: var(--font-body);
+      font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.94);
+      margin: 0;
+      max-width: 540px;
+      white-space: pre-line;
+    }
+     
+    /* Desktop (> 640px): mostra QR, nascondi badge */
+    .app-hero-download-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .app-hero-qr {
+      display: block;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .app-hero-badges {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+    
+    /* Mobile (<= 640px): nascondi QR, mostra badge */
+    @media (max-width: 640px) {
+      .app-hero-qr {
+        display: none;
+      }
+      .app-hero-badges {
+        display: flex;
+      }
+    }
+
+    .app-hero-badges img {
+      display: block;
+      height: auto;
+      max-width: 145px;
+    }
+
+    .app-hero-mockup {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+    .app-hero-mockup img {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.35));
+    }
+    .app-hero-mockup.is-wide img {
+      width: 100%;
+      max-width: 560px; 
+      height: auto;
+      transform: none;
+    }
+    /* Su tablet/mobile si adatta al 100% della larghezza disponibile */
+    @media (max-width: 960px) {
+      .app-hero-mockup.is-wide img {
+        max-width: 480px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-hero-mockup.is-wide img {
+        max-width: 100%;
+      }/* Centra i mockup singoli (Hero, Planning, Hero End) */
+  .app-hero-mockup,
+  .app-plan-stage,
+  .app-ai-grid {
+    justify-items: center;
+    justify-content: center;
+  }
+
+  .app-hero-mockup img,
+  .app-plan-card,
+  .app-phone-frame {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Compensa otticamente l'ombra a destra del mockup singolo anche nell'Hero */
+  .app-hero-mockup > .app-phone-frame,
+  .app-ai-grid > .app-phone-frame {
+    transform: translateX(6%);
+  }
+
+  /* Nasconde le eventuali frecce del carosello sotto i 640px */
+  .carousel-arrow,
+  .carousel-prev,
+  .carousel-next,
+  .swiper-button-prev,
+  .swiper-button-next,
+  .app-hero-rotator-arrow,
+  .app-carousel-btn {
+    display: none !important;
+  }
+}
+
+    /* Impila il testo e il mockup SOLO sotto i 640px */
+    @media (max-width: 640px) {
+      .app-hero-grid,
+      .app-hero-grid.is-reversed {
+        grid-template-columns: 1fr;
+      }
+      .app-hero-grid.is-reversed .app-hero-mockup {
+        order: 0;
+      }
+      .app-hero-copy,
+      .app-hero-subrow {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+
+    .app-phone-frame {
+      position: relative;
+      display: block; /* era inline-block */
+      width: 100%;
+      max-width: 310px;
+      margin: 0 auto; /* 👈 centra sempre il blocco nella colonna/griglia */
+      line-height: 0;
+      filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.25));
+    }
+
+    .app-phone-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+
+    .app-phone-video {
+      position: absolute;
+      z-index: 1;
+      top: 3%;
+      left: 6.8%;
+      width: 74.1%;
+      height: 87.2%;
+      object-fit: cover;
+      border-radius: 36px;
+      background: #000000;
+    }
+
+    /* NEWSLETTER FORM IN HERO */
+    .app-nl-box {
+      max-width: 540px;
+    }
+    .app-nl-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .app-nl-row {
+      display: flex;
+      gap: 0.625rem;
+    }
+    .app-nl-input {
+      flex: 1;
+      min-width: 0;
+      height: 3rem;
+      min-height: 3rem;
+      box-sizing: border-box;
+      padding: 0 1rem;
+      border-radius: var(--radius-xs, 6px);
+      border: none;
+      background: #f2f4f7;
+      color: #101828;
+      font-family: var(--font-display);
+      font-size: 1rem; 
+      outline: none;
+    }
+    .app-nl-btn {
+      height: 3rem;
+      padding: 0 1.35rem;
+      flex-shrink: 0;
+    }
+    .app-nl-consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+    }
+    .app-nl-consent input {
+      margin-top: 3px;
+      accent-color: #40e0d0;
+      flex-shrink: 0;
+    }
+    .app-nl-consent a {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+    .app-nl-msg p {
+      font-family: var(--font-body);
+      font-size: 1rem;
+      color: #ffffff;
+      margin: 0.5rem 0 0;
+    }
+    .app-nl-back {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      padding: 0;
+      margin-top: 0.5rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* SEZIONI CONTENUTO */
+    .app-section {
+      padding: 5.5rem 0;
+      position: relative;
+    }
+    .app-section-tinted {
+      background: #ffffff; 
+      overflow: hidden;
+    }
+
+    .app-tinted-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.75; 
+      pointer-events: none;
+
+      /* Sfumatura verticale: trasparente (bianco) in alto -> nitida verso il basso */
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 45%, black 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 45%, black 100%);
+    }
+    .app-section-faq {
+      background: var(--bg-secondary, #f9fafb);
+    }
+
+    .app-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 1rem;
+      border: 1px solid currentColor;
+    }
+    .app-badge.is-cyan {
+      color: #0d6f90;
+      background: #ecfdff;
+    }
+    .app-badge.is-magenta {
+      color: #c01573;
+      background: #fdf2fa;
+    }
+    .app-badge.is-violet {
+      color: #5925db;
+      background: #f4f3ff;
+    }
+    .app-badge.is-amber {
+      color: #664300;
+      background: #fffaeb;
+    }
+
+    .app-h2 {
+      white-space: pre-line;
+      font-family: var(--font-display);
+      font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin: 0 0 1rem;
+    }
+    .app-h2.is-white {
+      color: #ffffff;
+    }
+    .app-lead {
+      font-family: var(--font-body);
+      font-size: clamp(1.08rem, 1.6vw, 1.3rem);
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+    .app-center-head {
+      max-width: 720px;
+      margin: 0 auto 3.25rem;
+      text-align: center;
+    }
+
+    /* SPLIT LAYOUT */
+    .app-split {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 3.5rem;
+      align-items: center;
+    }
+
+    /* PLAN STAGE */
+    .app-plan-stage {
+      position: relative;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .app-stage-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 16px;
+    }
+    .app-plan-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      transform: none;
+    }
+    .app-plan-phone {
+      position: absolute;
+      z-index: 2;
+      right: 6%;
+      bottom: -1rem;
+      width: 44%;
+      max-width: 230px;
+      height: auto;
+      filter: drop-shadow(0 18px 32px rgba(16, 24, 40, 0.2));
+    }
+
+    /* PHONES DUO SOVRAPPOSTI */
+    .app-phones-duo {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .app-duo-img {
+      width: 62%;
+      max-width: 340px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 20px 36px rgba(16, 24, 40, 0.2));
+    }
+
+    .app-duo-img.is-front {
+      position: relative;
+      z-index: 2;
+    }
+
+    .app-duo-img.is-back {
+      position: absolute;
+      z-index: 1;
+      right: 0;
+      top: 0; /* 👈 stessa altezza del primo, nessuna transform che interferisce */
+    }
+
+    /* Ritardo sequenziale quando la sezione diventa visibile */
+    .app-duo-img.is-front.visible {
+      transition-delay: 0.1s !important;
+    }
+    .app-duo-img.is-back.visible {
+      transition-delay: 0.35s !important;
+    }
+
+    /* Su smartphone stretto */
+    @media (max-width: 640px) {
+      .app-phones-duo {
+        max-width: 100%;
+      }
+      .app-duo-img {
+        width: 64%;
+      }
+    }
+
+        /* PHONES TRIO SOVRAPPOSTI */
+    .app-phones-trio {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      /* Rimosso gap: le laterali si avvicinano e vanno sotto la centrale */
+    }
+
+    .app-trio-center {
+      position: relative;
+      z-index: 2; /* sta sempre sopra le laterali */
+      width: 62%;
+      max-width: 340px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 20px 38px rgba(16, 24, 40, 0.22));
+    }
+
+    .app-trio-side {
+      position: relative;
+      z-index: 1; /* stanno sotto la centrale */
+      width: 32%;
+      /*max-width: 300px;*/
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 14px 28px rgba(16, 24, 40, 0.14));
+    }
+
+    /* Margine negativo in percentuale: resta proporzionato a qualsiasi schermo */
+    .app-trio-side.is-left {
+      margin-right: -15%;
+    }
+
+    .app-trio-side.is-right {
+      margin-left: -15%;
+    }
+
+    .app-trio-center.visible {
+      transition-delay: 0s !important;
+    }
+
+    .app-trio-delay.visible {
+      transition-delay: 0.35s !important;
+    }
+
+    @media (max-width: 640px) {
+      .app-phones-trio {
+        /* Lascia il contenitore centrato anche se le immagini sforano ai lati */
+        width: 100%;
+        max-width: none;
+      }
+
+      .app-trio-center {
+        width: 72vw;      
+        max-width: 300px;
+        flex-shrink: 0;  
+      }
+
+      .app-trio-side {
+        width: 58vw;      
+        max-width: 240px;
+        flex-shrink: 0;    
+      }
+
+      .app-trio-side.is-left {
+        margin-right: -24vw;
+      }
+
+      .app-trio-side.is-right {
+        margin-left: -24vw;
+      }
+    }
+
+    /* TESTIMONIALS */
+    .app-testimonials,
+    .app-newsletter {
+      background: var(--bg-brand-section, #123e39);
+      color: #ffffff;
+      padding: 5.5rem 0;
+    }
+    .app-newsletter {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-brand-section, #123e39);
+  color: #ffffff;
+  padding: 5.5rem 0;
+}
+
+.app-newsletter-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+.app-newsletter-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 138, 178, 0.80); /* solo blu scuro, niente gradiente chiaro */
+  z-index: 1;
+}
+
+.app-newsletter-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.5rem;
+}
+    .app-newsletter .app-nl-box {
+      width: 100%;
+      max-width: 540px;
+    }
+    .app-newsletter .app-nl-consent {
+      text-align: left;
+    }
+    .app-test-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+    .app-test-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--bg-accent-solid, #40e0d0);
+    }
+    .app-test-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem;
+      width: 100%;
+    }
+    .app-test-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+    }
+    .app-test-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--bg-accent-solid, #40e0d0);
+      margin: 0 0 1rem;
+    }
+    .app-test-card p {
+      font-family: var(--font-body);
+      font-size: 1.08rem;
+      line-height: 1.5;
+      color: #ffffff;
+      margin: 0 0 0.85rem;
+    }
+    .app-test-card small {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.72);
+      margin-top: 1rem;
+    }
+
+   /* AI ASSISTANT */
+    .app-ai-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 2.5rem;
+      align-items: center;
+      justify-items: center; /* 👈 centra anche su tablet/mobile */
+    }
+
+    /* Compensa otticamente l'ombra a destra di mockup.png */
+    .app-ai-grid > .app-phone-frame {
+      transform: translateX(6%);
+    }
+    .app-ai-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2.75rem;
+    }
+    .app-feat-card {
+      position: relative;
+      text-align: center;
+      background: var(--bg-secondary_hover, #f9fafb);
+      border: 1.5px solid var(--bg-accent-solid, #40e0d0);
+      border-radius: 18px;
+      padding: 2.4rem 1.5rem 1.75rem;
+      margin-top: 24px;
+    }
+    .app-feat-icon {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #d0d5dd;
+      box-shadow: 0 0 0 4px #ffffff, 0 6px 14px rgba(16, 24, 40, 0.08);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    /* Per le icone dentro le FAQ che restano inline */
+    .app-faq-item .app-feat-icon {
+      position: static;
+      transform: none;
+      background: #ecfdff;
+      border-color: #a5f0fc;
+      box-shadow: none;
+    }
+    .app-feat-card h3 {
+      white-space: pre-line;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+      margin: 0 0 0.65rem;
+    }
+    .app-feat-card p {
+      white-space: pre-line;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+    .app-ai-phone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .app-ai-halo {
+      position: absolute;
+      width: 135%;
+      max-width: none;
+      height: auto;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app-ai-device {
+      position: relative;
+      z-index: 1;
+      width: 265px;
+      height: auto;
+      filter: drop-shadow(0 20px 36px rgba(16, 24, 40, 0.18));
+    }
+
+    /* FAQ */
+    .app-faq-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 3rem;
+      align-items: center;
+    }
+    .app-faq-photo img {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+      border-radius: 14px;
+      display: block;
+    }
+    .app-faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .app-faq-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      background: #ffffff;
+      border: 1px solid var(--border-secondary);
+      border-radius: 10px;
+      padding: 1.35rem 1.5rem;
+    }
+    .app-faq-item h3 {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 0.4rem;
+    }
+    .app-faq-item p {
+      font-family: var(--font-body);
+      font-size: 0.96rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .app-hero-rotator {
+      display: grid; 
+      align-items: center;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .app-hero-dante-row {
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .app-hero-dante-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: none;
+      box-shadow: none;
+      transform: scale(1.15);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 480px) {
+      .app-hero-dante-row {
+        align-items: center; 
+        gap: 0.85rem;
+      }
+
+      .app-hero-dante-avatar {
+        width: 56px;
+        height: 56px;
+      }
+    }
+
+    .app-hero-slide {
+      grid-area: 1 / 1;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      margin: 0;
+    }
+
+    .app-hero-slide.is-active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+        /* RESPONSIVE */
+    @media (max-width: 960px) {
+      .app-split,
+      .app-ai-grid,
+      .app-faq-grid,
+      .app-test-grid {
+        grid-template-columns: 1fr;
+      }
+      .app-split.is-reversed .app-split-visual {
+        order: 2;
+      }
+      /* Mantiene le 2 card affiancate su tablet/medium */
+      .app-ai-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+        align-items: stretch;
+      }
+      .app-ai-phone {
+        margin: 1rem auto;
+      }
+      .app-faq-photo img {
+        height: 300px;
+      }
+      .app-plan-card,
+      .app-hero-mockup.is-wide img {
+        max-width: 480px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-plan-card,
+      .app-hero-mockup.is-wide img,
+      .app-ai-phone {
+        max-width: 100%;
+      }
+      .app-hero {
+        padding: 3rem 0;
+      }
+      /* Impila a 1 colonna solo su smartphone stretto */
+      .app-ai-col {
+        grid-template-columns: 1fr;
+        gap: 2.25rem;
+      }
+      .app-nl-row {
+        flex-direction: column;
+        gap: 0.625rem;
+      }
+      .app-nl-input,
+      .app-nl-btn {
+        flex: none;
+        width: 100%;
+        height: 3rem;
+        min-height: 3rem;
+      }
+      .app-phone-shot.is-offset {
+        transform: none;
+      }
+    }
+  </style>
+
+  <script is:inline>
+    document.addEventListener('DOMContentLoaded', function () {
+    const sections = document.querySelectorAll('.app-landing > section');
+
+    const sectionObserver = new IntersectionObserver((entries, obs) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        // Attiva la sezione stessa (se ha classi anim-*)
+        entry.target.classList.add('visible');
+
+        // Attiva tutte le animazioni figlie SOLO di questa sezione
+        entry.target
+          .querySelectorAll('.anim-fade, .anim-up, .anim-down, .anim-left, .anim-right')
+          .forEach((el) => el.classList.add('visible'));
+
+        obs.unobserve(entry.target);
+      });
+    }, {
+      root: null,
+      rootMargin: '0px 0px -15% 0px', // parte quando la sezione è entrata almeno del 15% dal basso
+      threshold: 0.1
+    });
+
+    sections.forEach((section) => sectionObserver.observe(section));
+  });
+  
+  document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.app-hero-rotator').forEach((rotator) => {
+    const slides = rotator.querySelectorAll('.app-hero-slide');
+    if (slides.length <= 1) return;
+
+    let current = 0;
+    setInterval(() => {
+      slides[current].classList.remove('is-active');
+      current = (current + 1) % slides.length;
+      slides[current].classList.add('is-active');
+    }, 4000); // cambia ogni 4 secondi
+  });
+});
+  </script>
+</BaseLayout>

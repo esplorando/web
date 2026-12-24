@@ -1,0 +1,660 @@
+---
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import { translateTag, HIDDEN_SYSTEM_TAGS } from '../../../../lib/translations';
+import {
+  getPublishedEssentials,
+  getPublishedFreePois,
+  getPublishedItineraries,
+  getMediaUrl,
+  getCityLabel,
+  type Lang,
+} from '../../../../lib/supabase';
+import { SUPPORTED_LANGS, getLocalizedField, t} from '../../../../lib/i18n';
+import { getPaginationTemplate } from '../../../../lib/translations';
+import {
+  buildCityTaxonomy,
+  extractArrayField,
+  resolveArtistKey,
+  resolveStyleKey,
+} from '../../../../lib/taxonomyLinks';
+
+export async function getStaticPaths() {
+  const [essentials, pois, itineraries] = await Promise.all([
+    getPublishedEssentials(),
+    getPublishedFreePois(),
+    getPublishedItineraries(),
+  ]);
+
+  const paths = [];
+
+  for (const lang of SUPPORTED_LANGS) {
+    for (const ess of essentials) {
+      const citySlug = (ess.city || '').toLowerCase().trim();
+      if (!citySlug) continue;
+
+      const cityPois = pois.filter((p: any) => (p.city || '').toLowerCase().trim() === citySlug);
+      const cityItineraries = itineraries.filter((it: any) => (it.city || '').toLowerCase().trim() === citySlug);
+      const taxonomyEntries = buildCityTaxonomy(cityPois, lang);
+
+      for (const entry of taxonomyEntries) {
+        const matchesEntry = (record: any): boolean => {
+          const values = extractArrayField(record, entry.type);
+          if (entry.type === 'artist') {
+            return values.some((v) => resolveArtistKey(v) === entry.slug);
+          }
+          return values.some((v) => resolveStyleKey(v) === entry.slug);
+        };
+
+        const matchedPois = cityPois.filter(matchesEntry);
+        if (matchedPois.length === 0) continue;
+
+        const matchedPoiIds = new Set(
+          matchedPois.map((p: any) => String(p.poi_id).toLowerCase().trim())
+        );
+
+        // Itinerari della città che hanno il tag diretto o includono almeno un POI di questo stile/artista
+        const matchedItineraries = cityItineraries.filter((it: any) => {
+          if (matchesEntry(it)) return true;
+          return (it.poi_list || []).some(
+            (id: string) =>
+              matchedPoiIds.has(String(id).toLowerCase().trim().replace(/^poi_/, '')) ||
+              matchedPoiIds.has(String(id).toLowerCase().trim())
+          );
+        });
+
+        paths.push({
+          params: { lang, city: citySlug, slug: entry.slug },
+          props: { ess, entry, matchedPois, matchedItineraries },
+        });
+      }
+    }
+  }
+
+  return paths;
+}
+
+const { lang, city, slug } = Astro.params as { lang: Lang; city: string; slug: string };
+const { ess, entry, matchedPois, matchedItineraries } = Astro.props;
+
+// Cerca un'immagine secondaria (non usata come card_images[0] nella griglia) tra i POI abbinati
+const fallbackCityCover = getMediaUrl('essentials', city, '', 'cover.jpg', {
+  width: 1600,
+  quality: 85,
+});
+
+// 1. Cerca una foto secondaria (indice >= 1) tra i POI abbinati, così nessuna card[0] viene duplicata
+let heroPoiUrl = '';
+for (const p of matchedPois) {
+  const imgs: string[] = Array.isArray(p.card_images) ? p.card_images : [];
+  const primaryName = (String(imgs[0] || 'cover.jpg').split('/').pop() || 'cover.jpg')
+    .trim()
+    .toLowerCase();
+
+  const altFile = imgs
+    .slice(1)
+    .map((f) => (String(f || '').split('/').pop() || '').trim())
+    .find((f) => Boolean(f) && f.toLowerCase() !== primaryName && f.toLowerCase() !== 'cover.jpg');
+
+  if (altFile) {
+    heroPoiUrl = getMediaUrl('pois', city, p.poi_id, altFile, {
+      width: 1600,
+      quality: 85,
+    });
+    break;
+  }
+}
+
+// 2. Se nessun POI ha una seconda foto, usa nell'Hero la foto del primo POI ed escludi quel file dalle card
+let excludedCardThumbUrl = '';
+if (!heroPoiUrl && matchedPois.length > 0) {
+  const heroSourcePoi = matchedPois[0];
+  const heroFile = (String(heroSourcePoi.card_images?.[0] || 'cover.jpg').split('/').pop() || 'cover.jpg').trim();
+  heroPoiUrl = getMediaUrl('pois', city, heroSourcePoi.poi_id, heroFile, {
+    width: 1600,
+    quality: 85,
+  });
+  excludedCardThumbUrl = getMediaUrl('pois', city, heroSourcePoi.poi_id, heroFile);
+}
+
+const coverUrl = heroPoiUrl || fallbackCityCover;
+
+const cityLabel = getCityLabel(city, lang);
+const stopsWord = t(lang, 'Itineraries.Stops').toLowerCase();
+
+// Capitalizza l'etichetta (es. "bernini" -> "Bernini")
+const displayLabel = String(entry.label || '')
+  .split(' ')
+  .map((w: string) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
+  .join(' ');
+
+const inCityPrep: Record<Lang, string> = {
+  it: 'a',
+  en: 'in',
+  es: 'en',
+  fr: 'à',
+  de: 'in',
+};
+const heroHeading = `${displayLabel} ${inCityPrep[lang] || 'in'} ${cityLabel}`;
+
+const enrichedPois = matchedPois.map((p: any, idx: number) => {
+  const rawTags: string[] = Array.isArray(p.tag) ? p.tag : p.tag ? [String(p.tag)] : [];
+  const cleanTags = Array.from(
+    new Set(rawTags.map((t) => t.toLowerCase().trim()).filter((t) => t && !HIDDEN_SYSTEM_TAGS.has(t)))
+  );
+  const badges = cleanTags.slice(0, 2).map((tag) => translateTag(tag, lang));
+
+  const imgs: string[] = Array.isArray(p.card_images) ? p.card_images : [];
+  let thumbFile = (String(imgs[0] || 'cover.jpg').split('/').pop() || 'cover.jpg').trim();
+  let thumb = getMediaUrl('pois', city, p.poi_id, thumbFile);
+
+  // Evita che la card mostri la stessa foto già usata nell'Hero
+  if (excludedCardThumbUrl && thumb === excludedCardThumbUrl) {
+    const altImg = imgs
+      .slice(1)
+      .map((f) => (String(f || '').split('/').pop() || '').trim())
+      .find((f) => Boolean(f) && f !== thumbFile);
+
+    if (altImg) {
+      thumb = getMediaUrl('pois', city, p.poi_id, altImg);
+    } else if (matchedPois.length > 1) {
+      const otherPoi = matchedPois[(idx + 1) % matchedPois.length];
+      thumb = getMediaUrl('pois', city, otherPoi.poi_id, otherPoi.card_images?.[0] || 'cover.jpg');
+    } else {
+      thumb = fallbackCityCover;
+    }
+  }
+
+  return {
+    ...p,
+    cleanTags,
+    badges,
+    localizedName: getLocalizedField(p, 'name', lang),
+    thumb,
+  };
+});
+
+const enrichedItineraries = matchedItineraries.map((it: any) => {
+  const rawImg = String(it.img_url || '').trim();
+  const image = rawImg
+    ? getMediaUrl('itineraries', city, it.itinerary_id, rawImg)
+    : enrichedPois[0]?.thumb || fallbackCityCover;
+
+  return {
+    id: it.itinerary_id,
+    name: getLocalizedField(it, 'name', lang),
+    description: getLocalizedField(it, 'description', lang),
+    stopsCount: (it.poi_list || []).length,
+    image,
+    url: `/${lang}/${city}/itinerari/${it.itinerary_id}/`,
+  };
+});
+
+const typeEyebrow =
+  entry.type === 'artist'
+    ? (lang === 'it' ? 'Artista' : lang === 'es' ? 'Artista' : lang === 'fr' ? 'Artiste' : lang === 'de' ? 'Künstler' : 'Artist')
+    : (lang === 'it' ? 'Stile & Epoca' : lang === 'es' ? 'Estilo' : lang === 'fr' ? 'Style' : lang === 'de' ? 'Stil' : 'Style');
+
+const pageTitle = `${heroHeading} | Esplorando`;
+const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${enrichedItineraries.length ? ` · ${enrichedItineraries.length} ${t(lang, 'Generals.Itineraries')}` : ''}`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  lang={lang}
+  canonicalPath={`/${lang}/${city}/tema/${slug}/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/${city}/tema/${slug}/`}
+  ogImage={coverUrl}
+>
+  <!-- 1. HERO CITTÀ + TEMA -->
+  <section class="ng-city-header">
+    <div class="container">
+      <nav class="ng-city-breadcrumb">
+        <a href={`/${lang}/`}>Home</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <a href={`/${lang}/${city}/`}>{cityLabel}</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>{displayLabel}</span>
+      </nav>
+
+      <div class="ng-city-header-copy">
+        <span class="ng-kicker">
+          {enrichedPois.length} {t(lang, 'Map.POI')}
+        </span>
+        <h1 class="ng-city-title">{heroHeading}</h1>
+      </div>
+
+      <figure class="ng-city-hero-frame">
+        <img
+          src={coverUrl}
+          alt={heroHeading}
+          onerror={`this.onerror=null;this.src='${fallbackCityCover}';`}
+        />
+      </figure>
+    </div>
+  </section>
+
+  <!-- 2. GRIGLIA POI + EVENTUALI ITINERARI COLLEGATI -->
+  <section class="ng-bottom-section">
+    <div class="container">
+      <div class="ng-bottom-header">
+        <h2 class="ng-bottom-title">{t(lang, 'Map.POI')}</h2>
+      </div>
+
+      <div id="city-pois-grid" class="ng-city-pois-mosaic">
+        {enrichedPois.map((poi: any, index: number) => (
+          <a
+            href={`/${lang}/${city}/${poi.poi_id}/`}
+            class={`poi-grid-card ng-mosaic-poi-item ${index === 0 ? 'is-featured-hero' : ''}`}
+          >
+            <div class="ng-mosaic-poi-media">
+              <img src={poi.thumb} alt={poi.localizedName} loading="lazy" />
+              <div class="ng-mosaic-poi-overlay"></div>
+            </div>
+            <div class="ng-mosaic-poi-meta">
+              {poi.badges?.length > 0 && (
+                <div class="ng-clean-poi-tags">
+                  {poi.badges.map((b: any) => (
+                    <span class="ng-clean-poi-tag">{b.label}</span>
+                  ))}
+                </div>
+              )}
+              <h3 class="ng-clean-poi-title">{poi.localizedName}</h3>
+            </div>
+          </a>
+        ))}
+      </div>
+
+      {enrichedPois.length > 8 && (
+        <div
+          id="tema-pagination"
+          class="pagination-bar"
+          data-page-size="8"
+          data-pagination-template={getPaginationTemplate(lang)}
+        >
+          <button
+            type="button"
+            id="tema-page-prev"
+            class="page-arrow-btn"
+            aria-label={t(lang, 'Generals.Back')}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+          </button>
+
+          <span id="tema-page-indicator" class="page-indicator-text"></span>
+
+          <button
+            type="button"
+            id="tema-page-next"
+            class="page-arrow-btn"
+            aria-label={t(lang, 'Generals.Next')}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          </button>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  /* 1. TESTATA CITTÀ + TEMA */
+  .ng-city-header {
+    background: var(--bg-brand-section, #123e39);
+    color: #ffffff;
+    padding: 2rem 0 3rem;
+  }
+  .ng-city-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 1.5rem;
+  }
+  .ng-city-breadcrumb a {
+    color: #ffffff;
+    text-decoration: none;
+  }
+  .ng-city-breadcrumb a:hover {
+    color: var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-city-header-copy {
+    max-width: 780px;
+    margin: 0 auto 2rem;
+    text-align: center;
+  }
+  .ng-city-eyebrow {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #103b36;
+    background: var(--bg-accent-solid, #40e0d0);
+    padding: 0.28rem 0.7rem;
+    border-radius: 3px;
+    margin-bottom: 0.85rem;
+  }
+  .ng-city-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 4.5vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: #ffffff;
+    margin: 0 0 0.85rem;
+  }
+  .ng-city-hero-frame {
+    max-width: 960px;
+    margin: 0 auto;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 20px 44px rgba(10, 35, 32, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .ng-city-hero-frame img {
+    width: 100%;
+    height: 440px;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 2. SEZIONE GRIGLIA POI + ITINERARI */
+  .ng-bottom-section {
+    background: var(--bg-secondary, #f9fafb);
+    border-top: 1px solid var(--border-secondary);
+    padding: 3rem 0 3.75rem;
+  }
+  .ng-bottom-header {
+    margin-bottom: 1.5rem;
+  }
+  .ng-bottom-title {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    margin: 0;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+  }
+
+  /* Griglia Mosaico a 6 colonne */
+  .ng-city-pois-mosaic {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.35rem;
+  }
+  .ng-mosaic-poi-item {
+    grid-column: span 2;
+    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .ng-mosaic-poi-item:hover {
+    transform: translateY(-3px);
+    border-color: var(--turquoise-400);
+    box-shadow: 0 10px 24px rgba(10, 13, 18, 0.08);
+  }
+  .ng-mosaic-poi-media {
+    position: relative;
+    width: 100%;
+    height: 195px;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+  }
+  .ng-mosaic-poi-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+  .ng-mosaic-poi-item:hover .ng-mosaic-poi-media img {
+    transform: scale(1.04);
+  }
+  .ng-mosaic-poi-overlay {
+    display: none;
+  }
+  .ng-mosaic-poi-meta {
+    padding: 1rem 1.1rem 1.2rem;
+  }
+  .ng-clean-poi-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.35rem;
+  }
+  .ng-clean-poi-tag {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-clean-poi-title {
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  /* Prima card grande (4 colonne su 6 -> 2/3 larghezza) */
+  .ng-mosaic-poi-item.is-featured-hero {
+    grid-column: span 4;
+    position: relative;
+    min-height: 320px;
+    border: none;
+    justify-content: flex-end;
+    background: var(--bg-brand-section, #123e39);
+  }
+  .ng-mosaic-poi-item.is-featured-hero .ng-mosaic-poi-media {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  .ng-mosaic-poi-item.is-featured-hero .ng-mosaic-poi-overlay {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(12, 36, 33, 0.08) 35%,
+      rgba(12, 36, 33, 0.88) 100%
+    );
+  }
+  .ng-mosaic-poi-item.is-featured-hero .ng-mosaic-poi-meta {
+    position: relative;
+    z-index: 2;
+    padding: 1.65rem;
+  }
+  .ng-mosaic-poi-item.is-featured-hero .ng-clean-poi-tag {
+    color: var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-mosaic-poi-item.is-featured-hero .ng-clean-poi-title {
+    font-size: 1.55rem;
+    line-height: 1.2;
+    color: #ffffff;
+  }
+
+  /* Carosello Itinerari collegati */
+  .ng-city-it-carousel {
+    display: flex;
+    gap: 1.15rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+  }
+  .ng-city-it-carousel::-webkit-scrollbar {
+    display: none;
+  }
+  .ng-city-it-slide {
+    flex: 0 0 315px;
+    scroll-snap-align: start;
+    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .ng-city-it-slide:hover {
+    transform: translateY(-3px);
+    border-color: var(--turquoise-400);
+    box-shadow: 0 10px 24px rgba(10, 13, 18, 0.08);
+  }
+  .ng-city-it-slide-media {
+    width: 100%;
+    height: 190px;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+  }
+  .ng-city-it-slide-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .ng-city-it-slide-body {
+    padding: 1.1rem 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .city-it-card-badges {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+  }
+  .ng-city-it-slide-body h3 {
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.28;
+    color: var(--text-primary);
+    margin: 0 0 0.45rem;
+  }
+  .ng-city-it-slide-body p {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+      font-weight: 400;
+    line-height: 1.5;
+    color: var(--text-tertiary);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (max-width: 960px) {
+    .ng-city-hero-frame img {
+      height: 300px;
+    }
+    .ng-city-pois-mosaic {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ng-mosaic-poi-item {
+      grid-column: span 1;
+    }
+    .ng-mosaic-poi-item.is-featured-hero {
+      grid-column: span 2;
+      min-height: 280px;
+    }
+    .ng-mosaic-poi-item.is-featured-hero .ng-clean-poi-title {
+      font-size: 1.35rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ng-city-pois-mosaic {
+      grid-template-columns: 1fr;
+    }
+    .ng-mosaic-poi-item.is-featured-hero {
+      grid-column: span 1;
+      min-height: 260px;
+    }
+  }
+</style>
+<script is:inline>
+  (function () {
+    const grid = document.getElementById('city-pois-grid');
+    const bar = document.getElementById('tema-pagination');
+    if (!grid || !bar) return;
+
+    const cards = Array.from(grid.querySelectorAll('.poi-grid-card'));
+    const pageSize = Number(bar.dataset.pageSize || 8);
+    const totalPages = Math.ceil(cards.length / pageSize);
+    if (totalPages <= 1) {
+      bar.style.display = 'none';
+      return;
+    }
+
+    const prevBtn = document.getElementById('tema-page-prev');
+    const nextBtn = document.getElementById('tema-page-next');
+    const indicator = document.getElementById('tema-page-indicator');
+    const template = bar.dataset.paginationTemplate || 'Pagina {current} di {total}';
+
+    let currentPage = 1;
+
+    function render(page, scroll = false) {
+      currentPage = Math.max(1, Math.min(totalPages, page));
+      const start = (currentPage - 1) * pageSize;
+      const end = start + pageSize;
+
+      cards.forEach((card, idx) => {
+        const visible = idx >= start && idx < end;
+        card.style.display = visible ? '' : 'none';
+        // Mantiene il mosaico equilibrato (1 grande + 7 piccole) su ogni pagina
+        card.classList.toggle('is-featured-hero', idx === start);
+      });
+
+      if (indicator) {
+        indicator.textContent = template
+          .replace('{current}', String(currentPage))
+          .replace('{total}', String(totalPages))
+          .replace('{page}', String(currentPage))
+          .replace('{pages}', String(totalPages))
+          .replace('{totalPages}', String(totalPages));
+      }
+
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+      if (scroll) {
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    prevBtn?.addEventListener('click', () => render(currentPage - 1, true));
+    nextBtn?.addEventListener('click', () => render(currentPage + 1, true));
+
+    render(1, false);
+  })();
+</script>

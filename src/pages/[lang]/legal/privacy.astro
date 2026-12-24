@@ -1,0 +1,333 @@
+---
+import { SUPPORTED_LANGS, type Lang } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const content: Record<Lang, any> = {
+  it: {
+    payoff: 'Ti sveliamo le città d\'arte',
+    title: 'Esplorando - Informativa sulla Privacy e Cookie Policy',
+    desc: 'Informativa sulla Privacy e Cookie Policy di Esplorando',
+    updated: 'Ultimo aggiornamento: 3 dicembre 2026',
+    heading: 'Informativa sulla Privacy e Cookie Policy',
+    intro: 'La presente informativa descrive le modalità di gestione del sito web <strong>www.esplorando.ai</strong> in riferimento al trattamento dei dati personali degli utenti che lo consultano e interagiscono con i relativi servizi web. L’informativa è resa ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR) da <strong>Dante AI S.r.l.</strong>, con sede legale in Via Bocchetto, 6, 20123 Milano, Italia, P.IVA 03341790594, email <strong>dante@esplorando.ai</strong> (di seguito "Titolare del Trattamento").',
+    notice: '⚠️ <strong>Nota bene:</strong> Eventuali modifiche e aggiornamenti saranno efficaci non appena pubblicati sul sito web. In caso di mancata accettazione delle modifiche apportate all’Informativa sulla Privacy, l’Interessato è tenuto a cessare l’utilizzo di questo sito web e può richiedere al Titolare la cancellazione dei propri Dati Personali.',
+    s1Title: '1. Tipologie di Dati Trattati',
+    s1A: '<strong>a) Dati di Navigazione:</strong> I sistemi informatici e le procedure software preposte al funzionamento di questo sito web acquisiscono, nel corso del loro normale esercizio, alcuni dati personali la cui trasmissione è implicita nell’uso dei protocolli di comunicazione di Internet (es. indirizzi IP, indirizzi URI/URL, orario della richiesta, metodo utilizzato nel sottoporre la richiesta al server, ecc.).',
+    s1B: '<strong>b) Dati Forniti Volontariamente dall’Utente:</strong>',
+    s1Li1: '<strong>Contatti e Supporto:</strong> L’invio facoltativo, esplicito e volontario di messaggi agli indirizzi di contatto del Titolare, o la compilazione di moduli di contatto/supporto, comporta l’acquisizione dell’indirizzo email del mittente, necessario per rispondere alle richieste.',
+    s1Li2: '<strong>Newsletter e Marketing:</strong> L’inserimento del proprio indirizzo email nell’apposito campo per iscriversi alla newsletter o ricevere aggiornamenti sull’App.',
+    s2Title: '2. Finalità e Base Giuridica del Trattamento',
+    s2Intro: 'I dati saranno trattati per le seguenti finalità:',
+    s2Items: [
+      { title: 'Rispondere a richieste di informazioni, assistenza o reclami:', p: 'Gestire le richieste inviate dall’utente tramite il sito web.', b: 'Esecuzione di un contratto o di misure precontrattuali adottate su richiesta dell’interessato.' },
+      { title: 'Invio di Newsletter e Comunicazioni Commerciali:', p: 'Inviare novità, aggiornamenti sulle funzionalità dell’App Esplorando, iniziative promozionali e offerte commerciali.', b: 'Consenso esplicito dell’interessato.' },
+      { title: 'Sondaggi e Miglioramento della Qualità:', p: 'Inviare questionari per valutare l’esperienza o raccogliere feedback al fine di migliorare i servizi.', b: 'Legittimo interesse del Titolare del Trattamento o Consenso.' },
+      { title: 'Sicurezza e Manutenzione:', p: 'Garantire il corretto funzionamento del sito e prevenire attività fraudolente.', b: 'Legittimo interesse del Titolare del Trattamento.' },
+    ],
+    purposeLabel: 'Finalità:',
+    basisLabel: 'Base Giuridica:',
+    s3Title: '3. Destinatari dei Dati',
+    s3Intro: 'I dati personali potranno essere comunicati a:',
+    s3Li1: 'Soggetti che agiscono in qualità di Responsabili del Trattamento, quali: fornitori di servizi di hosting, fornitori di piattaforme email/newsletter (es. Loops), consulenti IT.',
+    s3Li2: 'Autorità competenti, ove richiesto dalla legge.',
+    s4Title: '4. Periodo di Conservazione',
+    s4Li1: '<strong>Dati di Navigazione:</strong> Cancellati immediatamente dopo l’elaborazione (salvo necessità di accertamento di reati).',
+    s4Li2: '<strong>Dati di Contatto/Supporto:</strong> Conservati per il tempo necessario a evadere la richiesta e successivamente archiviati per il periodo previsto dalla legge.',
+    s4Li3: '<strong>Marketing/Newsletter:</strong> Conservati fino alla revoca del consenso da parte dell’utente (tramite il link "disiscriviti" presente in ogni email).',
+    s5Title: '5. Diritti dell’Interessato',
+    s5P1: 'L’utente può esercitare in qualsiasi momento i diritti previsti dagli artt. 15-22 del GDPR (accesso, rettifica, cancellazione, limitazione, portabilità, opposizione) inviando un’email a <strong>dante@esplorando.ai</strong>.',
+    s6Title: '6. Fornitori',
+    s6P1: 'Utilizziamo Loops (Astrodon Corporation) per l’invio di email di prodotto, marketing e transazionali. Loops tratta i dati di contatto da noi forniti, come nome e indirizzo email, e i dati relativi alle email inviate, esclusivamente per nostro conto e in virtù di un accordo sul trattamento dei dati. Scopri di più nell’<a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">informativa sulla privacy di Loops</a> e nell’<a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">accordo sul trattamento dei dati (DPA)</a>.',
+    s7Title: '7. Cookie Policy',
+    s7P1: 'Questo sito web utilizza cookie e tecnologie simili per garantire il corretto funzionamento delle procedure e migliorare l’esperienza dell’utente.',
+    s7P2: '<strong>Cosa sono i cookie?</strong> I cookie sono brevi frammenti di testo che consentono al server web di memorizzare sul client (il browser) informazioni da riutilizzare nel corso della medesima visita al sito o in seguito.',
+    s7P3: '<strong>Tipologie di Cookie Utilizzati:</strong>',
+    s7Li1: '<strong>Cookie Tecnici (Necessari):</strong> Essenziali per il corretto funzionamento del sito. Non richiedono il consenso.',
+    s7Li2: '<strong>Cookie Analitici:</strong> Utilizzati per raccogliere informazioni in forma aggregata e anonima sul numero di utenti e sulle visite.',
+    s7Li3: '<strong>Cookie di Profilazione e Marketing (Terze Parti):</strong> Utilizzati per tracciare la navigazione dell’utente e inviare comunicazioni mirate (es. Facebook Pixel). Installati solo previo consenso dell’utente.',
+    s7P4: '<strong>Gestione delle Preferenze:</strong> Al primo accesso, un banner consente all’utente di scegliere quali cookie accettare. L’utente può modificare le proprie preferenze in qualsiasi momento.',
+  },
+  en: {
+    payoff: 'Cities of art, unveiled',
+    title: 'Esplorando - Privacy & Cookie Policy',
+    desc: 'Privacy and Cookie Policy for Esplorando',
+    updated: 'Last Updated: December 3rd, 2026',
+    heading: 'Privacy & Cookie Policy',
+    intro: 'This policy describes how the website <strong>www.esplorando.ai</strong> is managed regarding the processing of personal data of users who consult it and interact with its web services. This notice is provided pursuant to Arts. 13 and 14 of Regulation (EU) 2016/679 (GDPR) by <strong>Dante AI S.r.l.</strong>, with registered office at Via Bocchetto, 6, 20123 Milano, Italy, VAT No. 03341790594, email <strong>dante@esplorando.ai</strong> (hereinafter "Data Controller").',
+    notice: '⚠️ <strong>Please Note:</strong> Changes and updates will be effective as soon as they are published on the website. In case of non-acceptance of the changes made to the Privacy Policy, the Data Subject shall stop using this website and may ask the Data Controller to delete his/her Personal Data.',
+    s1Title: '1. Types of Data Processed',
+    s1A: '<strong>a) Navigation Data:</strong> The computer systems and software procedures used to operate this website acquire, during their normal operation, some personal data whose transmission is implicit in the use of Internet communication protocols (e.g., IP addresses, URI/URL addresses, time of the request, method used to submit the request to the server, etc.).',
+    s1B: '<strong>b) Data Voluntarily Provided by the User:</strong>',
+    s1Li1: '<strong>Contact and Support:</strong> The optional, explicit, and voluntary sending of messages to the Data Controller\'s contact addresses, or the filling out of contact/support forms, entails the acquisition of the sender\'s email address, necessary to respond to requests.',
+    s1Li2: '<strong>Newsletter and Marketing:</strong> Entering your email address in the specific field to subscribe to the newsletter or to receive updates about the App.',
+    s2Title: '2. Purpose and Legal Basis of Processing',
+    s2Intro: 'Data will be processed for the following purposes:',
+    s2Items: [
+      { title: 'Responding to requests for information, assistance, or complaints:', p: 'To manage requests sent by the user via the website.', b: 'Performance of a contract or pre-contractual measures taken at the request of the data subject.' },
+      { title: 'Sending Newsletters and Commercial Communications:', p: 'To send news, updates on Esplorando App features, promotional initiatives, and commercial offers.', b: 'Explicit consent of the data subject.' },
+      { title: 'Surveys and Quality Improvement:', p: 'To send questionnaires to evaluate the experience or collect feedback to improve services.', b: 'Legitimate interest of the Data Controller or Consent.' },
+      { title: 'Security and Maintenance:', p: 'To guarantee the correct functioning of the site and prevent fraudulent activities.', b: 'Legitimate interest of the Data Controller.' },
+    ],
+    purposeLabel: 'Purpose:',
+    basisLabel: 'Legal Basis:',
+    s3Title: '3. Recipients of Data',
+    s3Intro: 'Personal data may be communicated to:',
+    s3Li1: 'Subjects acting as Data Processors, such as: hosting service providers, email/newsletter platform providers (e.g., Loops), IT consultants.',
+    s3Li2: 'Competent authorities, where required by law.',
+    s4Title: '4. Retention Period',
+    s4Li1: '<strong>Navigation Data:</strong> Deleted immediately after processing (unless required for crime investigation).',
+    s4Li2: '<strong>Contact/Support Data:</strong> Stored for the time necessary to fulfill the request and subsequently archived for the period required by law.',
+    s4Li3: '<strong>Marketing/Newsletter:</strong> Stored until the user revokes consent (via the "unsubscribe" link present in every email).',
+    s5Title: '5. Rights of the Data Subject',
+    s5P1: 'The user may exercise the rights provided by Arts. 15-22 of the GDPR (access, rectification, erasure, restriction, portability, objection) at any time by sending an email to <strong>dante@esplorando.ai</strong>.',
+    s6Title: '6. Providers',
+    s6P1: 'We use Loops (Astrodon Corporation) to send product, marketing and transactional emails. Loops processes the contact details we provide, such as your name and email address, and data about the emails we send you, only on our behalf and under a data processing agreement. Learn more in <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">Loops’ privacy policy</a> and <a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">data processing agreement</a>.',
+    s7Title: '7. Cookie Policy',
+    s7P1: 'This website uses cookies and similar technologies to ensure the proper functioning of procedures and improve the user experience.',
+    s7P2: '<strong>What are cookies?</strong> Cookies are short text fragments that allow the web server to store information on the client (the browser) to be reused during the same visit to the site or later.',
+    s7P3: '<strong>Types of Cookies Used:</strong>',
+    s7Li1: '<strong>Technical Cookies (Necessary):</strong> Essential for the correct functioning of the site. Consent is not required.',
+    s7Li2: '<strong>Analytical Cookies:</strong> Used to collect information in aggregate and anonymous form on the number of users and visits.',
+    s7Li3: '<strong>Profiling and Marketing Cookies (Third Party):</strong> Used to track user navigation and send targeted communications (e.g., Facebook Pixel). Installed only with the user\'s prior consent.',
+    s7P4: '<strong>Managing Preferences:</strong> Upon first access, a banner allows the user to choose which cookies to accept. The user can change their preferences at any time.',
+  },
+  es: {
+    payoff: 'Ciudades de arte reveladas',
+    title: 'Esplorando - Política de Privacidad y Cookies',
+    desc: 'Política de Privacidad y Cookies de Esplorando',
+    updated: 'Última actualización: 3 de diciembre de 2026',
+    heading: 'Política de Privacidad y Cookies',
+    intro: 'Esta política describe cómo se gestiona el sitio web <strong>www.esplorando.ai</strong> en relación con el tratamiento de los datos personales de los usuarios que lo consultan e interactúan con sus servicios web. Este aviso se proporciona de conformidad con los arts. 13 y 14 del Reglamento (UE) 2016/679 (RGPD) por <strong>Dante AI S.r.l.</strong>, con domicilio social en Via Bocchetto, 6, 20123 Milán, Italia, NIF/IVA 03341790594, correo electrónico <strong>dante@esplorando.ai</strong> (en adelante, "Responsable del Tratamiento").',
+    notice: '⚠️ <strong>Nota importante:</strong> Los cambios y actualizaciones entrarán en vigor tan pronto como se publiquen en el sitio web. En caso de no aceptación de los cambios realizados en la Política de Privacidad, el Interesado deberá dejar de utilizar este sitio web y podrá solicitar al Responsable del Tratamiento la eliminación de sus Datos Personales.',
+    s1Title: '1. Tipos de Datos Tratados',
+    s1A: '<strong>a) Datos de Navegación:</strong> Los sistemas informáticos y los procedimientos de software utilizados para el funcionamiento de este sitio web adquieren, durante su funcionamiento normal, algunos datos personales cuya transmisión está implícita en el uso de los protocolos de comunicación de Internet (p. ej., direcciones IP, direcciones URI/URL, hora de la solicitud, método utilizado para enviar la solicitud al servidor, etc.).',
+    s1B: '<strong>b) Datos Facilitados Voluntariamente por el Usuario:</strong>',
+    s1Li1: '<strong>Contacto y Soporte:</strong> El envío opcional, explícito y voluntario de mensajes a las direcciones de contacto del Responsable del Tratamiento, o la cumplimentación de formularios de contacto/soporte, conlleva la adquisición de la dirección de correo electrónico del remitente, necesaria para responder a las solicitudes.',
+    s1Li2: '<strong>Boletín (Newsletter) y Marketing:</strong> Introducir su dirección de correo electrónico en el campo específico para suscribirse al boletín o recibir actualizaciones sobre la App.',
+    s2Title: '2. Finalidad y Base Jurídica del Tratamiento',
+    s2Intro: 'Los datos serán tratados para las siguientes finalidades:',
+    s2Items: [
+      { title: 'Responder a solicitudes de información, asistencia o reclamaciones:', p: 'Gestionar las solicitudes enviadas por el usuario a través del sitio web.', b: 'Ejecución de un contrato o de medidas precontractuales adoptadas a petición del interesado.' },
+      { title: 'Envío de Boletines y Comunicaciones Comerciales:', p: 'Enviar noticias, actualizaciones sobre las funciones de la App Esplorando, iniciativas promocionales y ofertas comerciales.', b: 'Consentimiento explícito del interesado.' },
+      { title: 'Encuestas y Mejora de la Calidad:', p: 'Enviar cuestionarios para evaluar la experiencia o recopilar comentarios para mejorar los servicios.', b: 'Interés legítimo del Responsable del Tratamiento o Consentimiento.' },
+      { title: 'Seguridad y Mantenimiento:', p: 'Garantizar el correcto funcionamiento del sitio y prevenir actividades fraudulentas.', b: 'Interés legítimo del Responsable del Tratamiento.' },
+    ],
+    purposeLabel: 'Finalidad:',
+    basisLabel: 'Base Jurídica:',
+    s3Title: '3. Destinatarios de los Datos',
+    s3Intro: 'Los datos personales podrán comunicarse a:',
+    s3Li1: 'Sujetos que actúan como Encargados del Tratamiento, tales como: proveedores de servicios de alojamiento (hosting), proveedores de plataformas de correo/boletines (p. ej., Loops), consultores informáticos.',
+    s3Li2: 'Autoridades competentes, cuando así lo exija la ley.',
+    s4Title: '4. Plazo de Conservación',
+    s4Li1: '<strong>Datos de Navegación:</strong> Eliminados inmediatamente después de su procesamiento (salvo que sean necesarios para la investigación de delitos).',
+    s4Li2: '<strong>Datos de Contacto/Soporte:</strong> Conservados durante el tiempo necesario para atender la solicitud y posteriormente archivados durante el período exigido por la ley.',
+    s4Li3: '<strong>Marketing/Boletín:</strong> Conservados hasta que el usuario revoque su consentimiento (a través del enlace "darse de baja" presente en cada correo electrónico).',
+    s5Title: '5. Derechos del Interesado',
+    s5P1: 'El usuario podrá ejercer en cualquier momento los derechos previstos en los arts. 15 a 22 del RGPD (acceso, rectificación, supresión, limitación, portabilidad, oposición) enviando un correo electrónico a <strong>dante@esplorando.ai</strong>.',
+    s6Title: '6. Proveedores',
+    s6P1: 'Utilizamos Loops (Astrodon Corporation) para enviar correos electrónicos de producto, marketing y transaccionales. Loops procesa los datos de contacto que le proporcionamos, como su nombre y dirección de correo electrónico, y los datos sobre los correos que le enviamos, únicamente en nuestro nombre y en virtud de un acuerdo de procesamiento de datos. Obtenga más información en la <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">política de privacidad de Loops</a> y en el <a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">acuerdo de procesamiento de datos</a>.',
+    s7Title: '7. Política de Cookies',
+    s7P1: 'Este sitio web utiliza cookies y tecnologías similares para garantizar el correcto funcionamiento de los procedimientos y mejorar la experiencia del usuario.',
+    s7P2: '<strong>¿Qué son las cookies?</strong> Las cookies son pequeños fragmentos de texto que permiten al servidor web almacenar información en el cliente (el navegador) para reutilizarla durante la misma visita al sitio o posteriormente.',
+    s7P3: '<strong>Tipos de Cookies Utilizadas:</strong>',
+    s7Li1: '<strong>Cookies Técnicas (Necesarias):</strong> Esenciales para el correcto funcionamiento del sitio. No se requiere consentimiento.',
+    s7Li2: '<strong>Cookies Analíticas:</strong> Utilizadas para recopilar información de forma agregada y anónima sobre el número de usuarios y visitas.',
+    s7Li3: '<strong>Cookies de Perfilado y Marketing (Terceros):</strong> Utilizadas para rastrear la navegación del usuario y enviar comunicaciones dirigidas (p. ej., Facebook Pixel). Se instalan únicamente con el consentimiento previo del usuario.',
+    s7P4: '<strong>Gestión de Preferencias:</strong> En el primer acceso, un banner permite al usuario elegir qué cookies aceptar. El usuario puede cambiar sus preferencias en cualquier momento.',
+  },
+  fr: {
+    payoff: 'Les villes d\'art dévoilées',
+    title: 'Esplorando - Politique de Confidentialité et de Cookies',
+    desc: 'Politique de Confidentialité et de Cookies d’Esplorando',
+    updated: 'Dernière mise à jour : 3 décembre 2026',
+    heading: 'Politique de Confidentialité et de Cookies',
+    intro: 'La présente politique décrit la manière dont le site web <strong>www.esplorando.ai</strong> est géré concernant le traitement des données personnelles des utilisateurs qui le consultent et interagissent avec ses services web. Cette notice est fournie conformément aux art. 13 et 14 du Règlement (UE) 2016/679 (RGPD) par <strong>Dante AI S.r.l.</strong>, dont le siège social est situé Via Bocchetto, 6, 20123 Milan, Italie, n° de TVA 03341790594, e-mail <strong>dante@esplorando.ai</strong> (ci-après « Responsable du Traitement »).',
+    notice: '⚠️ <strong>Remarque importante :</strong> Les modifications et mises à jour prendront effet dès leur publication sur le site web. En cas de non-acceptation des modifications apportées à la Politique de Confidentialité, la Personne Concernée devra cesser d’utiliser ce site web et pourra demander au Responsable du Traitement la suppression de ses Données Personnelles.',
+    s1Title: '1. Types de Données Traitées',
+    s1A: '<strong>a) Données de Navigation :</strong> Les systèmes informatiques et les procédures logicielles utilisés pour faire fonctionner ce site web acquièrent, au cours de leur fonctionnement normal, certaines données personnelles dont la transmission est implicite dans l’utilisation des protocoles de communication Internet (par ex., adresses IP, adresses URI/URL, heure de la demande, méthode utilisée pour soumettre la demande au serveur, etc.).',
+    s1B: '<strong>b) Données Fournies Volontairement par l’Utilisateur :</strong>',
+    s1Li1: '<strong>Contact et Assistance :</strong> L’envoi facultatif, explicite et volontaire de messages aux adresses de contact du Responsable du Traitement, ou le remplissage de formulaires de contact/d’assistance, entraîne l’acquisition de l’adresse e-mail de l’expéditeur, nécessaire pour répondre aux demandes.',
+    s1Li2: '<strong>Newsletter et Marketing :</strong> La saisie de votre adresse e-mail dans le champ prévu à cet effet pour vous inscrire à la newsletter ou recevoir des actualités sur l’Application.',
+    s2Title: '2. Finalité et Base Légale du Traitement',
+    s2Intro: 'Les données seront traitées aux fins suivantes :',
+    s2Items: [
+      { title: 'Répondre aux demandes d’informations, d’assistance ou aux réclamations :', p: 'Gérer les demandes envoyées par l’utilisateur via le site web.', b: 'Exécution d’un contrat ou de mesures précontractuelles prises à la demande de la personne concernée.' },
+      { title: 'Envoi de Newsletters et de Communications Commerciales :', p: 'Envoyer des actualités, des mises à jour sur les fonctionnalités de l’Application Esplorando, des initiatives promotionnelles et des offres commerciales.', b: 'Consentement explicite de la personne concernée.' },
+      { title: 'Enquêtes et Amélioration de la Qualité :', p: 'Envoyer des questionnaires pour évaluer l’expérience ou recueillir des avis afin d’améliorer les services.', b: 'Intérêt légitime du Responsable du Traitement ou Consentement.' },
+      { title: 'Sécurité et Maintenance :', p: 'Garantir le bon fonctionnement du site et prévenir les activités frauduleuses.', b: 'Intérêt légitime du Responsable du Traitement.' },
+    ],
+    purposeLabel: 'Finalité :',
+    basisLabel: 'Base Légale :',
+    s3Title: '3. Destinataires des Données',
+    s3Intro: 'Les données personnelles peuvent être communiquées à :',
+    s3Li1: 'Des entités agissant en tant que Sous-traitants, telles que : fournisseurs de services d’hébergement, fournisseurs de plateformes d’e-mailing/newsletter (par ex., Loops), consultants informatiques.',
+    s3Li2: 'Les autorités compétentes, lorsque la loi l’exige.',
+    s4Title: '4. Durée de Conservation',
+    s4Li1: '<strong>Données de Navigation :</strong> Supprimées immédiatement après traitement (sauf nécessité pour la recherche d’infractions).',
+    s4Li2: '<strong>Données de Contact/Assistance :</strong> Conservées pendant le temps nécessaire au traitement de la demande, puis archivées pendant la durée prévue par la loi.',
+    s4Li3: '<strong>Marketing/Newsletter :</strong> Conservées jusqu’au retrait du consentement par l’utilisateur (via le lien de « désinscription » présent dans chaque e-mail).',
+    s5Title: '5. Droits de la Personne Concernée',
+    s5P1: 'L’utilisateur peut exercer à tout moment les droits prévus aux art. 15 à 22 du RGPD (accès, rectification, effacement, limitation, portabilité, opposition) en envoyant un e-mail à <strong>dante@esplorando.ai</strong>.',
+    s6Title: '6. Prestataires',
+    s6P1: 'Nous utilisons Loops (Astrodon Corporation) pour envoyer des e-mails produit, marketing et transactionnels. Loops traite les coordonnées que nous fournissons, telles que votre nom et votre adresse e-mail, ainsi que les données relatives aux e-mails que nous vous envoyons, uniquement pour notre compte et dans le cadre d’un accord de traitement des données. En savoir plus dans la <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Loops</a> et l’<a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">accord de traitement des données</a>.',
+    s7Title: '7. Politique Relative aux Cookies',
+    s7P1: 'Ce site web utilise des cookies et des technologies similaires pour assurer le bon fonctionnement des procédures et améliorer l’expérience utilisateur.',
+    s7P2: '<strong>Qu’est-ce qu’un cookie ?</strong> Les cookies sont de courts fragments de texte qui permettent au serveur web de stocker des informations sur le client (le navigateur) afin d’être réutilisées lors de la même visite sur le site ou ultérieurement.',
+    s7P3: '<strong>Types de Cookies Utilisés :</strong>',
+    s7Li1: '<strong>Cookies Techniques (Nécessaires) :</strong> Essentiels au bon fonctionnement du site. Le consentement n’est pas requis.',
+    s7Li2: '<strong>Cookies Analytiques :</strong> Utilisés pour recueillir des informations sous forme agrégée et anonyme sur le nombre d’utilisateurs et de visites.',
+    s7Li3: '<strong>Cookies de Profilage et de Marketing (Tiers) :</strong> Utilisés pour suivre la navigation de l’utilisateur et envoyer des communications ciblées (par ex., Pixel Facebook). Installés uniquement avec le consentement préalable de l’utilisateur.',
+    s7P4: '<strong>Gestion des Préférences :</strong> Lors du premier accès, une bannière permet à l’utilisateur de choisir les cookies qu’il accepte. L’utilisateur peut modifier ses préférences à tout moment.',
+  },
+  de: {
+    payoff: 'Kunststädte, neu entdeckt',
+    title: 'Esplorando - Datenschutz- und Cookie-Richtlinie',
+    desc: 'Datenschutz- und Cookie-Richtlinie für Esplorando',
+    updated: 'Zuletzt aktualisiert: 3. Dezember 2026',
+    heading: 'Datenschutz- und Cookie-Richtlinie',
+    intro: 'Diese Richtlinie beschreibt, wie die Website <strong>www.esplorando.ai</strong> hinsichtlich der Verarbeitung personenbezogener Daten von Nutzern verwaltet wird, die sie besuchen und mit ihren Webdiensten interagieren. Diese Mitteilung erfolgt gemäß Art. 13 und 14 der Verordnung (EU) 2016/679 (DSGVO) durch die <strong>Dante AI S.r.l.</strong> mit Sitz in Via Bocchetto, 6, 20123 Mailand, Italien, USt-IdNr. 03341790594, E-Mail <strong>dante@esplorando.ai</strong> (nachfolgend „Verantwortlicher“).',
+    notice: '⚠️ <strong>Bitte beachten Sie:</strong> Änderungen und Aktualisierungen werden wirksam, sobald sie auf der Website veröffentlicht werden. Bei Nichtakzeptanz der an der Datenschutzrichtlinie vorgenommenen Änderungen hat die betroffene Person die Nutzung dieser Website einzustellen und kann den Verantwortlichen auffordern, ihre personenbezogenen Daten zu löschen.',
+    s1Title: '1. Arten der verarbeiteten Daten',
+    s1A: '<strong>a) Navigationsdaten:</strong> Die für den Betrieb dieser Website eingesetzten Computersysteme und Softwareverfahren erfassen im Rahmen ihres normalen Betriebs bestimmte personenbezogene Daten, deren Übermittlung bei der Verwendung von Internet-Kommunikationsprotokollen implizit ist (z. B. IP-Adressen, URI/URL-Adressen, Zeitpunkt der Anfrage, Methode zur Übermittlung der Anfrage an den Server usw.).',
+    s1B: '<strong>b) Vom Nutzer freiwillig bereitgestellte Daten:</strong>',
+    s1Li1: '<strong>Kontakt und Support:</strong> Das optionale, ausdrückliche und freiwillige Senden von Nachrichten an die Kontaktadressen des Verantwortlichen oder das Ausfüllen von Kontakt-/Supportformularen führt zur Erfassung der E-Mail-Adresse des Absenders, die zur Beantwortung der Anfragen erforderlich ist.',
+    s1Li2: '<strong>Newsletter und Marketing:</strong> Eingabe Ihrer E-Mail-Adresse in das entsprechende Feld, um den Newsletter zu abonnieren oder Updates über die App zu erhalten.',
+    s2Title: '2. Zweck und Rechtsgrundlage der Verarbeitung',
+    s2Intro: 'Die Daten werden zu folgenden Zwecken verarbeitet:',
+    s2Items: [
+      { title: 'Beantwortung von Informations-, Support- oder Beschwerdeanfragen:', p: 'Bearbeitung von Anfragen, die der Nutzer über die Website sendet.', b: 'Erfüllung eines Vertrags oder vorvertraglicher Maßnahmen auf Anfrage der betroffenen Person.' },
+      { title: 'Versand von Newslettern und kommerziellen Mitteilungen:', p: 'Versand von Neuigkeiten, Updates zu Funktionen der Esplorando App, Werbeaktionen und kommerziellen Angeboten.', b: 'Ausdrückliche Einwilligung der betroffenen Person.' },
+      { title: 'Umfragen und Qualitätsverbesserung:', p: 'Versand von Fragebögen zur Bewertung der Nutzererfahrung oder zum Sammeln von Feedback zur Verbesserung der Dienste.', b: 'Berechtigtes Interesse des Verantwortlichen oder Einwilligung.' },
+      { title: 'Sicherheit und Wartung:', p: 'Gewährleistung der ordnungsgemäßen Funktion der Website und Verhinderung betrügerischer Aktivitäten.', b: 'Berechtigtes Interesse des Verantwortlichen.' },
+    ],
+    purposeLabel: 'Zweck:',
+    basisLabel: 'Rechtsgrundlage:',
+    s3Title: '3. Empfänger der Daten',
+    s3Intro: 'Personenbezogene Daten können weitergegeben werden an:',
+    s3Li1: 'Auftragsverarbeiter wie Hosting-Dienstleister, Anbieter von E-Mail-/Newsletter-Plattformen (z. B. Loops) und IT-Berater.',
+    s3Li2: 'Zuständige Behörden, sofern dies gesetzlich vorgeschrieben ist.',
+    s4Title: '4. Speicherdauer',
+    s4Li1: '<strong>Navigationsdaten:</strong> Werden unmittelbar nach der Verarbeitung gelöscht (sofern sie nicht zur Aufklärung von Straftaten benötigt werden).',
+    s4Li2: '<strong>Kontakt-/Supportdaten:</strong> Werden so lange gespeichert, wie es zur Bearbeitung der Anfrage erforderlich ist, und anschließend für den gesetzlich vorgeschriebenen Zeitraum archiviert.',
+    s4Li3: '<strong>Marketing/Newsletter:</strong> Werden gespeichert, bis der Nutzer seine Einwilligung widerruft (über den Link „Abbestellen“ in jeder E-Mail).',
+    s5Title: '5. Rechte der betroffenen Person',
+    s5P1: 'Der Nutzer kann jederzeit die in den Art. 15–22 DSGVO vorgesehenen Rechte (Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch) ausüben, indem er eine E-Mail an <strong>dante@esplorando.ai</strong> sendet.',
+    s6Title: '6. Dienstleister',
+    s6P1: 'Wir verwenden Loops (Astrodon Corporation) für den Versand von Produkt-, Marketing- und Transaktions-E-Mails. Loops verarbeitet die von uns bereitgestellten Kontaktdaten wie Ihren Namen und Ihre E-Mail-Adresse sowie Daten über die an Sie gesendeten E-Mails ausschließlich in unserem Auftrag und im Rahmen einer Vereinbarung zur Auftragsverarbeitung. Weitere Informationen finden Sie in der <a href="https://loops.so/privacy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Loops</a> und in der <a href="https://loops.so/dpa" target="_blank" rel="noopener noreferrer">Vereinbarung zur Auftragsverarbeitung</a>.',
+    s7Title: '7. Cookie-Richtlinie',
+    s7P1: 'Diese Website verwendet Cookies und ähnliche Technologien, um das ordnungsgemäße Funktionieren der Abläufe zu gewährleisten und die Nutzererfahrung zu verbessern.',
+    s7P2: '<strong>Was sind Cookies?</strong> Cookies sind kurze Textfragmente, die es dem Webserver ermöglichen, Informationen auf dem Client (dem Browser) zu speichern, um sie während desselben Besuchs auf der Website oder später wiederzuverwenden.',
+    s7P3: '<strong>Arten der verwendeten Cookies:</strong>',
+    s7Li1: '<strong>Technische Cookies (Notwendig):</strong> Unverzichtbar für das ordnungsgemäße Funktionieren der Website. Eine Einwilligung ist nicht erforderlich.',
+    s7Li2: '<strong>Analytische Cookies:</strong> Werden verwendet, um Informationen in aggregierter und anonymer Form über die Anzahl der Nutzer und Besuche zu sammeln.',
+    s7Li3: '<strong>Profiling- und Marketing-Cookies (Drittanbieter):</strong> Werden verwendet, um die Navigation des Nutzers zu verfolgen und gezielte Mitteilungen zu senden (z. B. Facebook Pixel). Werden nur nach vorheriger Einwilligung des Nutzers installiert.',
+    s7P4: '<strong>Verwaltung der Präferenzen:</strong> Beim ersten Zugriff ermöglicht ein Banner dem Nutzer die Auswahl, welche Cookies akzeptiert werden. Der Nutzer kann seine Präferenzen jederzeit ändern.',
+  },
+};
+
+const c = content[lang] || content.en;
+---
+
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{c.title}</title>
+  <meta name="description" content={c.desc}>
+  <link rel="stylesheet" href="/css/font.css">
+  <link rel="stylesheet" href="/css/animation.css">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link rel="stylesheet" href="/css/legal.css">
+</head>
+<body id="legal-page" class="overlay-card">
+  <main class="legal-card overlay-card">
+    <header class="legal-header">
+      <!--a href={`/${lang}/`} target="_top"-->
+        <img src={`/images/Logomark_claim_${lang}.svg`} alt={c.payoff} class="legal-logo" width="180" height="auto" />
+      <!--/a-->
+      <p></p>
+      <div>
+        <span class="legal-badge">{c.updated}</span>
+      </div>
+      <h1 class="legal-title">{c.heading}</h1>
+
+      <p class="legal-intro" set:html={c.intro} />
+
+      <div class="legal-notice-box" set:html={c.notice} />
+    </header>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s1Title}</h2>
+      <p set:html={c.s1A} />
+      <p set:html={c.s1B} />
+      <ul>
+        <li set:html={c.s1Li1} />
+        <li set:html={c.s1Li2} />
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s2Title}</h2>
+      <p>{c.s2Intro}</p>
+      <ol>
+        {c.s2Items.map((item: any) => (
+          <li>
+            <strong>{item.title}</strong>
+            <ul>
+              <li><em>{c.purposeLabel}</em> {item.p}</li>
+              <li><em>{c.basisLabel}</em> {item.b}</li>
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s3Title}</h2>
+      <p>{c.s3Intro}</p>
+      <ul>
+        <li>{c.s3Li1}</li>
+        <li>{c.s3Li2}</li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s4Title}</h2>
+      <ul>
+        <li set:html={c.s4Li1} />
+        <li set:html={c.s4Li2} />
+        <li set:html={c.s4Li3} />
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s5Title}</h2>
+      <p set:html={c.s5P1} />
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s6Title}</h2>
+      <p set:html={c.s6P1} />
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s7Title}</h2>
+      <p>{c.s7P1}</p>
+      <p set:html={c.s7P2} />
+      <p set:html={c.s7P3} />
+      <ol>
+        <li set:html={c.s7Li1} />
+        <li set:html={c.s7Li2} />
+        <li set:html={c.s7Li3} />
+      </ol>
+      <p set:html={c.s7P4} />
+    </section>
+  </main>
+</body>
+</html>

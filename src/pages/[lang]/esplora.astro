@@ -1,0 +1,663 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  getPublishedEssentials,
+  getPublishedFreePois,
+  getPublishedItineraries,
+  getMediaUrl,
+  getCityLabel,
+  getCityEssentialJpgs,
+  type Lang,
+} from '../../lib/supabase';
+import {
+  extractArrayField,
+  resolveArtistKey,
+  resolveStyleKey,
+  ARTISTS_REGISTRY,
+} from '../../lib/taxonomyLinks';
+import { translateTag } from '../../lib/translations';
+import { getLangStaticPaths, getLocalizedField, t } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return getLangStaticPaths();
+}
+
+const { lang } = Astro.params as { lang: Lang };
+const [rawCities, rawPois, rawItineraries] = await Promise.all([
+  getPublishedEssentials(),
+  getPublishedFreePois(),
+  getPublishedItineraries(),
+]);
+
+function getPublishTimestamp(row: any): number {
+  const rawDate =
+    row?.published_at ||
+    row?.publish_date ||
+    row?.created_at ||
+    row?.last_sync_timestamp ||
+    row?.updated_at ||
+    0;
+  const ts = rawDate ? new Date(rawDate).getTime() : 0;
+  return isNaN(ts) ? 0 : ts;
+}
+
+// Helper: SOLO dati strutturati reali (niente falsi positivi dal testo libero!)
+function getPoiTaxonomyTerms(p: any): string[] {
+  const styles = extractArrayField(p, 'style').flatMap((raw) => {
+    const slug = resolveStyleKey(raw); // es. "renaissance" -> "rinascimento"
+    const translated = translateTag(raw.toLowerCase().trim(), lang)?.label || '';
+    const translatedSlug = translateTag(slug, lang)?.label || '';
+    return [raw, slug, translated, translatedSlug].filter(Boolean);
+  });
+
+  const artists = extractArrayField(p, 'artist').flatMap((raw) => {
+    const key = resolveArtistKey(raw);
+    return key
+      ? [raw, key, ARTISTS_REGISTRY[key].label, ...ARTISTS_REGISTRY[key].aliases]
+      : [raw];
+  });
+
+  return Array.from(new Set([...styles, ...artists]));
+}
+
+// 1. Mappa POI per ID normalizzato + termini strutturati aggregati per città
+const poiMap = new Map<string, any>();
+const poiTaxMap = new Map<string, string[]>();
+const cityTaxonomyTermsMap = new Map<string, Set<string>>();
+
+for (const p of rawPois) {
+  const rawId = String(p.poi_id || '').trim().toLowerCase();
+  const terms = getPoiTaxonomyTerms(p);
+
+  if (rawId) {
+    const keys = [rawId, rawId.replace(/^poi_/, ''), `poi_${rawId.replace(/^poi_/, '')}`];
+    for (const k of keys) {
+      poiMap.set(k, p);
+      poiTaxMap.set(k, terms);
+    }
+  }
+
+  const cSlug = (p.city || '').toLowerCase().trim();
+  if (cSlug) {
+    if (!cityTaxonomyTermsMap.has(cSlug)) cityTaxonomyTermsMap.set(cSlug, new Set());
+    const set = cityTaxonomyTermsMap.get(cSlug)!;
+    for (const term of terms) set.add(term);
+  }
+}
+
+// 2. CITTÀ (solo tag style/artist reali dei POI della città)
+const cities = (await Promise.all(
+  [...rawCities]
+    .sort((a: any, b: any) => getPublishTimestamp(b) - getPublishTimestamp(a))
+    .map(async (c: any) => {
+      const slug = (c.city || '').toLowerCase().trim();
+      const jpgs = await getCityEssentialJpgs(slug, c.card_images, { width: 1200, quality: 82 });
+      const title = getCityLabel(slug, lang);
+      const intro = getLocalizedField(c, 'intro', lang) || '';
+      const taxTerms = Array.from(cityTaxonomyTermsMap.get(slug) || []);
+
+        const cityTaxMeta: Record<string, { url: string; label: string; cover: string; count: number }> = {};
+
+        for (const p of rawPois.filter((p: any) => (p.city || '').toLowerCase().trim() === slug)) {
+          const poiCover = getMediaUrl('pois', slug, p.poi_id, p.card_images?.[0] || 'cover.jpg');
+
+          // Usa un Set per evitare di contare due volte lo stesso POI se ha più alias
+          const seenInPoi = new Set<string>();
+
+          for (const rawStyle of extractArrayField(p, 'style')) {
+            const styleSlug = resolveStyleKey(rawStyle);
+            const label = translateTag(styleSlug, lang)?.label || rawStyle;
+            const url = `/${lang}/${slug}/tema/${styleSlug}/`;
+
+            if (!cityTaxMeta[styleSlug]) {
+              cityTaxMeta[styleSlug] = { url, label, cover: poiCover, count: 0 };
+            }
+            if (!seenInPoi.has(`style:${styleSlug}`)) {
+              cityTaxMeta[styleSlug].count += 1;
+              seenInPoi.add(`style:${styleSlug}`);
+            }
+
+            if (!cityTaxMeta[rawStyle.toLowerCase().trim()]) {
+              cityTaxMeta[rawStyle.toLowerCase().trim()] = cityTaxMeta[styleSlug];
+            }
+            if (!cityTaxMeta[label.toLowerCase().trim()]) {
+              cityTaxMeta[label.toLowerCase().trim()] = cityTaxMeta[styleSlug];
+            }
+          }
+
+          for (const rawArtist of extractArrayField(p, 'artist')) {
+            const artistKey = resolveArtistKey(rawArtist);
+            if (!artistKey) continue;
+            const def = ARTISTS_REGISTRY[artistKey];
+            const url = `/${lang}/${slug}/tema/${artistKey}/`;
+
+            if (!cityTaxMeta[artistKey]) {
+              cityTaxMeta[artistKey] = { url, label: def.label, cover: poiCover, count: 0 };
+            }
+            if (!seenInPoi.has(`artist:${artistKey}`)) {
+              cityTaxMeta[artistKey].count += 1;
+              seenInPoi.add(`artist:${artistKey}`);
+            }
+
+            if (!cityTaxMeta[def.label.toLowerCase().trim()]) {
+              cityTaxMeta[def.label.toLowerCase().trim()] = cityTaxMeta[artistKey];
+            }
+            for (const a of def.aliases) {
+              if (!cityTaxMeta[a.toLowerCase().trim()]) {
+                cityTaxMeta[a.toLowerCase().trim()] = cityTaxMeta[artistKey];
+              }
+            }
+          }
+        }
+      return {
+        id: slug,
+        type: 'cities',
+        eyebrow: `${rawPois.filter((p: any) => (p.city || '').toLowerCase().trim() === slug).length} ${t(lang, 'Map.POI')}`,
+        title,
+        intro,
+        searchTerms: [title, slug, intro, ...taxTerms].join(' ').toLowerCase(),
+        cover: jpgs[0] || getMediaUrl('essentials', slug, '', 'cover.jpg'),
+        url: `/${lang}/${slug}/`,
+        taxonomyMeta: cityTaxMeta,
+        timestamp: getPublishTimestamp(c),
+      };
+    })
+)).filter((c) => Boolean(c.id));
+
+const poiLabel = t(lang, 'Map.POI');
+
+const inCityPrep: Record<Lang, string> = {
+  it: 'a',
+  en: 'in',
+  es: 'en',
+  fr: 'à',
+  de: 'in',
+};
+const prep = inCityPrep[lang] || 'in';
+
+// 3. ITINERARI (include gli stili e artisti reali delle tappe in poi_list)
+const itineraries = [...rawItineraries]
+  .sort((a: any, b: any) => getPublishTimestamp(b) - getPublishTimestamp(a))
+  .map((it: any) => {
+    const citySlug = (it.city || '').toLowerCase().trim();
+    const cityLabel = getCityLabel(citySlug, lang);
+
+    // Gestisce sia array sia eventuale stringa separata da virgole
+    const rawPoiList = Array.isArray(it.poi_list)
+      ? it.poi_list
+      : String(it.poi_list || '').split(',').map((s) => s.trim()).filter(Boolean);
+
+    const stops = rawPoiList
+      .map((id: any) => {
+        const key = String(id || '').trim().toLowerCase();
+        const stripped = key.replace(/^poi_/, '');
+        return poiMap.get(key) || poiMap.get(stripped) || poiMap.get(`poi_${stripped}`);
+      })
+      .filter(Boolean);
+
+    const firstStop = stops[0];
+    const rawImg = String(it.img_url || '').trim();
+    const cover = rawImg
+      ? getMediaUrl('itineraries', citySlug, it.itinerary_id, rawImg)
+      : firstStop
+        ? getMediaUrl('pois', citySlug, firstStop.poi_id, firstStop.card_images?.[0] || 'cover.jpg')
+        : getMediaUrl('essentials', citySlug, '', 'cover.jpg');
+
+    const title = getLocalizedField(it, 'name', lang) || '';
+    const intro = getLocalizedField(it, 'description', lang) || '';
+    const stopNames = stops.map((stop: any) => getLocalizedField(stop, 'name', lang) || '');
+    const stopTaxTerms = stops.flatMap((stop: any) => {
+      const k = String(stop.poi_id || '').trim().toLowerCase();
+      return poiTaxMap.get(k) || poiTaxMap.get(k.replace(/^poi_/, '')) || [];
+    });
+
+    return {
+      id: it.itinerary_id,
+      type: 'itineraries',
+      eyebrow: cityLabel,
+      title,
+      intro,
+      searchTerms: [title, cityLabel, citySlug, intro, ...stopNames, ...stopTaxTerms]
+        .join(' ')
+        .toLowerCase(),
+      cover,
+      url: `/${lang}/${citySlug}/itinerari/${it.itinerary_id}/`,
+      timestamp: getPublishTimestamp(it),
+    };
+  })
+  .filter((it) => Boolean(it.title));
+
+// 4. POI (solo campi strutturati + nome/intro del POI)
+const pois = [...rawPois]
+  .sort((a: any, b: any) => getPublishTimestamp(b) - getPublishTimestamp(a))
+  .map((p: any) => {
+    const citySlug = (p.city || '').toLowerCase().trim();
+    const cityLabel = getCityLabel(citySlug, lang);
+    const title = getLocalizedField(p, 'name', lang) || '';
+    const intro = getLocalizedField(p, 'intro', lang) || '';
+    const taxTerms = poiTaxMap.get(String(p.poi_id || '').trim().toLowerCase()) || [];
+
+    return {
+      id: p.poi_id,
+      type: 'pois',
+      eyebrow: cityLabel,
+      title,
+      intro,
+      searchTerms: [title, cityLabel, citySlug, intro, ...taxTerms].join(' ').toLowerCase(),
+      cover: getMediaUrl('pois', citySlug, p.poi_id, p.card_images?.[0] || 'cover.jpg'),
+      url: `/${lang}/${citySlug}/${p.poi_id}/`,
+      timestamp: getPublishTimestamp(p),
+    };
+  })
+  .filter((p) => Boolean(p.title));
+
+const allItems = [...cities, ...itineraries, ...pois].sort((a, b) => b.timestamp - a.timestamp);
+
+const pageLabels: Record<Lang, { title: string; resultsFor: string; cities: string; itineraries: string; pois: string; empty: string }> = {
+  it: { title: 'Ricerca nel sito', resultsFor: 'Risultati per', cities: 'Città', itineraries: 'Itinerari', pois: "Punti d'interesse", empty: 'Nessun risultato trovato.' },
+  en: { title: 'Search the site', resultsFor: 'Results for', cities: 'Cities', itineraries: 'Itineraries', pois: 'Points of interest', empty: 'No results found.' },
+  es: { title: 'Buscar en el sitio', resultsFor: 'Resultados para', cities: 'Ciudades', itineraries: 'Itinerarios', pois: 'Puntos de interés', empty: 'No se encontraron resultados.' },
+  fr: { title: 'Recherche sur le site', resultsFor: 'Résultats pour', cities: 'Villes', itineraries: 'Itinéraires', pois: "Points d'intérêt", empty: 'Aucun résultat trouvé.' },
+  de: { title: 'Suche auf der Website', resultsFor: 'Ergebnisse für', cities: 'Städte', itineraries: 'Routen', pois: 'Sehenswürdigkeiten', empty: 'Keine Ergebnisse gefunden.' },
+};
+const lbl = pageLabels[lang] || pageLabels.en;
+---
+
+<BaseLayout
+  title={`${lbl.title} · Esplorando`}
+  description={lbl.title}
+  lang={lang}
+  canonicalPath={`/${lang}/esplora/`}
+  alternatePath={`/en/esplora/`}
+>
+  <section class="container ng-explore-page">
+    <div class="ng-explore-header">
+      <h1 class="ng-section-title" id="ng-explore-heading" data-base-title={lbl.title} data-results-for={lbl.resultsFor}>
+        {lbl.title}
+      </h1>
+
+      <div class="ng-explore-tabs" role="tablist">
+        <button type="button" class="app-filter-chip is-selected" data-tab="cities">{lbl.cities}</button>
+        <button type="button" class="app-filter-chip" data-tab="itineraries">{lbl.itineraries}</button>
+        <button type="button" class="app-filter-chip" data-tab="pois">{lbl.pois}</button>
+      </div>
+    </div>
+
+    <div id="ng-explore-empty" class="ng-explore-empty" style="display:none;">
+      {lbl.empty}
+    </div>
+
+    <div id="ng-explore-results">
+      <a href="#" id="ng-explore-spotlight" class="ng-poi-spotlight" style="display:none;">
+        <img id="ng-explore-spotlight-img" src="" alt="" class="ng-poi-spotlight-img" loading="lazy" />
+        <div class="ng-feature-card-gradient"></div>
+        <div class="ng-feature-card-body">
+          <span id="ng-explore-spotlight-eyebrow" class="ng-card-eyebrow-light"></span>
+          <h3 id="ng-explore-spotlight-title" class="ng-poi-spotlight-title"></h3>
+          <p id="ng-explore-spotlight-excerpt" class="ng-poi-spotlight-excerpt"></p>
+        </div>
+      </a>
+
+      <div class="ng-poi-feed" id="ng-explore-feed"></div>
+
+      <div id="ng-explore-more-wrap" style="display:none;justify-content:center;margin-top:2rem;">
+        <button type="button" id="ng-explore-more-btn" class="ng-load-more-btn">
+          {t(lang, 'Tickets.Show_more', undefined, 'Mostra altro')}
+        </button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  .ng-explore-page {
+    max-width: 820px;
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+  }
+  .ng-explore-header {
+    margin-bottom: 2rem;
+  }
+  .ng-explore-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+  .ng-explore-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-tertiary);
+    font-family: var(--font-body);
+  }
+
+  .ng-poi-spotlight {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 360px;
+    border-radius: 6px;
+    overflow: hidden;
+    text-decoration: none;
+    background: #101828;
+    margin-bottom: 1.75rem;
+  }
+  .ng-poi-spotlight-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+  .ng-poi-spotlight:hover .ng-poi-spotlight-img {
+    transform: scale(1.03);
+  }
+  .ng-feature-card-gradient {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 13, 18, 0.05) 35%, rgba(10, 13, 18, 0.86) 100%);
+  }
+  .ng-feature-card-body {
+    position: relative;
+    z-index: 2;
+    padding: 1.75rem;
+  }
+  .ng-card-eyebrow-light {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--bg-accent-solid, #40e0d0);
+    margin-bottom: 0.4rem;
+  }
+  .ng-poi-spotlight-title {
+    font-family: var(--font-display);
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #ffffff;
+    margin: 0;
+  }
+  .ng-poi-spotlight-excerpt {
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.9);
+    margin: 0.45rem 0 0;
+    max-width: 640px;
+  }
+  .ng-poi-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .ng-poi-row-link {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    background: var(--bg-primary, #ffffff);
+    border-bottom: 1px solid var(--border-secondary);
+    padding-bottom: 1.25rem;
+  }
+  .ng-poi-row-link:hover .ng-poi-row-title {
+    color: var(--text-brand-tertiary, #0e9384);
+  }
+  .ng-poi-row-media {
+    width: 220px;
+    height: 145px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #e5e7eb;
+    flex-shrink: 0;
+  }
+  .ng-poi-row-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+  .ng-poi-row-link:hover .ng-poi-row-media img {
+    transform: scale(1.04);
+  }
+  .ng-card-eyebrow {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-brand-tertiary, #0e9384);
+    margin-bottom: 0.35rem;
+  }
+  .ng-poi-row-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin: 0 0 0.4rem;
+    transition: color 0.15s ease;
+  }
+  .ng-poi-row-excerpt {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+  @media (max-width: 640px) {
+    .ng-poi-row-link {
+      grid-template-columns: 120px 1fr;
+      gap: 0.9rem;
+    }
+    .ng-poi-row-media {
+      width: 120px;
+      height: 95px;
+    }
+    .ng-poi-row-excerpt {
+      display: none;
+    }
+  }
+</style>
+
+<script define:vars={{ allItems, prep, poiLabel }}>
+  document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    const rawQuery = (params.get('q') || '').trim();
+
+    function normalizeText(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    const searchQuery = normalizeText(rawQuery);
+    let activeTab = params.get('tab') || '';
+    let visibleLimit = 10;
+
+    function matchesQuery(item) {
+      if (!searchQuery) return true;
+      const haystack = normalizeText(
+        item.searchTerms || `${item.title || ''} ${item.eyebrow || ''} ${item.intro || ''}`
+      );
+      return haystack.includes(searchQuery);
+    }
+
+    function getMatchedTaxonomy(item) {
+      if (item.type !== 'cities' || !searchQuery || !item.taxonomyMeta) return null;
+
+      if (item.taxonomyMeta[searchQuery]) {
+        return item.taxonomyMeta[searchQuery];
+      }
+      const foundKey = Object.keys(item.taxonomyMeta).find(
+        (k) => k.includes(searchQuery) || searchQuery.includes(k)
+      );
+      return foundKey ? item.taxonomyMeta[foundKey] : null;
+    }
+
+    function getItemUrl(item) {
+      const match = getMatchedTaxonomy(item);
+      return match ? match.url : item.url;
+    }
+
+    function getItemTitle(item) {
+      const match = getMatchedTaxonomy(item);
+      if (match && item.type === 'cities') {
+        const label = match.label.charAt(0).toUpperCase() + match.label.slice(1);
+        return `${label} ${prep} ${item.title}`;
+      }
+      return item.title || '';
+    }
+
+    function getItemCover(item) {
+      const match = getMatchedTaxonomy(item);
+      return match?.cover || item.cover || '';
+    }
+
+    function getItemEyebrow(item) {
+      const match = getMatchedTaxonomy(item);
+      if (match && item.type === 'cities' && typeof match.count === 'number') {
+        return `${match.count} ${poiLabel}`;
+      }
+      return item.eyebrow || '';
+    }
+
+    const heading = document.getElementById('ng-explore-heading');
+    if (heading && rawQuery) {
+      heading.textContent = `${heading.getAttribute('data-results-for')} “${rawQuery}”`;
+    }
+
+    // Se non è indicato un tab ma c'è una query (es. "michelangelo" o "barocco"),
+    // apre automaticamente il primo tab che contiene risultati
+    if (!activeTab) {
+      if (searchQuery) {
+        const order = ['pois', 'itineraries', 'cities'];
+        activeTab =
+          order.find((t) =>
+            allItems.some((item) => item.type === t && matchesQuery(item))
+          ) || 'pois';
+      } else {
+        activeTab = 'cities';
+      }
+    }
+
+    const tabBtns = Array.from(document.querySelectorAll('[data-tab]'));
+    const spotlight = document.getElementById('ng-explore-spotlight');
+    const spotlightImg = document.getElementById('ng-explore-spotlight-img');
+    const spotlightEyebrow = document.getElementById('ng-explore-spotlight-eyebrow');
+    const spotlightTitle = document.getElementById('ng-explore-spotlight-title');
+    const spotlightExcerpt = document.getElementById('ng-explore-spotlight-excerpt');
+    const feed = document.getElementById('ng-explore-feed');
+    const emptyEl = document.getElementById('ng-explore-empty');
+    const moreWrap = document.getElementById('ng-explore-more-wrap');
+    const moreBtn = document.getElementById('ng-explore-more-btn');
+
+    function syncTabs() {
+      tabBtns.forEach((btn) => {
+        const tabKey = btn.getAttribute('data-tab');
+        btn.classList.toggle('is-selected', tabKey === activeTab);
+      });
+    }
+
+    function updateUrlTab(tab) {
+      const nextParams = new URLSearchParams(window.location.search);
+      nextParams.set('tab', tab);
+      const nextUrl = `${window.location.pathname}?${nextParams.toString()}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+
+    function render() {
+      const filtered = allItems.filter(
+        (item) => item.type === activeTab && matchesQuery(item)
+      );
+
+      if (filtered.length === 0) {
+        if (spotlight) spotlight.style.display = 'none';
+        if (feed) feed.innerHTML = '';
+        if (emptyEl) emptyEl.style.display = 'block';
+        if (moreWrap) moreWrap.style.display = 'none';
+        return;
+      }
+
+      if (emptyEl) emptyEl.style.display = 'none';
+
+      const first = filtered[0];
+      const firstTitle = getItemTitle(first);
+
+      if (spotlight) {
+        spotlight.style.display = 'flex';
+        spotlight.href = getItemUrl(first);
+      }
+      if (spotlightImg) {
+        spotlightImg.src = getItemCover(first);
+        spotlightImg.alt = firstTitle;
+      }
+      if (spotlightEyebrow) spotlightEyebrow.textContent = getItemEyebrow(first);
+      if (spotlightTitle) spotlightTitle.textContent = firstTitle;
+      if (spotlightExcerpt) {
+        const excerpt = (first.intro || '').slice(0, 190);
+        spotlightExcerpt.textContent = excerpt;
+        spotlightExcerpt.style.display = excerpt ? '' : 'none';
+      }
+
+      const slice = filtered.slice(1, visibleLimit);
+      if (feed) {
+        feed.innerHTML = slice
+          .map(
+            (item) => `
+            <article class="ng-poi-row">
+              <a href="${getItemUrl(item)}" class="ng-poi-row-link">
+                <div class="ng-poi-row-media">
+                  <img
+                    src="${getItemCover(item)}"
+                    alt="${getItemTitle(item)}"
+                    loading="lazy"
+                    onerror="this.style.background='linear-gradient(135deg,#088AB2,#0B4A6F)';this.removeAttribute('src');"
+                  />
+                </div>
+                <div class="ng-poi-row-body">
+                  <span class="ng-card-eyebrow">${getItemEyebrow(item)}</span>
+                  <h4 class="ng-poi-row-title">${getItemTitle(item)}</h4>
+                  ${item.intro ? `<p class="ng-poi-row-excerpt">${item.intro.slice(0, 155)}</p>` : ''}
+                </div>
+              </a>
+            </article>
+          `
+          )
+          .join('');
+      }
+
+      if (moreWrap) {
+        moreWrap.style.display = filtered.length > visibleLimit ? 'flex' : 'none';
+      }
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.getAttribute('data-tab') || 'cities';
+        visibleLimit = 10;
+        syncTabs();
+        updateUrlTab(activeTab);
+        render();
+      });
+    });
+
+    moreBtn?.addEventListener('click', () => {
+      visibleLimit += 10;
+      render();
+    });
+
+    syncTabs();
+    render();
+  });
+</script>

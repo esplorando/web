@@ -1,0 +1,604 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SUPPORTED_LANGS, t, type Lang } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = (Astro.params.lang as Lang) || 'it';
+
+const heroCoverUrl = '/images/expert-chef-plating-gourmet-dish-restaurant-kitchen-cover.webp';
+const partnerMockupUrl = '/images/esplorando_partner_right.png';
+const partnerBannerImgSrc = `/images/esplorando_partner_central.png`;
+const bookCallHref = 'https://danteaisrl.zohobookings.eu/274970000000035045';
+const emailUser = 'dante';
+const emailDomain = 'esplorando.ai';
+
+interface PartnerCopy {
+  page_title: string;
+  meta_desc: string;
+  title: string;
+  subtitle: string;
+  offerHeading: string;
+  offerDropcap: string;
+  techTitle: string;
+  techBody: string;
+  storyTitle: string;
+  storyBody: string;
+  offerBoxKicker: string;
+  offerBoxItems: string[];
+  mockupCaptionTitle: string;
+  mockupCaptionDesc: string;
+  mockupCta: string;
+  callBannerTitle: string;
+  callBannerDesc: string;
+  callBannerPrimaryCta: string;
+  callBannerSecondaryCta: string;
+}
+
+const partnerCopyByLang: Record<Lang, PartnerCopy> = {
+  it: {
+    page_title: 'Esplorando Verified Partner | Visibilità per la tua attività',
+    meta_desc:
+      'Diventa Esplorando Verified Partner: ottieni visibilità prioritaria nella guida AI di Dante e raggiungi i viaggiatori in visita nella tua città.',
+    title: 'Racconta la tua storia con Esplorando',
+    subtitle:
+      'Una piattaforma digitale integrata che ti aiuta ad avere la giusta visibilità e un pubblico adatto al tuo prodotto.',
+    offerHeading: 'La nostra offerta',
+    offerDropcap:
+      'Selezioniamo con cura realtà che offrono un prodotto autentico, radicato nella tradizione locale e lontano dal turismo di massa. Entrare nell’ecosistema Esplorando significa distinguersi come un’attività d’eccellenza e raccontare la propria storia ai viaggiatori più consapevoli.',
+    techTitle: 'Il vantaggio tecnologico di Esplorando',
+    techBody:
+      'Sviluppato con Google Gemini, Dante mostra la tua attività direttamente nei suggerimenti contestuali delle mappe e nelle conversazioni AI. Quando un viaggiatore cerca "degustazione piatti tipici" o "locale storico qui vicino", il tuo profilo emerge non come un semplice pin generico, ma come un consiglio affidabile e su misura.',
+    storyTitle: 'Il cuore di Dante batte per la tua storia',
+    storyBody:
+      'Potrai arricchire la tua scheda con testi narrativi curati dal nostro team, videopresentazione, menu digitale o dinamico, link diretti e prenotazioni, assicurandoti che ogni dettaglio della tua tradizione sia raccontato con la massima precisione.',
+    offerBoxKicker: 'DETTAGLI DELL’OFFERTA & REQUISITI',
+    offerBoxItems: [
+      'Criteri di selezione: punteggio su Google Maps o TripAdvisor pari o superiore a 4.5 (min. 200 / max 1.500 recensioni) e identità locale autentica.',
+      'Profilo Verified Partner: badge ufficiale nell’app, indicizzazione nel motore di raccomandazione AI e kit di benvenuto dedicato.',
+      'Soluzioni su misura: piani Entry, Premium o Pro configurabili in base agli strumenti di visibilità, menu dinamico o inserimento negli itinerari "Scelti da noi".',
+    ],
+    mockupCaptionTitle: 'Crea il tuo profilo nell’app Esplorando',
+    mockupCaptionDesc:
+      'Galleria fotografica, videopresentazione, tutti i dettagli sul locale, prenotazione e menu online sempre a portata di mano del viaggiatore.',
+    mockupCta: 'Prenota una call conoscitiva',
+    callBannerTitle: 'Vuoi scoprire come portare la tua attività su Esplorando?',
+    callBannerDesc:
+      'Richiedi maggiori dettagli sul programma Esplorando Verified Partner e prenota una call conoscitiva di 30 minuti con il nostro team per valutare insieme il piano più adatto alla tua realtà.',
+    callBannerPrimaryCta: 'Prenota una call di presentazione',
+    callBannerSecondaryCta: 'Richiedi maggiori dettagli',
+  },
+  en: {
+    page_title: 'Esplorando Verified Partner | Grow your local business',
+    meta_desc:
+      'Become an Esplorando Verified Partner: get priority visibility in Dante’s AI travel guide and reach travelers exploring your city.',
+    title: 'Tell your story with Esplorando',
+    subtitle:
+      'A digital platform that helps you to get the right visibility and an audience tailored to your product.',
+    offerHeading: 'Our Offer',
+    offerDropcap:
+      'We carefully select businesses offering an authentic product rooted in local tradition, far from mass tourism. Joining the Esplorando ecosystem means standing out as a certified local gem and sharing your story with mindful travelers.',
+    techTitle: 'The Esplorando Technological Advantage',
+    techBody:
+      'Powered by Google Gemini, Dante features your business directly inside contextual map suggestions and AI conversations. When a traveler asks for "traditional local dishes" or "a historic spot nearby", your profile stands out not as a generic pin, but as a trusted, tailored recommendation.',
+    storyTitle: 'Dante’s Heart Beats for Your Story',
+    storyBody:
+      'Enhance your profile with editorial storytelling crafted by our team, video presentations, digital or dynamic menus, direct links, and bookings—ensuring every detail of your craft is told with precision.',
+    offerBoxKicker: 'OFFER DETAILS & CRITERIA',
+    offerBoxItems: [
+      'Selection criteria: Google Maps or TripAdvisor rating of 4.5 or higher (200 to 1,500 reviews) and genuine local identity.',
+      'Verified Partner profile: official in-app badge, indexing in Dante’s AI recommendation engine, and dedicated welcome kit.',
+      'Tailored plans: Entry, Premium, or Pro options depending on your visibility needs, dynamic menu, or inclusion in "Curated by Us" itineraries.',
+    ],
+    mockupCaptionTitle: 'Create your Profile inside Esplorando',
+    mockupCaptionDesc:
+      "Photogallery, video presentation, all venue's details, online booking and menu always at the traveler’s fingertips.",
+    mockupCta: 'Book an intro call',
+    callBannerTitle: 'Want to learn how to feature your business on Esplorando?',
+    callBannerDesc:
+      'Request full details on the Esplorando Verified Partner program and book a 30-minute intro call with our team to find the right fit for your business.',
+    callBannerPrimaryCta: 'Schedule an intro call',
+    callBannerSecondaryCta: 'Request more details',
+  },
+  fr: {
+    page_title: 'Esplorando Verified Partner | Développez votre visibilité locale',
+    meta_desc:
+      'Devenez Esplorando Verified Partner : bénéficiez d’une visibilité prioritaire dans le guide IA de Dante et touchez les voyageurs visitant votre ville.',
+    title: 'Racontez votre histoire avec Esplorando',
+    subtitle:
+      'Une plateforme numérique intégrée qui vous aide à obtenir la juste visibilité et un public adapté à votre savoir-faire.',
+    offerHeading: 'Notre offre',
+    offerDropcap:
+      'Nous sélectionnons avec soin des établissements proposant un produit authentique, ancré dans la tradition locale et loin du tourisme de masse. Rejoindre l’écosystème Esplorando, c’est se distinguer comme une adresse d’excellence et partager son histoire avec des voyageurs attentifs.',
+    techTitle: 'L’avantage technologique d’Esplorando',
+    techBody:
+      'Propulsé par Google Gemini, Dante met en avant votre établissement directement dans les suggestions contextuelles de la carte et les conversations IA. Lorsqu’un voyageur recherche « spécialités locales » ou « adresse historique à proximité », votre profil ressort non pas comme un simple point sur la carte, mais comme une recommandation fiable et sur mesure.',
+    storyTitle: 'Le cœur de Dante bat pour votre histoire',
+    storyBody:
+      'Enrichissez votre fiche avec des textes éditoriaux rédigés par notre équipe, une présentation vidéo, un menu numérique ou dynamique, des liens directs et la réservation en ligne, afin que chaque détail de votre tradition soit raconté avec précision.',
+    offerBoxKicker: 'DÉTAILS DE L’OFFRE & CRITÈRES',
+    offerBoxItems: [
+      'Critères de sélection : note Google Maps ou TripAdvisor égale ou supérieure à 4,5 (entre 200 et 1 500 avis) et identité locale authentique.',
+      'Profil Verified Partner : badge officiel dans l’application, indexation dans le moteur de recommandation IA de Dante et kit de bienvenue dédié.',
+      'Formules sur mesure : offres Entry, Premium ou Pro modulables selon vos besoins de visibilité, menu dynamique ou intégration aux itinéraires « Sélectionnés par nous ».',
+    ],
+    mockupCaptionTitle: 'Créez votre profil dans l’app Esplorando',
+    mockupCaptionDesc:
+      'Galerie photo, présentation vidéo, informations complètes sur l’établissement, réservation et menu en ligne toujours à portée de main du voyageur.',
+    mockupCta: 'Réserver un appel découverte',
+    callBannerTitle: 'Vous souhaitez savoir comment présenter votre établissement sur Esplorando ?',
+    callBannerDesc:
+      'Demandez tous les détails du programme Esplorando Verified Partner et réservez un appel de présentation de 30 minutes avec notre équipe pour identifier la formule la plus adaptée à votre activité.',
+    callBannerPrimaryCta: 'Planifier un appel de présentation',
+    callBannerSecondaryCta: 'Demander plus d’informations',
+  },
+  es: {
+    page_title: 'Esplorando Verified Partner | Visibilidad para tu negocio local',
+    meta_desc:
+      'Conviértete en Esplorando Verified Partner: obtén visibilidad prioritaria en la guía IA de Dante y llega a los viajeros que visitan tu ciudad.',
+    title: 'Cuenta tu historia con Esplorando',
+    subtitle:
+      'Una plataforma digital integrada que te ayuda a conseguir la visibilidad adecuada y un público afín a tu propuesta.',
+    offerHeading: 'Nuestra oferta',
+    offerDropcap:
+      'Seleccionamos cuidadosamente negocios que ofrecen un producto auténtico, arraigado en la tradición local y alejado del turismo de masas. Formar parte del ecosistema Esplorando significa destacar como un lugar de excelencia y compartir tu historia con viajeros conscientes.',
+    techTitle: 'La ventaja tecnológica de Esplorando',
+    techBody:
+      'Desarrollado con Google Gemini, Dante muestra tu negocio directamente en las sugerencias contextuales del mapa y en las conversaciones con IA. Cuando un viajero busca «degustación de platos típicos» o «un lugar histórico cerca de aquí», tu perfil destaca no como un simple marcador genérico, sino como una recomendación fiable y a medida.',
+    storyTitle: 'El corazón de Dante late por tu historia',
+    storyBody:
+      'Podrás enriquecer tu ficha con textos narrativos elaborados por nuestro equipo, presentación en vídeo, carta digital o dinámica, enlaces directos y reservas, asegurando que cada detalle de tu tradición se cuente con la máxima precisión.',
+    offerBoxKicker: 'DETALLES DE LA OFERTA Y REQUISITOS',
+    offerBoxItems: [
+      'Criterios de selección: puntuación en Google Maps o TripAdvisor igual o superior a 4,5 (entre 200 y 1.500 reseñas) e identidad local auténtica.',
+      'Perfil Verified Partner: insignia oficial en la app, indexación en el motor de recomendación IA de Dante y kit de bienvenida dedicado.',
+      'Soluciones a medida: planes Entry, Premium o Pro configurables según tus necesidades de visibilidad, carta dinámica o inclusión en los itinerarios «Elegidos por nosotros».',
+    ],
+    mockupCaptionTitle: 'Crea tu perfil en la app Esplorando',
+    mockupCaptionDesc:
+      'Galería fotográfica, vídeo de presentación, todos los detalles del local, reservas y carta online siempre al alcance del viajero.',
+    mockupCta: 'Reservar una llamada informativa',
+    callBannerTitle: '¿Quieres descubrir cómo llevar tu negocio a Esplorando?',
+    callBannerDesc:
+      'Solicita más información sobre el programa Esplorando Verified Partner y reserva una llamada informativa de 30 minutos con nuestro equipo para valorar juntos el plan que mejor se adapta a tu negocio.',
+    callBannerPrimaryCta: 'Programar una llamada de presentación',
+    callBannerSecondaryCta: 'Solicitar más detalles',
+  },
+  de: {
+    page_title: 'Esplorando Verified Partner | Sichtbarkeit für Ihr lokales Unternehmen',
+    meta_desc:
+      'Werden Sie Esplorando Verified Partner: Erhalten Sie bevorzugte Sichtbarkeit in Dantes KI-Reiseführer und erreichen Sie Reisende in Ihrer Stadt.',
+    title: 'Erzählen Sie Ihre Geschichte mit Esplorando',
+    subtitle:
+      'Eine integrierte digitale Plattform, die Ihnen genau die richtige Sichtbarkeit und ein passendes Publikum für Ihr Angebot verschafft.',
+    offerHeading: 'Unser Angebot',
+    offerDropcap:
+      'Wir wählen gezielt Betriebe aus, die ein authentisches, in der lokalen Tradition verwurzeltes Produkt abseits des Massentourismus bieten. Teil des Esplorando-Ökosystems zu werden bedeutet, als erstklassige Adresse hervorzustechen und Ihre Geschichte mit bewussten Reisenden zu teilen.',
+    techTitle: 'Der technologische Vorteil von Esplorando',
+    techBody:
+      'Mit Google Gemini entwickelt, präsentiert Dante Ihr Unternehmen direkt in kontextbezogenen Kartenempfehlungen und KI-Gesprächen. Wenn Reisende nach „typischen lokalen Gerichten“ oder „einem historischen Ort in der Nähe“ suchen, erscheint Ihr Profil nicht als gewöhnlicher Pin, sondern als verlässliche, maßgeschneiderte Empfehlung.',
+    storyTitle: 'Dantes Herz schlägt für Ihre Geschichte',
+    storyBody:
+      'Bereichern Sie Ihr Profil mit redaktionellen Texten unseres Teams, Videopräsentation, digitaler oder dynamischer Speisekarte, Direktlinks und Buchungsmöglichkeiten – damit jedes Detail Ihrer Tradition präzise vermittelt wird.',
+    offerBoxKicker: 'ANGEBOTSDETAILS & KRITERIEN',
+    offerBoxItems: [
+      'Auswahlkriterien: Bewertung auf Google Maps oder TripAdvisor von mindestens 4,5 (200 bis 1.500 Bewertungen) sowie echte lokale Identität.',
+      'Verified-Partner-Profil: Offizielles Abzeichen in der App, Indexierung in Dantes KI-Empfehlungssystem und eigenes Willkommenspaket.',
+      'Maßgeschneiderte Pakete: Entry-, Premium- oder Pro-Pläne – flexibel anpassbar an Ihre Sichtbarkeitsziele, dynamische Speisekarte oder Aufnahme in „Von uns ausgewählt“-Routen.',
+    ],
+    mockupCaptionTitle: 'Erstellen Sie Ihr Profil in der Esplorando-App',
+    mockupCaptionDesc:
+      'Fotogalerie, Videopräsentation, alle Details zum Lokal, Online-Reservierung und Speisekarte jederzeit griffbereit für Reisende.',
+    mockupCta: 'Kennenlerngespräch buchen',
+    callBannerTitle: 'Möchten Sie erfahren, wie Sie Ihr Unternehmen auf Esplorando präsentieren?',
+    callBannerDesc:
+      'Fordern Sie alle Informationen zum Programm Esplorando Verified Partner an und buchen Sie ein 30-minütiges Kennenlerngespräch mit unserem Team, um das passende Paket für Ihren Betrieb zu finden.',
+    callBannerPrimaryCta: 'Präsentationsgespräch vereinbaren',
+    callBannerSecondaryCta: 'Weitere Details anfordern',
+  },
+};
+
+const copy = partnerCopyByLang[lang] || partnerCopyByLang.en;
+
+const d = {
+  ...copy,
+  page_title: t(lang, 'Partner.Page_Title', undefined, copy.page_title),
+  meta_desc: t(lang, 'Partner.Meta_Desc', undefined, copy.meta_desc),
+  badge: t(lang, 'Partner.Badge', undefined, 'Verified Partner'),
+  title: t(lang, 'Partner.Hero_Title', undefined, copy.title),
+  subtitle: t(lang, 'Partner.Hero_Subtitle', undefined, copy.subtitle),
+};
+
+const partnerSchemaJson = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: d.page_title,
+  description: d.meta_desc,
+  url: `https://esplorando.ai/${lang}/partner/`,
+  publisher: {
+    '@type': 'Organization',
+    name: 'Esplorando',
+    url: 'https://esplorando.ai',
+  },
+};
+---
+
+<BaseLayout
+  title={d.page_title}
+  description={d.meta_desc}
+  lang={lang}
+  canonicalPath={`/${lang}/partner/`}
+  alternatePath={`/${lang === 'it' ? 'en' : 'it'}/partner/`}
+  ogImage={heroCoverUrl}
+  jsonLd={partnerSchemaJson}
+>
+  <!-- 1. HERO FULL-WIDTH CON FOTO SFONDO E CONTENUTO CENTRATO -->
+  <section class="ng-hero">
+    <img
+      src={heroCoverUrl}
+      alt={d.badge}
+      class="ng-hero-bg"
+      onerror="this.style.display='none';"
+    />
+    <div class="ng-hero-overlay"></div>
+
+    <div class="container ng-hero-inner">
+      <div class="ng-hero-content ng-hero-partner">
+        <span class="ng-kicker">{d.badge}</span>
+        <h1 class="ng-hero-title">{d.title}</h1>
+        <p class="ng-hero-subtitle">{d.subtitle}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. LAYOUT A DUE COLONNE: TESTI + DETTAGLI OFFERTA A SINISTRA | MOCKUP APP SU SFONDO GRIGIO A DESTRA -->
+  <section class="container ng-article-wrapper">
+    <div class="ng-article-grid">
+      <!-- COLONNA PRINCIPALE (SINISTRA) -->
+      <div class="ng-article-main">
+        <div class="ng-guide-section">
+          <div class="ng-block-header">
+            <h2>{d.offerHeading}</h2>
+          </div>
+
+          <p class="ng-dropcap-text">{d.offerDropcap}</p>
+
+          <div class="ng-partner-pillars">
+            <div class="ng-pillar-item">
+              <h3>{d.techTitle}</h3>
+              <p>{d.techBody}</p>
+            </div>
+
+            <div class="ng-pillar-item">
+              <h3>{d.storyTitle}</h3>
+              <p>{d.storyBody}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Blocco stile "Lo sapevi che?" per i dettagli dell'offerta -->
+        <aside class="ng-partner-dyk-box">
+          <span class="ng-dyk-kicker">{d.offerBoxKicker}</span>
+          <ul class="ng-offer-details-list">
+            {d.offerBoxItems.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+
+      <!-- SPALLA DESTRA: MOCKUP APP SU SFONDO GRIGIO (STILE .ng-app-promo-card) -->
+      <aside class="ng-article-sidebar">
+        <div class="ng-app-promo-card ng-partner-side-card">
+          <div class="ng-app-promo-mockup">
+            <img
+              src={partnerMockupUrl}
+              alt={d.mockupCaptionTitle}
+              loading="lazy"
+              onerror="this.src='/images/esplorando_app.png';"
+            />
+          </div>
+          <h3 class="ng-app-promo-title">{d.mockupCaptionTitle}</h3>
+          <p class="ng-app-promo-desc">{d.mockupCaptionDesc}</p>
+          <!--a
+            href={bookCallHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ng-app-promo-cta"
+          >
+            {d.mockupCta} <span aria-hidden="true">→</span>
+          </a-->
+        </div>
+      </aside>
+    </div>
+
+    <!-- 3. BANNER CENTRALE STILE PAGINA POI PER RICHIEDERE DETTAGLI E FISSARE UNA CALL -->
+    <aside class="ng-poi-app-banner ng-partner-call-banner">
+      <div class="ng-poi-app-banner-copy">
+        <h3>{d.callBannerTitle}</h3>
+        <p>{d.callBannerDesc}</p>
+
+        <div class="ng-call-cta-group">
+          <!-- QR CODE Prenota call informativa -->
+          <!--a
+            href={bookCallHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ng-call-qr-box"
+            title={d.callBannerPrimaryCta}
+          >
+            <img
+              src="/images/Intro_call.png"
+              alt="QR Code Call"
+              width="84"
+              height="84"
+              loading="lazy"
+            />
+          </a-->
+          <div class="ng-poi-app-badges">
+            <!--a
+              href="#contact-email"
+              class="ng-btn-ghost js-obfuscated-email"
+              data-u={emailUser}
+              data-d={emailDomain}
+              aria-label={d.callBannerSecondaryCta}
+            >
+              <span class="js-email-label"></span>
+            </a-->
+            <a
+              href={`/${lang}/contact/?type=partner`}
+              rel="noopener noreferrer"
+              class="btn-primary"
+            >
+              {d.callBannerSecondaryCta}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="ng-poi-app-banner-media">
+        <img
+          src={partnerBannerImgSrc}
+          alt={d.callBannerTitle}
+          loading="lazy"
+          onerror="this.onerror=null;this.src='/images/app_banner_en.png';"
+        />
+      </div>
+    </aside>
+  </section>
+
+  {/* SEZIONE 3 STEP + TABELLA PREZZI STRIPE NASCOSTA TEMPORANEAMENTE
+  <section id="partner-plans" class="ng-pricing-section">
+    <div class="container">
+      <div class="pricing-wrapper">
+        <stripe-pricing-table
+          pricing-table-id="prctbl_1TselCLs9sUWqvMvW0hQiIGc"
+          publishable-key="pk_live_51IZvFXLs9sUWqvMvXaKRQpWpbX4k4ERfqYRarmaCkMfa7ahyYvVBHvRWMprSaT8afIFak1D00gtQgGeQQsBG1Ap400EYVmLTlo"
+        >
+        </stripe-pricing-table>
+      </div>
+    </div>
+  </section>
+  <script is:inline async src="https://js.stripe.com/v3/pricing-table.js"></script>
+  */}
+</BaseLayout>
+
+<style>
+  /* 1. HERO FULL-WIDTH CENTRATO */
+  .ng-hero {
+    position: relative;
+    width: 100%;
+    min-height: 440px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: var(--bg-brand-section, #123e39);
+    overflow: hidden;
+  }
+  .ng-hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .ng-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at center,
+      rgba(12, 36, 33, 0.28) 0%,
+      rgba(10, 26, 24, 0.58) 100%
+    );
+  }
+  .ng-hero-inner {
+    position: relative;
+    z-index: 2;
+    padding-top: 3.75rem;
+    padding-bottom: 3.75rem;
+    display: flex;
+    justify-content: center;
+  }
+  .ng-hero-content {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .ng-kicker {
+    display: inline-block;
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--bg-accent-solid, #40e0d0);
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--bg-accent-solid, #40e0d0);
+    margin-bottom: 1rem;
+  }
+  .ng-hero-title {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: clamp(2.15rem, 4.3vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.12;
+    color: #ffffff;
+    margin: 0 0 1rem;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+  .ng-hero-subtitle {
+    font-family: var(--font-body, 'Bespoke Serif', Georgia, serif);
+    font-size: 1.25rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.94);
+    max-width: 680px;
+    margin: 0;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+  }
+
+  /* 2. CORPO A DUE COLONNE */
+  .ng-article-wrapper {
+    padding-top: 3.25rem;
+    padding-bottom: 2.5rem;
+  }
+  .ng-article-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 3rem;
+    align-items: start;
+    margin-bottom: 3rem;
+  }
+  .ng-article-main,
+  .ng-article-sidebar {
+    min-width: 0;
+  }
+
+  .ng-block-header {
+    margin-bottom: 1.25rem;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-block-header h2 {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-primary, #181d27);
+    margin: 0;
+  }
+
+  .ng-guide-section {
+    margin-bottom: 2.25rem;
+  }
+  
+  .ng-partner-pillars {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .ng-pillar-item h3 {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--text-primary, #181d27);
+    margin: 0 0 0.35rem;
+  }
+  .ng-pillar-item p {
+    font-family: var(--font-body, 'Bespoke Serif', Georgia, serif);
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--text-secondary, #475467);
+    margin: 0;
+  }
+
+  /* Box stile "Lo sapevi che?" per i dettagli dell'offerta */
+  .ng-partner-dyk-box {
+    background: var(--turquoise-50, #f0fdf9);
+    border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+    border-radius: 0 10px 10px 0;
+    padding: 1.35rem 1.5rem;
+  }
+  .ng-dyk-kicker {
+    display: block;
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-brand-tertiary, #0e9384);
+    margin-bottom: 0.65rem;
+  }
+  .ng-offer-details-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .ng-offer-details-list li {
+    font-family: var(--font-body, 'Bespoke Serif', Georgia, serif);
+    font-size: 0.98rem;
+    line-height: 1.55;
+    color: var(--text-primary, #181d27);
+  }
+
+  /* Ritocco spalla destra su sfondo grigio chiaro */
+  .ng-partner-side-card {
+    padding-top: 1.35rem;
+  }
+
+  /* Ritocco banner centrale call */
+  .ng-partner-call-banner {
+    margin-bottom: 1.5rem;
+  }
+
+  .ng-call-cta-group {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .ng-call-qr-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem;
+    background: #ffffff;
+    border: 1px solid var(--border-secondary);
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(10, 13, 18, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    flex-shrink: 0;
+  }
+  .ng-call-qr-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(10, 13, 18, 0.14);
+  }
+  .ng-call-qr-box img {
+    display: block;
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+  }
+
+  @media (max-width: 960px) {
+    .ng-article-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.25rem;
+    }
+  }
+  @media (max-width: 640px) {
+    .ng-hero {
+      min-height: 360px;
+    }
+    .ng-hero-subtitle {
+      font-size: 1.08rem;
+    }
+  }
+</style>

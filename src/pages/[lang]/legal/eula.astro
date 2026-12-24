@@ -1,0 +1,284 @@
+---
+import { SUPPORTED_LANGS, type Lang } from '../../../lib/i18n';
+
+export function getStaticPaths() {
+  return SUPPORTED_LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const content: Record<Lang, any> = {
+  it: {
+    payoff: 'Ti sveliamo le città d\'arte',
+    title: 'Esplorando - Termini e Condizioni d’Uso e di Vendita (EULA)',
+    desc: 'Termini e Condizioni d’Uso e di Vendita (EULA) di Esplorando',
+    updated: 'Ultimo aggiornamento: 3 dicembre 2026',
+    heading: 'Termini e Condizioni d’Uso e di Vendita (EULA)',
+    s1Title: '1. Introduzione',
+    s1Body: 'Il presente Contratto di Licenza con l’Utente Finale ("Contratto" o "EULA") stabilisce le condizioni di licenza e utilizzo dell’applicazione <strong>Esplorando</strong> (di seguito "Applicazione"), fornita da <strong>Dante AI S.r.l.</strong> (di seguito "Licenziante"), società a responsabilità limitata con sede legale in Via Bocchetto, 6, 20123 Milano, Italia, P.IVA 03341790594.',
+    noticeNote: '⚠️ <strong>Nota bene:</strong> Per maggiori informazioni sul trattamento dei dati personali, consulta l’<a href="/it/legal/privacy-app/">Informativa sulla Privacy</a>.',
+    noticeMinors: 'I minori di 18 anni non sono autorizzati ad acquistare o accedere alle funzionalità Premium senza la supervisione di un genitore o di un tutore legale.',
+    noticeAccept: '<strong>SCARICANDO, ACCEDENDO O UTILIZZANDO L’APPLICAZIONE, L’UTENTE ACCETTA DI ESSERE VINCOLATO DAI PRESENTI TERMINI E CONDIZIONI.</strong> SE NON SI ACCETTANO TALI CONDIZIONI, NON SI È AUTORIZZATI A UTILIZZARE L’APPLICAZIONE.',
+    s2Title: '2. Accesso, Account e Funzionalità AI',
+    s2Intro: 'L’Utente è responsabile della sicurezza delle proprie credenziali di accesso.',
+    s2Li1: '<strong>Funzionalità Premium (City Pass):</strong> L’acquisto di un City Pass sblocca funzionalità avanzate come itinerari illimitati generati dall’assistente AI, audioguide complete e categorie speciali (es. "Gemme Nascoste").',
+    s2Li2: '<strong>Esclusione di responsabilità AI e Trattamento tramite AI di Terze Parti:</strong> L’Applicazione utilizza un assistente di Intelligenza Artificiale ("Dante") basato su <strong>Google LLC (Google Gemini API)</strong> combinato con i database culturali curati da Esplorando per generare itinerari, riconoscere monumenti e rispondere alle domande. Prima che qualsiasi prompt, immagine o documento venga inviato a Google Gemini API, all’Utente viene richiesto un consenso esplicito in-app come descritto nella nostra <a href="/it/legal/privacy/">Informativa sulla Privacy</a>. Sebbene Esplorando si impegni a garantire l’accuratezza, <strong>l’AI può generare informazioni imprecise, incomplete o non aggiornate.</strong> L’Utente riconosce che l’AI è uno strumento di supporto e si impegna a verificare le informazioni critiche (es. orari di apertura, prezzi dei biglietti) tramite fonti ufficiali prima di mettersi in viaggio.',
+    s3Title: '3. Condotta dell’Utente e Politica di "Tolleranza Zero"',
+    s3P1: 'È severamente vietato utilizzare l’Applicazione per: (a) Generare, condividere o richiedere contenuti illegali, diffamatori, osceni, offensivi, razzisti o che incitino all’odio o alla violenza. (b) Tentare di manipolare l’AI ("prompt injection") per generare contenuti non coerenti con lo scopo turistico dell’App. (c) Violare i diritti di proprietà intellettuale o la privacy altrui.',
+    s3P2: '<strong>Politica di Tolleranza Zero:</strong> Esplorando si riserva il diritto di <strong>sospendere o bannare immediatamente</strong> l’account di qualsiasi Utente che violi queste regole o utilizzi il chatbot per scopi abusivi, senza preavviso. Gli utenti possono segnalare contenuti inappropriati tramite l’apposita funzione "Segnala" all’interno dell’App; tali segnalazioni verranno esaminate e gestite entro 24 ore.',
+    s4Title: '4. Proprietà Intellettuale',
+    s4P1: 'Tutti i diritti relativi all’Applicazione, inclusi a titolo esemplificativo testi, grafica, codice software, algoritmi AI, audioguide e video, sono di proprietà esclusiva di Esplorando o dei suoi licenzianti. All’Utente viene concessa esclusivamente una licenza limitata, non esclusiva e non trasferibile per l’utilizzo dell’Applicazione a fini personali e non commerciali.',
+    s5Title: '5. Pagamenti, Servizi di Terze Parti e Rimborsi',
+    s5Intro: 'L’Applicazione offre diverse modalità di acquisto:',
+    s5Li1: '<strong>(a) Acquisti In-App (App Store):</strong> Gli abbonamenti o i contenuti digitali acquistati direttamente tramite Apple App Store o Google Play Store sono soggetti esclusivamente ai termini e alle politiche di pagamento, rinnovo e rimborso dei rispettivi Store. Esplorando non ha l’autorità per emettere rimborsi diretti per tali transazioni.',
+    s5Li2: '<strong>(b) Acquisti Diretti:</strong> I biglietti per musei, eventi o servizi specifici acquistati direttamente all’interno di Esplorando sono elaborati tramite una piattaforma di pagamento sicura del fornitore. In tal caso, Dante AI S.r.l. agisce in qualità di rivenditore.<br><strong>Diritto di Recesso:</strong> Ai sensi delle normative vigenti a tutela dei consumatori (es. Direttiva UE 2011/83/UE), il <strong>diritto di recesso è escluso</strong> per la fornitura di servizi relativi al tempo libero qualora il contratto preveda una data o un periodo di esecuzione specifici (es. biglietti datati). Pertanto, tali acquisti <strong>non sono rimborsabili</strong> salvo annullamento dell’evento da parte dell’organizzatore.',
+    s5Li3: '<strong>(c) Servizi Affiliati:</strong> Alcuni link o sezioni dell’Applicazione reindirizzano gli utenti verso piattaforme esterne (es. Viator) per l’acquisto di tour e attività. In questi casi, il contratto è concluso <strong>esclusivamente tra l’Utente e la piattaforma terza</strong>. Esplorando non assume alcuna responsabilità per l’erogazione, la cancellazione o i rimborsi relativi a tali servizi.',
+    s6Title: '6. Limitazione di Responsabilità',
+    s6P1: 'L’Applicazione è fornita "così com’è" e "come disponibile". Esplorando non garantisce che il servizio sia ininterrotto o privo di errori. Nella misura massima consentita dalla legge applicabile, Esplorando non sarà responsabile per eventuali danni diretti, indiretti, incidentali o consequenziali derivanti dall’uso dell’Applicazione o dall’affidamento sulle informazioni fornite dall’AI (inclusi, a titolo esemplificativo, disagi di viaggio, coincidenze perse, chiusure di musei o errori negli itinerari).',
+    s7Title: '7. Legge Applicabile e Foro Competente',
+    s7P1: 'I presenti termini sono regolati dalla <strong>Legge Italiana</strong>. Qualsiasi controversia derivante da o connessa al presente Contratto sarà soggetta alla competenza esclusiva del <strong>Foro di Milano (Italia)</strong>, fatti salvi i casi in cui le leggi a tutela dei consumatori impongano il foro del luogo di residenza del consumatore.',
+    s8Title: '8. Contatti',
+    s9Title: '9. Clausole Aggiuntive per gli Utenti Apple (iOS)',
+    s9P1: 'Se l’Applicazione viene scaricata dall’Apple App Store, l’Utente riconosce e accetta che: (a) Il presente Contratto è concluso esclusivamente tra l’Utente ed Esplorando, e non con Apple. Esplorando è l’unica responsabile dell’Applicazione e dei relativi contenuti. (b) Apple non ha alcun obbligo di fornire servizi di manutenzione e supporto in relazione all’Applicazione. (c) In caso di mancata conformità dell’Applicazione a qualsiasi garanzia applicabile, l’Utente può informare Apple e Apple rimborserà all’Utente il prezzo di acquisto dell’Applicazione. Nella misura massima consentita dalla legge applicabile, Apple non avrà alcun altro obbligo di garanzia in relazione all’Applicazione. (d) Esplorando, e non Apple, è responsabile della gestione di eventuali reclami dell’Utente o di terzi relativi all’Applicazione. (e) L’Utente dichiara e garantisce di non trovarsi in un Paese soggetto a embargo o in elenchi di soggetti sottoposti a restrizioni. (f) Apple e le società controllate da Apple sono terzi beneficiari del presente Contratto e hanno il diritto di farlo valere nei confronti dell’Utente.',
+    s10Title: '10. Clausole Aggiuntive per gli Utenti Google Play (Android)',
+    s10P1: 'Se l’Applicazione viene scaricata dal Google Play Store, l’Utente riconosce e accetta che: (a) Il presente Contratto è concluso esclusivamente tra l’Utente ed Esplorando, e non con Google LLC o le sue affiliate ("Google"). Esplorando è l’unica responsabile dell’Applicazione e dei relativi contenuti. (b) Google non è responsabile della fornitura di servizi di manutenzione e supporto per l’Applicazione. (c) Nella misura massima consentita dalla legge applicabile, Google non ha alcun obbligo di garanzia in relazione all’Applicazione, ed eventuali richieste di rimborso o supporto sul prodotto devono essere indirizzate direttamente a Esplorando o tramite i meccanismi di rimborso di Google Play come definiti dalle relative politiche. (d) Esplorando, e non Google, è responsabile della gestione di eventuali reclami da parte dell’Utente o di terzi relativi all’Applicazione o al possesso e/o utilizzo dell’Applicazione da parte dell’Utente.',
+  },
+  en: {
+    payoff: 'Cities of art, unveiled',
+    title: 'Esplorando - Terms and Conditions of Use & Sale (EULA)',
+    desc: 'Terms and Conditions of Use & Sale (EULA) for Esplorando',
+    updated: 'Last Updated: December 3rd, 2026',
+    heading: 'Terms and Conditions of Use & Sale (EULA)',
+    s1Title: '1. Introduction',
+    s1Body: 'This End User License Agreement ("Agreement" or "EULA") establishes the license and usage conditions for the application <strong>Esplorando</strong> (hereinafter "Application"), provided by <strong>Dante AI S.r.l.</strong> (hereinafter "Licensor"), a limited liability company with registered office at Via Bocchetto, 6, 20123 Milano, Italy, VAT No. 03341790594.',
+    noticeNote: '⚠️ <strong>Please Note:</strong> To know more about the use of personal data, please refer to the <a href="/en/legal/privacy-app/">Privacy Policy</a>.',
+    noticeMinors: 'Minors under the age of 18 are not permitted to purchase or access Premium features without the supervision of a parent or legal guardian.',
+    noticeAccept: '<strong>BY DOWNLOADING, ACCESSING, OR USING THE APPLICATION, THE USER AGREES TO BE BOUND BY THESE TERMS AND CONDITIONS.</strong> IF YOU DO NOT ACCEPT THESE CONDITIONS, YOU ARE NOT AUTHORIZED TO USE THE APPLICATION.',
+    s2Title: '2. Access, Account, and AI Features',
+    s2Intro: 'The User is responsible for the security of their login credentials.',
+    s2Li1: '<strong>Premium Features (City Pass):</strong> Purchasing a City Pass unlocks advanced features such as unlimited itineraries generated by the AI assistant, full audio guides, and special categories (e.g., "Hidden Gems").',
+    s2Li2: '<strong>AI Disclaimer &amp; Third-Party AI Processing:</strong> The Application utilizes an Artificial Intelligence assistant ("Dante") powered by <strong>Google LLC (Google Gemini API)</strong> combined with Esplorando\'s curated cultural databases to generate itineraries, recognize landmarks, and answer questions. Before any prompt, image, or document is sent to Google Gemini API, the User is asked for explicit in-app consent as detailed in our <a href="/en/legal/privacy/">Privacy Policy</a>. Although Esplorando strives to ensure accuracy, <strong>the AI may generate imprecise, incomplete, or outdated information.</strong> The User acknowledges that the AI is a support tool and agrees to verify critical information (e.g., opening hours, ticket prices) through official sources before traveling.',
+    s3Title: '3. User Conduct and "Zero Tolerance" Policy',
+    s3P1: 'It is strictly forbidden to use the Application to: (a) Generate, share, or request illegal, defamatory, obscene, offensive, racist content, or content that incites hate or violence. (b) Attempt to manipulate the AI ("prompt injection") to generate content inconsistent with the touristic purpose of the App. (c) Violate intellectual property rights or privacy of others.',
+    s3P2: '<strong>Zero Tolerance Policy:</strong> Esplorando reserves the right to <strong>immediately suspend or ban</strong> the account of any User who violates these rules or uses the chatbot for abusive purposes, without prior notice. Users can report inappropriate content using the specific "Report" function within the App; such reports will be reviewed and addressed within 24 hours.',
+    s4Title: '4. Intellectual Property',
+    s4P1: 'All rights regarding the Application, including but not limited to text, graphics, software code, AI algorithms, audio guides, and videos, are the exclusive property of Esplorando or its licensors. The User is granted only a limited, non-exclusive, non-transferable license to use the Application for personal, non-commercial purposes.',
+    s5Title: '5. Payments, Third-Party Services, and Refunds',
+    s5Intro: 'The Application offers different purchasing methods:',
+    s5Li1: '<strong>(a) In-App Purchases (App Stores):</strong> Subscriptions or digital content purchased directly through the Apple App Store or Google Play Store are subject exclusively to the payment, renewal, and refund terms and policies of the respective Stores. Esplorando does not have the authority to issue direct refunds for these transactions.',
+    s5Li2: '<strong>(b) Direct Purchases:</strong> Tickets for museums, events, or specific services purchased directly within Esplorando are processed via a vendor secure payment platform. In this case, Dante AI S.r.l. acts as a reseller.<br><strong>Right of Withdrawal:</strong> Pursuant to applicable consumer protection laws (e.g., EU Directive 2011/83/EU), the <strong>right of withdrawal is excluded</strong> for the supply of leisure services if the contract provides for a specific date or period of performance (e.g., dated tickets). Therefore, these purchases are <strong>non-refundable</strong> unless the event is cancelled by the organizer.',
+    s5Li3: '<strong>(c) Affiliate Services:</strong> Some links or sections in the Application redirect users to external platforms (e.g., Viator) for the purchase of tours and activities. In these cases, the contract is concluded <strong>exclusively between the User and the third-party platform</strong>. Esplorando assumes no liability for the provision, cancellation, or refunds related to such services.',
+    s6Title: '6. Limitation of Liability',
+    s6P1: 'The Application is provided on an "as is" and "as available" basis. Esplorando does not guarantee that the service will be uninterrupted or error-free. To the maximum extent permitted by applicable law, Esplorando shall not be liable for any direct, indirect, incidental, or consequential damages arising from the use of the Application or from reliance on information provided by the AI (including, but not limited to, travel disruptions, missed connections, museum closures, or errors in itineraries).',
+    s7Title: '7. Governing Law and Jurisdiction',
+    s7P1: 'These terms are governed by <strong>Italian Law</strong>. Any dispute arising out of or in connection with this Agreement shall be subject to the exclusive jurisdiction of the <strong>Court of Milan (Italy)</strong>, except for cases where consumer protection laws mandate the jurisdiction of the consumer\'s place of residence.',
+    s8Title: '8. Contact Information',
+    s9Title: '9. Additional Clauses for Apple Users (iOS)',
+    s9P1: 'If the Application is downloaded from the Apple App Store, the User acknowledges and agrees that: (a) This Agreement is concluded between the User and Esplorando only, and not with Apple. Esplorando is solely responsible for the Application and the content thereof. (b) Apple has no obligation whatsoever to furnish any maintenance and support services with respect to the Application. (c) In the event of any failure of the Application to conform to any applicable warranty, the User may notify Apple, and Apple will refund the purchase price for the Application to the User. To the maximum extent permitted by applicable law, Apple will have no other warranty obligation whatsoever with respect to the Application. (d) Esplorando, not Apple, is responsible for addressing any claims of the User or any third party relating to the Application. (e) The User represents and warrants that they are not located in an embargoed country or on restricted lists. (f) Apple and Apple’s subsidiaries are third-party beneficiaries of this Agreement and have the right to enforce it against the User.',
+    s10Title: '10. Additional Clauses for Google Play Users (Android)',
+    s10P1: 'If the Application is downloaded from the Google Play Store, the User acknowledges and agrees that: (a) This Agreement is concluded between the User and Esplorando only, and not with Google LLC or its affiliates ("Google"). Esplorando is solely responsible for the Application and the content thereof. (b) Google is not responsible for providing maintenance and support services for the Application. (c) To the maximum extent permitted by applicable law, Google has no warranty obligation whatsoever with respect to the Application, and any refund requests or product support must be addressed directly to Esplorando or through the Google Play refund mechanisms as defined by Google Play policies. (d) Esplorando, and not Google, is responsible for addressing any claims by the User or any third party relating to the Application or the User’s possession and/or use of the Application.',
+  },
+  es: {
+    payoff: 'Ciudades de arte reveladas',
+    title: 'Esplorando - Términos y Condiciones de Uso y Venta (EULA)',
+    desc: 'Términos y Condiciones de Uso y Venta (EULA) de Esplorando',
+    updated: 'Última actualización: 3 de diciembre de 2026',
+    heading: 'Términos y Condiciones de Uso y Venta (EULA)',
+    s1Title: '1. Introducción',
+    s1Body: 'El presente Contrato de Licencia de Usuario Final ("Contrato" o "EULA") establece las condiciones de licencia y uso de la aplicación <strong>Esplorando</strong> (en adelante, "Aplicación"), proporcionada por <strong>Dante AI S.r.l.</strong> (en adelante, "Licenciante"), sociedad de responsabilidad limitada con domicilio social en Via Bocchetto, 6, 20123 Milán, Italia, NIF/IVA 03341790594.',
+    noticeNote: '⚠️ <strong>Nota importante:</strong> Para obtener más información sobre el uso de datos personales, consulta la <a href="/es/legal/privacy-app/">Política de Privacidad</a>.',
+    noticeMinors: 'Los menores de 18 años no están autorizados a comprar ni acceder a funciones Premium sin la supervisión de uno de sus padres o un tutor legal.',
+    noticeAccept: '<strong>AL DESCARGAR, ACCEDER O UTILIZAR LA APLICACIÓN, EL USUARIO ACEPTA QUEDAR VINCULADO POR ESTOS TÉRMINOS Y CONDICIONES.</strong> SI NO ACEPTA ESTAS CONDICIONES, NO ESTÁ AUTORIZADO A UTILIZAR LA APLICACIÓN.',
+    s2Title: '2. Acceso, Cuenta y Funciones de IA',
+    s2Intro: 'El Usuario es responsable de la seguridad de sus credenciales de inicio de sesión.',
+    s2Li1: '<strong>Funciones Premium (City Pass):</strong> La compra de un City Pass desbloquea funciones avanzadas como itinerarios ilimitados generados por el asistente de IA, audioguías completas y categorías especiales (por ejemplo, "Joyas Ocultas").',
+    s2Li2: '<strong>Exención de responsabilidad de IA y Procesamiento de IA de Terceros:</strong> La Aplicación utiliza un asistente de Inteligencia Artificial ("Dante") impulsado por <strong>Google LLC (Google Gemini API)</strong> combinado con las bases de datos culturales seleccionadas de Esplorando para generar itinerarios, reconocer monumentos y responder preguntas. Antes de enviar cualquier consulta, imagen o documento a Google Gemini API, se solicita al Usuario su consentimiento explícito dentro de la aplicación, tal como se detalla en nuestra <a href="/es/legal/privacy/">Política de Privacidad</a>. Aunque Esplorando se esfuerza por garantizar la precisión, <strong>la IA puede generar información imprecisa, incompleta o desactualizada.</strong> El Usuario reconoce que la IA es una herramienta de apoyo y se compromete a verificar la información crítica (p. ej., horarios de apertura, precios de entradas) a través de fuentes oficiales antes de viajar.',
+    s3Title: '3. Conducta del Usuario y Política de "Tolerancia Cero"',
+    s3P1: 'Está estrictamente prohibido utilizar la Aplicación para: (a) Generar, compartir o solicitar contenido ilegal, difamatorio, obsceno, ofensivo, racista o que incite al odio o la violencia. (b) Intentar manipular la IA ("prompt injection") para generar contenido incoherente con el propósito turístico de la App. (c) Violar derechos de propiedad intelectual o la privacidad de terceros.',
+    s3P2: '<strong>Política de Tolerancia Cero:</strong> Esplorando se reserva el derecho de <strong>suspender o bloquear inmediatamente</strong> la cuenta de cualquier Usuario que infrinja estas normas o utilice el chatbot con fines abusivos, sin previo aviso. Los usuarios pueden denunciar contenido inapropiado utilizando la función específica "Reportar" dentro de la App; dichas denuncias serán revisadas y atendidas en un plazo de 24 horas.',
+    s4Title: '4. Propiedad Intelectual',
+    s4P1: 'Todos los derechos relativos a la Aplicación, incluidos, entre otros, textos, gráficos, código de software, algoritmos de IA, audioguías y vídeos, son propiedad exclusiva de Esplorando o de sus licenciantes. Se concede al Usuario únicamente una licencia limitada, no exclusiva e intransferible para utilizar la Aplicación con fines personales y no comerciales.',
+    s5Title: '5. Pagos, Servicios de Terceros y Reembolsos',
+    s5Intro: 'La Aplicación ofrece diferentes métodos de compra:',
+    s5Li1: '<strong>(a) Compras dentro de la Aplicación (App Stores):</strong> Las suscripciones o contenidos digitales adquiridos directamente a través de Apple App Store o Google Play Store están sujetos exclusivamente a los términos y políticas de pago, renovación y reembolso de las respectivas tiendas. Esplorando no tiene autoridad para emitir reembolsos directos por estas transacciones.',
+    s5Li2: '<strong>(b) Compras Directas:</strong> Las entradas para museos, eventos o servicios específicos adquiridos directamente dentro de Esplorando se procesan a través de una plataforma de pago segura del proveedor. En este caso, Dante AI S.r.l. actúa como revendedor.<br><strong>Derecho de Desistimiento:</strong> De conformidad con las leyes aplicables de protección al consumidor (p. ej., Directiva UE 2011/83/UE), <strong>se excluye el derecho de desistimiento</strong> para el suministro de servicios de esparcimiento si el contrato prevé una fecha o un período de ejecución específicos (p. ej., entradas con fecha). Por lo tanto, estas compras <strong>no son reembolsables</strong> a menos que el organizador cancele el evento.',
+    s5Li3: '<strong>(c) Servicios Afiliados:</strong> Algunos enlaces o secciones de la Aplicación redirigen a los usuarios a plataformas externas (p. ej., Viator) para la compra de tours y actividades. En estos casos, el contrato se celebra <strong>exclusivamente entre el Usuario y la plataforma tercera</strong>. Esplorando no asume ninguna responsabilidad por la prestación, cancelación o reembolsos relacionados con dichos servicios.',
+    s6Title: '6. Limitación de Responsabilidad',
+    s6P1: 'La Aplicación se proporciona "tal cual" y "según disponibilidad". Esplorando no garantiza que el servicio sea ininterrumpido o esté libre de errores. En la máxima medida permitida por la ley aplicable, Esplorando no será responsable de ningún daño directo, indirecto, incidental o consecuente derivado del uso de la Aplicación o de la confianza en la información proporcionada por la IA (incluidos, entre otros, interrupciones de viaje, conexiones perdidas, cierres de museos o errores en los itinerarios).',
+    s7Title: '7. Ley Aplicable y Jurisdicción',
+    s7P1: 'Estos términos se rigen por la <strong>Ley Italiana</strong>. Cualquier disputa que surja de o en relación con este Contrato estará sujeta a la jurisdicción exclusiva de los <strong>Tribunales de Milán (Italia)</strong>, excepto en los casos en que las leyes de protección al consumidor exijan la jurisdicción del lugar de residencia del consumidor.',
+    s8Title: '8. Información de Contacto',
+    s9Title: '9. Cláusulas Adicionales para Usuarios de Apple (iOS)',
+    s9P1: 'Si la Aplicación se descarga desde Apple App Store, el Usuario reconoce y acepta que: (a) Este Contrato se celebra únicamente entre el Usuario y Esplorando, y no con Apple. Esplorando es el único responsable de la Aplicación y su contenido. (b) Apple no tiene obligación alguna de prestar servicios de mantenimiento y soporte con respecto a la Aplicación. (c) En caso de que la Aplicación no cumpla con alguna garantía aplicable, el Usuario podrá notificarlo a Apple y Apple le reembolsará el precio de compra de la Aplicación. En la máxima medida permitida por la ley aplicable, Apple no tendrá ninguna otra obligación de garantía con respecto a la Aplicación. (d) Esplorando, y no Apple, es responsable de atender cualquier reclamación del Usuario o de terceros relacionada con la Aplicación. (e) El Usuario declara y garantiza que no se encuentra en un país sujeto a embargo ni en listas restringidas. (f) Apple y las filiales de Apple son terceros beneficiarios de este Contrato y tienen derecho a hacerlo cumplir frente al Usuario.',
+    s10Title: '10. Cláusulas Adicionales para Usuarios de Google Play (Android)',
+    s10P1: 'Si la Aplicación se descarga desde Google Play Store, el Usuario reconoce y acepta que: (a) Este Contrato se celebra únicamente entre el Usuario y Esplorando, y no con Google LLC o sus filiales ("Google"). Esplorando es el único responsable de la Aplicación y su contenido. (b) Google no es responsable de proporcionar servicios de mantenimiento y soporte para la Aplicación. (c) En la máxima medida permitida por la ley aplicable, Google no tiene ninguna obligación de garantía con respecto a la Aplicación, y cualquier solicitud de reembolso o soporte del producto debe dirigirse directamente a Esplorando o a través de los mecanismos de reembolso de Google Play según lo definido por las políticas de Google Play. (d) Esplorando, y no Google, es responsable de atender cualquier reclamación del Usuario o de terceros relacionada con la Aplicación o con la posesión y/o el uso de la Aplicación por parte del Usuario.',
+  },
+  fr: {
+    payoff: 'Les villes d\'art dévoilées',
+    title: 'Esplorando - Conditions Générales d’Utilisation et de Vente (CLUF)',
+    desc: 'Conditions Générales d’Utilisation et de Vente (CLUF) d’Esplorando',
+    updated: 'Dernière mise à jour : 3 décembre 2026',
+    heading: 'Conditions Générales d’Utilisation et de Vente (CLUF)',
+    s1Title: '1. Introduction',
+    s1Body: 'Le présent Contrat de Licence Utilisateur Final (« Contrat » ou « CLUF ») établit les conditions de licence et d’utilisation de l’application <strong>Esplorando</strong> (ci-après « Application »), fournie par <strong>Dante AI S.r.l.</strong> (ci-après « Concédant »), société à responsabilité limitée dont le siège social est situé Via Bocchetto, 6, 20123 Milan, Italie, n° de TVA 03341790594.',
+    noticeNote: '⚠️ <strong>Remarque importante :</strong> Pour en savoir plus sur l’utilisation des données personnelles, veuillez consulter la <a href="/fr/legal/privacy-app/">Politique de Confidentialité</a>.',
+    noticeMinors: 'Les mineurs de moins de 18 ans ne sont pas autorisés à acheter ou à accéder aux fonctionnalités Premium sans la supervision d’un parent ou d’un tuteur légal.',
+    noticeAccept: '<strong>EN TÉLÉCHARGEANT, EN ACCÉDANT À OU EN UTILISANT L’APPLICATION, L’UTILISATEUR ACCEPTE D’ÊTRE LIÉ PAR LES PRÉSENTES CONDITIONS.</strong> SI VOUS N’ACCEPTEZ PAS CES CONDITIONS, VOUS N’ÊTES PAS AUTORISÉ À UTILISER L’APPLICATION.',
+    s2Title: '2. Accès, Compte et Fonctionnalités IA',
+    s2Intro: 'L’Utilisateur est responsable de la sécurité de ses identifiants de connexion.',
+    s2Li1: '<strong>Fonctionnalités Premium (City Pass) :</strong> L’achat d’un City Pass débloque des fonctionnalités avancées telles que des itinéraires illimités générés par l’assistant IA, des audioguides complets et des catégories spéciales (par exemple, « Trésors Cachés »).',
+    s2Li2: '<strong>Clause de non-responsabilité IA et Traitement par une IA Tierce :</strong> L’Application utilise un assistant d’Intelligence Artificielle (« Dante ») propulsé par <strong>Google LLC (Google Gemini API)</strong> combiné aux bases de données culturelles d’Esplorando pour générer des itinéraires, reconnaître des monuments et répondre aux questions. Avant qu’une requête, une image ou un document ne soit envoyé à Google Gemini API, le consentement explicite de l’Utilisateur est demandé dans l’application, comme détaillé dans notre <a href="/fr/legal/privacy/">Politique de Confidentialité</a>. Bien qu’Esplorando s’efforce d’assurer l’exactitude des données, <strong>l’IA peut générer des informations imprécises, incomplètes ou obsolètes.</strong> L’Utilisateur reconnaît que l’IA est un outil d’aide et s’engage à vérifier les informations essentielles (horaires d’ouverture, tarifs des billets, etc.) auprès de sources officielles avant de voyager.',
+    s3Title: '3. Comportement de l’Utilisateur et Politique de « Tolérance Zéro »',
+    s3P1: 'Il est strictement interdit d’utiliser l’Application pour : (a) Générer, partager ou demander du contenu illégal, diffamatoire, obscène, offensant, raciste ou incitant à la haine ou à la violence. (b) Tenter de manipuler l’IA (« prompt injection ») afin de générer du contenu incompatible avec la vocation touristique de l’Application. (c) Violer les droits de propriété intellectuelle ou la vie privée d’autrui.',
+    s3P2: '<strong>Politique de Tolérance Zéro :</strong> Esplorando se réserve le droit de <strong>suspendre ou de bannir immédiatement</strong> le compte de tout Utilisateur qui enfreint ces règles ou utilise le chatbot de manière abusive, sans préavis. Les utilisateurs peuvent signaler tout contenu inapproprié via la fonction « Signaler » intégrée à l’Application ; ces signalements seront examinés et traités sous 24 heures.',
+    s4Title: '4. Propriété Intellectuelle',
+    s4P1: 'Tous les droits relatifs à l’Application, y compris, sans s’y limiter, les textes, graphismes, codes logiciels, algorithmes d’IA, audioguides et vidéos, sont la propriété exclusive d’Esplorando ou de ses concédants. L’Utilisateur ne bénéficie que d’une licence limitée, non exclusive et non transférable d’utilisation de l’Application à des fins personnelles et non commerciales.',
+    s5Title: '5. Paiements, Services Tiers et Remboursements',
+    s5Intro: 'L’Application propose différents modes d’achat :',
+    s5Li1: '<strong>(a) Achats Intégrés (App Stores) :</strong> Les abonnements ou contenus numériques achetés directement via l’Apple App Store ou le Google Play Store sont soumis exclusivement aux conditions et politiques de paiement, de renouvellement et de remboursement des boutiques respectives. Esplorando n’est pas habilité à émettre des remboursements directs pour ces transactions.',
+    s5Li2: '<strong>(b) Achats Directs :</strong> Les billets pour des musées, événements ou services spécifiques achetés directement dans Esplorando sont traités via une plateforme de paiement sécurisée du prestataire. Dans ce cas, Dante AI S.r.l. agit en qualité de revendeur.<br><strong>Droit de Rétractation :</strong> Conformément aux lois applicables sur la protection des consommateurs (par ex. Directive UE 2011/83/UE), <strong>le droit de rétractation est exclu</strong> pour la fourniture de services de loisirs lorsque le contrat prévoit une date ou une période d’exécution spécifique (par ex. billets datés). Par conséquent, ces achats sont <strong>non remboursables</strong>, sauf annulation de l’événement par l’organisateur.',
+    s5Li3: '<strong>(c) Services Affiliés :</strong> Certains liens ou sections de l’Application redirigent les utilisateurs vers des plateformes externes (par ex. Viator) pour l’achat de visites et d’activités. Dans ces cas, le contrat est conclu <strong>exclusivement entre l’Utilisateur et la plateforme tierce</strong>. Esplorando décline toute responsabilité quant à la fourniture, l’annulation ou le remboursement de ces services.',
+    s6Title: '6. Limitation de Responsabilité',
+    s6P1: 'L’Application est fournie « en l’état » et « selon disponibilité ». Esplorando ne garantit pas que le service sera ininterrompu ou exempt d’erreurs. Dans toute la mesure permise par la loi applicable, Esplorando ne saurait être tenue responsable des dommages directs, indirects, accessoires ou consécutifs résultant de l’utilisation de l’Application ou de la confiance accordée aux informations fournies par l’IA (y compris, sans s’y limiter, les perturbations de voyage, correspondances manquées, fermetures de musées ou erreurs d’itinéraires).',
+    s7Title: '7. Droit Applicable et Juridiction Compétente',
+    s7P1: 'Les présentes conditions sont régies par le <strong>Droit Italien</strong>. Tout litige découlant du présent Contrat ou lié à celui-ci sera soumis à la compétence exclusive du <strong>Tribunal de Milan (Italie)</strong>, sauf lorsque les lois de protection des consommateurs imposent la compétence du lieu de résidence du consommateur.',
+    s8Title: '8. Coordonnées',
+    s9Title: '9. Clauses Supplémentaires pour les Utilisateurs Apple (iOS)',
+    s9P1: 'Si l’Application est téléchargée depuis l’Apple App Store, l’Utilisateur reconnaît et accepte que : (a) Le présent Contrat est conclu uniquement entre l’Utilisateur et Esplorando, et non avec Apple. Esplorando est seule responsable de l’Application et de son contenu. (b) Apple n’a aucune obligation de fournir des services de maintenance et d’assistance concernant l’Application. (c) En cas de non-conformité de l’Application à toute garantie applicable, l’Utilisateur peut en informer Apple, qui lui remboursera le prix d’achat de l’Application. Dans toute la mesure permise par la loi applicable, Apple n’aura aucune autre obligation de garantie concernant l’Application. (d) Esplorando, et non Apple, est responsable du traitement de toute réclamation de l’Utilisateur ou d’un tiers relative à l’Application. (e) L’Utilisateur déclare et garantit qu’il ne se trouve pas dans un pays sous embargo ni sur une liste de restrictions. (f) Apple et ses filiales sont des tiers bénéficiaires du présent Contrat et ont le droit de le faire appliquer à l’encontre de l’Utilisateur.',
+    s10Title: '10. Clauses Supplémentaires pour les Utilisateurs Google Play (Android)',
+    s10P1: 'Si l’Application est téléchargée depuis le Google Play Store, l’Utilisateur reconnaît et accepte que : (a) Le présent Contrat est conclu uniquement entre l’Utilisateur et Esplorando, et non avec Google LLC ou ses sociétés affiliées (« Google »). Esplorando est seule responsable de l’Application et de son contenu. (b) Google n’est pas tenue de fournir des services de maintenance et d’assistance pour l’Application. (c) Dans toute la mesure permise par la loi applicable, Google n’a aucune obligation de garantie concernant l’Application, et toute demande de remboursement ou d’assistance produit doit être adressée directement à Esplorando ou via les mécanismes de remboursement de Google Play définis par les politiques de Google Play. (d) Esplorando, et non Google, est responsable du traitement de toute réclamation de l’Utilisateur ou d’un tiers relative à l’Application ou à la possession et/ou l’utilisation de l’Application par l’Utilisateur.',
+  },
+  de: {
+    payoff: 'Kunststädte, neu entdeckt',
+    title: 'Esplorando - Nutzungs- und Verkaufsbedingungen (EULA)',
+    desc: 'Nutzungs- und Verkaufsbedingungen (EULA) für Esplorando',
+    updated: 'Zuletzt aktualisiert: 3. Dezember 2026',
+    heading: 'Nutzungs- und Verkaufsbedingungen (EULA)',
+    s1Title: '1. Einleitung',
+    s1Body: 'Dieser Endbenutzer-Lizenzvertrag („Vertrag“ oder „EULA“) legt die Lizenz- und Nutzungsbedingungen für die Anwendung <strong>Esplorando</strong> (nachfolgend „Anwendung“) fest, die von der <strong>Dante AI S.r.l.</strong> (nachfolgend „Lizenzgeber“), einer Gesellschaft mit beschränkter Haftung mit Sitz in Via Bocchetto, 6, 20123 Mailand, Italien, USt-IdNr. 03341790594, bereitgestellt wird.',
+    noticeNote: '⚠️ <strong>Bitte beachten Sie:</strong> Weitere Informationen zur Verwendung personenbezogener Daten finden Sie in unserer <a href="/de/legal/privacy-app/">Datenschutzerklärung</a>.',
+    noticeMinors: 'Minderjährigen unter 18 Jahren ist es nicht gestattet, ohne Aufsicht eines Elternteils oder Erziehungsberechtigten Premium-Funktionen zu erwerben oder darauf zuzugreifen.',
+    noticeAccept: '<strong>DURCH DAS HERUNTERLADEN, DEN ZUGRIFF AUF ODER DIE NUTZUNG DER ANWENDUNG ERKLÄRT SICH DER NUTZER MIT DIESEN BEDINGUNGEN EINVERSTANDEN.</strong> WENN SIE DIESE BEDINGUNGEN NICHT AKZEPTIEREN, SIND SIE NICHT BERECHTIGT, DIE ANWENDUNG ZU NUTZEN.',
+    s2Title: '2. Zugang, Konto und KI-Funktionen',
+    s2Intro: 'Der Nutzer ist für die Sicherheit seiner Zugangsdaten verantwortlich.',
+    s2Li1: '<strong>Premium-Funktionen (City Pass):</strong> Der Kauf eines City Pass schaltet erweiterte Funktionen frei, wie z. B. unbegrenzte vom KI-Assistenten erstellte Reiserouten, vollständige Audioguides und spezielle Kategorien (z. B. „Geheimtipps“).',
+    s2Li2: '<strong>KI-Haftungsausschluss &amp; KI-Verarbeitung durch Drittanbieter:</strong> Die Anwendung nutzt einen Assistenten für Künstliche Intelligenz („Dante“), der von <strong>Google LLC (Google Gemini API)</strong> in Kombination mit den kuratierten Kulturdatenbanken von Esplorando betrieben wird, um Reiserouten zu erstellen, Sehenswürdigkeiten zu erkennen und Fragen zu beantworten. Bevor eine Eingabe, ein Bild oder ein Dokument an die Google Gemini API gesendet wird, wird der Nutzer in der App um seine ausdrückliche Einwilligung gebeten, wie in unserer <a href="/de/legal/privacy/">Datenschutzerklärung</a> beschrieben. Obwohl Esplorando sich um Genauigkeit bemüht, <strong>kann die KI ungenaue, unvollständige oder veraltete Informationen generieren.</strong> Der Nutzer erkennt an, dass die KI ein Hilfsmittel ist, und verpflichtet sich, wichtige Informationen (z. B. Öffnungszeiten, Ticketpreise) vor Reiseantritt über offizielle Quellen zu überprüfen.',
+    s3Title: '3. Nutzerverhalten und „Null-Toleranz“-Richtlinie',
+    s3P1: 'Es ist strengstens untersagt, die Anwendung zu nutzen, um: (a) Illegale, verleumderische, obszöne, beleidigende, rassistische Inhalte oder Inhalte, die zu Hass oder Gewalt aufstacheln, zu generieren, zu teilen oder anzufordern. (b) Zu versuchen, die KI zu manipulieren („Prompt Injection“), um Inhalte zu erzeugen, die nicht mit dem touristischen Zweck der App vereinbar sind. (c) Geistige Eigentumsrechte oder die Privatsphäre Dritter zu verletzen.',
+    s3P2: '<strong>Null-Toleranz-Richtlinie:</strong> Esplorando behält sich das Recht vor, das Konto jedes Nutzers, der gegen diese Regeln verstößt oder den Chatbot missbräuchlich verwendet, <strong>sofort und ohne vorherige Ankündigung zu sperren oder zu löschen</strong>. Nutzer können unangemessene Inhalte über die entsprechende Funktion „Melden“ in der App melden; solche Meldungen werden innerhalb von 24 Stunden geprüft und bearbeitet.',
+    s4Title: '4. Geistiges Eigentum',
+    s4P1: 'Alle Rechte an der Anwendung, einschließlich, aber nicht beschränkt auf Texte, Grafiken, Softwarecode, KI-Algorithmen, Audioguides und Videos, sind ausschließliches Eigentum von Esplorando oder seinen Lizenzgebern. Dem Nutzer wird lediglich eine beschränkte, nicht-exklusive, nicht übertragbare Lizenz zur Nutzung der Anwendung für persönliche, nicht-kommerzielle Zwecke gewährt.',
+    s5Title: '5. Zahlungen, Drittanbieterdienste und Rückerstattungen',
+    s5Intro: 'Die Anwendung bietet verschiedene Kaufmethoden an:',
+    s5Li1: '<strong>(a) In-App-Käufe (App Stores):</strong> Abonnements oder digitale Inhalte, die direkt über den Apple App Store oder Google Play Store erworben werden, unterliegen ausschließlich den Zahlungs-, Verlängerungs- und Rückerstattungsbedingungen der jeweiligen Stores. Esplorando ist nicht befugt, direkte Rückerstattungen für diese Transaktionen vorzunehmen.',
+    s5Li2: '<strong>(b) Direktkäufe:</strong> Tickets für Museen, Veranstaltungen oder bestimmte Dienstleistungen, die direkt in Esplorando erworben werden, werden über eine sichere Zahlungsplattform des Anbieters abgewickelt. In diesem Fall handelt Dante AI S.r.l. als Wiederverkäufer.<br><strong>Widerrufsrecht:</strong> Gemäß den geltenden Verbraucherschutzgesetzen (z. B. EU-Richtlinie 2011/83/EU) <strong>ist das Widerrufsrecht ausgeschlossen</strong> für die Erbringung von Dienstleistungen im Zusammenhang mit Freizeitbetätigungen, wenn der Vertrag für die Erbringung einen spezifischen Termin oder Zeitraum vorsieht (z. B. datierte Tickets). Daher sind diese Käufe <strong>nicht erstattungsfähig</strong>, es sei denn, die Veranstaltung wird vom Veranstalter abgesagt.',
+    s5Li3: '<strong>(c) Partnerdienste:</strong> Einige Links oder Bereiche in der Anwendung leiten Nutzer zu externen Plattformen (z. B. Viator) für den Kauf von Touren und Aktivitäten weiter. In diesen Fällen kommt der Vertrag <strong>ausschließlich zwischen dem Nutzer und der Drittplattform</strong> zustande. Esplorando übernimmt keine Haftung für die Erbringung, Stornierung oder Rückerstattung solcher Dienstleistungen.',
+    s6Title: '6. Haftungsbeschränkung',
+    s6P1: 'Die Anwendung wird „wie besehen“ und „wie verfügbar“ bereitgestellt. Esplorando übernimmt keine Garantie dafür, dass der Dienst ununterbrochen oder fehlerfrei funktioniert. Soweit gesetzlich zulässig, haftet Esplorando nicht für direkte, indirekte, zufällige oder Folgeschäden, die sich aus der Nutzung der Anwendung oder dem Vertrauen auf die von der KI bereitgestellten Informationen ergeben (einschließlich, aber nicht beschränkt auf Reiseunterbrechungen, verpasste Anschlüsse, Museumsschließungen oder Fehler in Reiserouten).',
+    s7Title: '7. Anwendbares Recht und Gerichtsstand',
+    s7P1: 'Diese Bedingungen unterliegen dem <strong>Italienischen Recht</strong>. Alle Streitigkeiten aus oder im Zusammenhang mit diesem Vertrag unterliegen der ausschließlichen Zuständigkeit der <strong>Gerichte von Mailand (Italien)</strong>, außer in Fällen, in denen Verbraucherschutzgesetze zwingend den Gerichtsstand am Wohnsitz des Verbrauchers vorschreiben.',
+    s8Title: '8. Kontaktinformationen',
+    s9Title: '9. Zusätzliche Klauseln für Apple-Nutzer (iOS)',
+    s9P1: 'Wird die Anwendung aus dem Apple App Store heruntergeladen, erkennt der Nutzer an und stimmt zu, dass: (a) Dieser Vertrag ausschließlich zwischen dem Nutzer und Esplorando und nicht mit Apple geschlossen wird. Esplorando ist allein für die Anwendung und deren Inhalte verantwortlich. (b) Apple keinerlei Verpflichtung hat, Wartungs- und Supportleistungen für die Anwendung zu erbringen. (c) Sollte die Anwendung einer geltenden Garantie nicht entsprechen, kann der Nutzer Apple benachrichtigen, und Apple erstattet dem Nutzer den Kaufpreis der Anwendung. Soweit gesetzlich zulässig, übernimmt Apple keinerlei weitere Gewährleistungsverpflichtungen in Bezug auf die Anwendung. (d) Esplorando, und nicht Apple, ist für die Bearbeitung von Ansprüchen des Nutzers oder Dritter im Zusammenhang mit der Anwendung verantwortlich. (e) Der Nutzer sichert zu und gewährleistet, dass er sich nicht in einem Embargoland oder auf Sanktionslisten befindet. (f) Apple und die Tochtergesellschaften von Apple sind Drittbegünstigte dieses Vertrags und berechtigt, ihn gegenüber dem Nutzer durchzusetzen.',
+    s10Title: '10. Zusätzliche Klauseln für Google Play-Nutzer (Android)',
+    s10P1: 'Wird die Anwendung aus dem Google Play Store heruntergeladen, erkennt der Nutzer an und stimmt zu, dass: (a) Dieser Vertrag ausschließlich zwischen dem Nutzer und Esplorando und nicht mit Google LLC oder deren verbundenen Unternehmen („Google“) geschlossen wird. Esplorando ist allein für die Anwendung und deren Inhalte verantwortlich. (b) Google nicht für die Bereitstellung von Wartungs- und Supportleistungen für die Anwendung verantwortlich ist. (c) Soweit gesetzlich zulässig, übernimmt Google keinerlei Gewährleistungsverpflichtungen in Bezug auf die Anwendung, und alle Rückerstattungsanfragen oder Produktsupportanfragen sind direkt an Esplorando oder über die Rückerstattungsmechanismen von Google Play gemäß den Google Play-Richtlinien zu richten. (d) Esplorando, und nicht Google, ist für die Bearbeitung von Ansprüchen des Nutzers oder Dritter im Zusammenhang mit der Anwendung oder dem Besitz und/oder der Nutzung der Anwendung durch den Nutzer verantwortlich.',
+  },
+};
+
+const c = content[lang] || content.en;
+---
+
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{c.title}</title>
+  <meta name="description" content={c.desc}>
+  <link rel="stylesheet" href="/css/font.css">
+  <link rel="stylesheet" href="/css/animation.css">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link rel="stylesheet" href="/css/legal.css">
+</head>
+<body id="legal-page" class="overlay-card">
+  <main class="legal-card overlay-card">
+    <header class="legal-header">
+      <!--a href={`/${lang}/`} target="_top"-->
+        <img src={`/images/Logomark_claim_${lang}.svg`} alt={c.payoff} class="legal-logo" width="180" height="auto" />
+      <!--/a-->
+      <div>
+        <span class="legal-badge">{c.updated}</span>
+      </div>
+      <h1 class="legal-title">{c.heading}</h1>
+    </header>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s1Title}</h2>
+      <p set:html={c.s1Body} />
+      <div class="legal-notice-box">
+        <span set:html={c.noticeNote} /><br />
+        {c.noticeMinors}<br />
+        <span set:html={c.noticeAccept} />
+      </div>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s2Title}</h2>
+      <p>{c.s2Intro}</p>
+      <ul>
+        <li set:html={c.s2Li1} />
+        <li set:html={c.s2Li2} />
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s3Title}</h2>
+      <p>{c.s3P1}</p>
+      <p set:html={c.s3P2} />
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s4Title}</h2>
+      <p>{c.s4P1}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s5Title}</h2>
+      <p>{c.s5Intro}</p>
+      <ul>
+        <li set:html={c.s5Li1} />
+        <li set:html={c.s5Li2} />
+        <li set:html={c.s5Li3} />
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s6Title}</h2>
+      <p>{c.s6P1}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s7Title}</h2>
+      <p set:html={c.s7P1} />
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s8Title}</h2>
+      <p>
+        Dante AI S.r.l. Via Bocchetto, 6 20123 Milano, Italy<br>
+        Email: <a href="mailto:dante@esplorando.ai">dante@esplorando.ai</a>
+      </p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s9Title}</h2>
+      <p>{c.s9P1}</p>
+    </section>
+
+    <section class="legal-section">
+      <h2 class="section-title">{c.s10Title}</h2>
+      <p>{c.s10P1}</p>
+    </section>
+  </main>
+</body>
+</html>

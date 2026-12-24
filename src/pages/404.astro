@@ -1,0 +1,187 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="404 · Page Not Found · Esplorando"
+  description="Page not found"
+  lang="en"
+  canonicalPath="/404/"
+  alternatePath="/404/"
+  splitLayout={true}
+  splitImage="/images/404.jpg"
+>
+  <section class="container ng-status-page">
+    <div class="ng-status-card">
+      <span class="ng-card-eyebrow">Error 404</span>
+      <h1 class="ng-section-title" id="nf-title" style="margin-top:0.5rem;">Page Not Found</h1>
+      <p class="ng-status-text" id="nf-text">
+        Sorry, the page you are looking for doesn't exist or has been moved.
+      </p>
+
+      <!-- Campo di ricerca prima del Torna alla Home -->
+      <form id="nf-search-form" class="ng-status-search-form" action="/en/esplora/" method="GET">
+        <input
+          type="search"
+          id="nf-search-input"
+          name="q"
+          class="ng-status-search-input"
+          placeholder="Search cities, itineraries, places..."
+          aria-label="Search"
+        />
+        <button type="submit" id="nf-search-btn" class="ng-status-search-btn">Search</button>
+      </form>
+
+      <a href="/en/" id="nf-btn" class="ng-status-btn">Back to Home Page</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  .ng-status-page {
+    max-width: 820px;
+    padding-top: 4rem;
+    padding-bottom: 5rem;
+  }
+  .ng-status-card {
+    background: var(--bg-primary, #ffffff);
+    border: 1px solid var(--border-secondary, #eaecf0);
+    border-radius: 8px;
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+  .ng-status-text {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin: 1rem auto 1.75rem;
+    max-width: 520px;
+  }
+  .ng-status-search-form {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 460px;
+    margin: 0 auto 1.5rem;
+  }
+  .ng-status-search-input {
+    flex: 1;
+    padding: 0.8rem 1rem;
+    border-radius: 6px;
+    border: 1px solid #d0d5dd;
+    background: #f8f9fa;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .ng-status-search-input:focus {
+    background: #ffffff;
+    border-color: var(--bg-accent-solid, #40e0d0);
+  }
+  .ng-status-search-btn {
+    padding: 0.8rem 1.25rem;
+    border-radius: 6px;
+    border: 1px solid #d0d5dd;
+    background: #ffffff;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .ng-status-search-btn:hover {
+    background: #f2f4f7;
+  }
+  .ng-status-btn {
+    display: inline-block;
+    padding: 0.85rem 1.75rem;
+    border-radius: 6px;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    background-color: var(--bg-accent-solid, #40e0d0);
+    color: #1a5a53;
+    text-decoration: none;
+    transition: background-color 0.2s, transform 0.15s;
+  }
+  .ng-status-btn:hover {
+    background-color: #36cbbe;
+    transform: translateY(-1px);
+  }
+  @media (max-width: 520px) {
+    .ng-status-search-form {
+      flex-direction: column;
+    }
+    .ng-status-search-btn,
+    .ng-status-btn {
+      width: 100%;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const copy = {
+      it: {
+        title: 'Pagina non trovata',
+        text: 'Ci spiace ma la pagina che stai cercando non esiste o è stata spostata.',
+        btn: 'Torna alla Home',
+        placeholder: 'Cerca città, itinerari, luoghi...',
+        searchBtn: 'Cerca',
+      },
+      en: {
+        title: 'Page Not Found',
+        text: "Sorry, the page you are looking for doesn't exist or has been moved.",
+        btn: 'Back to Home Page',
+        placeholder: 'Search cities, itineraries, places...',
+        searchBtn: 'Search',
+      },
+      es: {
+        title: 'Página no encontrada',
+        text: 'Lo sentimos, la página que buscas no existe o ha sido movida.',
+        btn: 'Volver al inicio',
+        placeholder: 'Buscar ciudades, itinerarios, lugares...',
+        searchBtn: 'Buscar',
+      },
+      fr: {
+        title: 'Page introuvable',
+        text: "Désolé, la page que vous recherchez n'existe pas ou a été déplacée.",
+        btn: "Retour à l'accueil",
+        placeholder: 'Rechercher villes, itinéraires, lieux...',
+        searchBtn: 'Rechercher',
+      },
+      de: {
+        title: 'Seite nicht gefunden',
+        text: 'Entschuldigung, die gesuchte Seite existiert nicht oder wurde verschoben.',
+        btn: 'Zur Startseite',
+        placeholder: 'Städte, Routen, Orte suchen...',
+        searchBtn: 'Suchen',
+      },
+    };
+
+    const seg = (window.location.pathname.split('/')[1] || '').toLowerCase();
+    const saved = (localStorage.getItem('esplorando_lang') || '').toLowerCase();
+    const lang = copy[seg] ? seg : (copy[saved] ? saved : 'en');
+    const c = copy[lang];
+
+    const t = document.getElementById('nf-title');
+    const p = document.getElementById('nf-text');
+    const b = document.getElementById('nf-btn');
+    const f = document.getElementById('nf-search-form');
+    const i = document.getElementById('nf-search-input');
+    const sb = document.getElementById('nf-search-btn');
+
+    if (t) t.textContent = c.title;
+    if (p) p.textContent = c.text;
+    if (b) {
+      b.textContent = c.btn;
+      b.setAttribute('href', '/' + lang + '/');
+    }
+    if (f) f.setAttribute('action', '/' + lang + '/esplora/');
+    if (i) i.setAttribute('placeholder', c.placeholder);
+    if (sb) sb.textContent = c.searchBtn;
+  })();
+</script>
