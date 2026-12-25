@@ -12,30 +12,30 @@ function cleanTruncate(text: string, maxLen: number): string {
   return (lastSpace > 40 ? cut.slice(0, lastSpace) : cut) + '…';
 }
 
-export function buildHomeSeo(lang: Lang) {
+export function buildHomeSeo(lang: Lang) { 
   const copy: Record<Lang, { title: string; description: string }> = {
     it: {
-      title: 'Esplorando · Guida culturale intelligente alle città d’arte',
+      title: 'Esplorando · Ti sveliamo le città d\'arte.',
       description:
         'Scopri le città d’arte con audioguide immersive, gemme nascoste e itinerari d\'autore.',
     },
     en: {
-      title: 'Esplorando · Smart Cultural Travel Guide to cities of art',
+      title: 'Esplorando · Cities of art unveiled',
       description:
         'Explore cities of art with immersive audio guides, hidden gems, and curated itineraries.',
     },
     es: {
-      title: 'Esplorando · Guía cultural inteligente de ciudades de arte',
+      title: 'Esplorando · Ciudades de arte reveladas',
       description:
         'Descubre las ciudades de arte con audioguías inmersivas, joyas ocultas y itinerarios de autor.',
     },
     fr: {
-      title: 'Esplorando · Guide culturel intelligent des villes d’art',
+      title: 'Esplorando · Les villes d\'art dévoilées',
       description:
         'Explorez les villes d’art avec des audioguides immersifs, des trésors cachés et des itinéraires sur mesure.',
     },
     de: {
-      title: 'Esplorando · Intelligenter Kulturreiseführer für Kunststädte',
+      title: 'Esplorando · Kunststädte, neu entdeckt',
       description:
         'Entdecke Kunststädte mit immersiven Audioguides, versteckten Juwelen und kuratierten Routen.',
     },

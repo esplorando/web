@@ -551,7 +551,7 @@ const ui = getUiLabels(lang);
 
           {bottomGridPois.length > 5 && (
             <div id="pois-load-more-wrap" class="ng-load-more-wrap">
-              <button type="button" id="btn-load-more-city-pois" class="ng-load-more-btn">
+              <button type="button" id="btn-load-more-city-pois" class="btn-secondary">
                 {ui.loadMoreLabel}
               </button>
             </div>
@@ -812,105 +812,7 @@ const ui = getUiLabels(lang);
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 1.35rem;
     }
-    .ng-mosaic-poi-item {
-      grid-column: span 2;
-      background: #ffffff;
-      border: 1px solid var(--border-secondary);
-      border-radius: 6px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    }
-    .ng-mosaic-poi-item:hover {
-      transform: translateY(-3px);
-      border-color: var(--turquoise-400);
-      box-shadow: 0 10px 24px rgba(10, 13, 18, 0.08);
-    }
-    .ng-mosaic-poi-media {
-      position: relative;
-      width: 100%;
-      height: 195px;
-      overflow: hidden;
-      background: var(--bg-tertiary);
-    }
-    .ng-mosaic-poi-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.35s ease;
-    }
-    .ng-mosaic-poi-item:hover .ng-mosaic-poi-media img {
-      transform: scale(1.04);
-    }
-    .ng-mosaic-poi-overlay {
-      display: none;
-    }
-    .ng-mosaic-poi-meta {
-      padding: 1rem 1.1rem 1.2rem;
-    }
-    .ng-clean-poi-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-bottom: 0.35rem;
-    }
-    .ng-clean-poi-tag {
-      font-family: var(--font-display);
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-brand-tertiary, #0e9384);
-    }
-    .ng-clean-poi-title {
-      font-family: var(--font-display);
-      font-size: 1.08rem;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--text-primary);
-      margin: 0;
-    }
-
-    .ng-mosaic-poi-item.is-featured-hero {
-      grid-column: span 4;
-      position: relative;
-      min-height: 320px;
-      border: none;
-      justify-content: flex-end;
-      background: var(--bg-brand-section, #123e39);
-    }
-    .ng-mosaic-poi-item.is-featured-hero .ng-mosaic-poi-media {
-      position: absolute;
-      inset: 0;
-      height: 100%;
-    }
-    .ng-mosaic-poi-item.is-featured-hero .ng-mosaic-poi-overlay {
-      display: block;
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        180deg,
-        rgba(12, 36, 33, 0.08) 35%,
-        rgba(12, 36, 33, 0.88) 100%
-      );
-    }
-    .ng-mosaic-poi-item.is-featured-hero .ng-mosaic-poi-meta {
-      position: relative;
-      z-index: 2;
-      padding: 1.65rem;
-    }
-    .ng-mosaic-poi-item.is-featured-hero .ng-clean-poi-tag {
-      color: var(--bg-accent-solid, #40e0d0);
-    }
-    .ng-mosaic-poi-item.is-featured-hero .ng-clean-poi-title {
-      font-size: 1.55rem;
-      line-height: 1.2;
-      color: #ffffff;
-    }
+    
 
     /* 4. MAPBOX PINS & POPUP */
     @keyframes pinFadeCascade {

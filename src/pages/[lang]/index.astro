@@ -376,7 +376,7 @@ const ui = getUiLabels(lang);
               <button
                 type="button"
                 id="ng-load-more-cities"
-                class="ng-load-more-btn"
+                class="btn-secondary"
                 data-has-more-cities={hasMoreThan10Cities ? 'true' : 'false'}
                 data-explore-url={exploreAllCitiesUrl}
                 data-explore-label={exploreAllCitiesText}
@@ -384,7 +384,7 @@ const ui = getUiLabels(lang);
                 {t(lang, 'Tickets.Show_more', undefined, 'Mostra altro')}
               </button>
             ) : (
-              <a href={exploreAllCitiesUrl} class="ng-load-more-btn" style="text-decoration:none;">
+              <a href={exploreAllCitiesUrl} class="btn-secondary" style="text-decoration:none;">
                 {exploreAllCitiesText}
               </a>
             )}
@@ -596,7 +596,7 @@ const ui = getUiLabels(lang);
             <button
               type="button"
               id="ng-load-more-pois"
-              class="ng-load-more-btn"
+              class="btn-secondary"
               data-has-more-pois={hasMoreThan20Pois ? 'true' : 'false'}
               data-explore-url={exploreAllPoisUrl}
               data-explore-label={viewAllResultsText}

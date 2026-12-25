@@ -90,12 +90,12 @@ const labels: Record<Lang, LabelSet> = {
       'Siamo felici di rispondere alle tue richieste. Utilizza i recapiti qui sotto oppure compila il modulo.',
     addressCardTitle: 'Sede legale',
     addressCardCountry: 'Italia',
-    deleteCardTitle: 'Account e dati (App Esplorando)',
+    deleteCardTitle: 'Profilo e dati (App Esplorando)',
     deleteCardText:
-      'Puoi eliminare in qualsiasi momento il tuo account Esplorando (sviluppata da Dante AI S.r.l.) e i relativi dati personali:',
+      'Puoi eliminare in qualsiasi momento il tuo account nell\'app Esplorando (sviluppata da Dante AI S.r.l.) e i relativi dati personali:',
     deleteCardSteps: [
-      'Direttamente dall’app Esplorando: accedi al tuo Profilo >> Modifica profilo >> Elimina account.',
-      'Da questa pagina web: compila il modulo qui sotto selezionando “Eliminazione account” come motivo e inserendo l’indirizzo email associato all’account.',
+      'Accedi al tuo Profilo >> Modifica profilo >> Elimina.',
+      'In alternativa, da questa pagina web compilando il modulo: seleziona “Eliminazione account come motivo e inserisci l’indirizzo email associato.',
     ],
     deleteCardRetention:
       'Con l’eliminazione vengono rimossi definitivamente i dati del profilo e la cronologia associata. Eventuali dati necessari per obblighi fiscali, legali o di sicurezza saranno conservati solo per il periodo previsto dalla normativa vigente.',
@@ -528,23 +528,50 @@ const lbl = labels[lang] || labels.en;
           Dante AI srl<br />
           via Bocchetto, 6<br />
           20123 Milano ({lbl.addressCardCountry})<br />
-            <a
-              href="#contact-email"
-              class="js-obfuscated-email"
-              data-u={emailUser}
-              data-d={emailDomain}
-            >
-              <span class="js-email-label"></span>
-            </a>
+          <a
+            href="#contact-email"
+            class="js-obfuscated-email"
+            data-u={emailUser}
+            data-d={emailDomain}
+          >
+            <span class="js-email-label"></span>
+          </a>
         </p>
+        <div id="delete-account-trigger-wrap" class="ng-delete-link-wrap">
+          <button
+            type="button"
+            id="open-delete-modal-btn"
+            class="btn-secondary"
+          >
+            {lbl.deleteCardTitle}
+          </button>
+        </div>
       </div>
 
-      <!-- CARD ELIMINAZIONE ACCOUNT (SOLO VARIANTE GENERICA - GOOGLE PLAY COMPLIANCE) -->
-      <div id="delete-account-card" class="ng-address-card ng-delete-account-card">
+    </div>
+
+    <!-- MODALE ELIMINAZIONE ACCOUNT (SOLO VARIANTE GENERICA - GOOGLE PLAY COMPLIANCE) -->
+    <div
+      id="delete-account-modal"
+      class="ng-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-modal-title"
+      hidden
+    >
+      <div class="ng-modal-card">
+        <button
+          type="button"
+          id="close-delete-modal-btn"
+          class="ng-modal-close"
+          aria-label="Chiudi"
+        >
+          ×
+        </button>
         <div class="ng-address-icon" aria-hidden="true">
-          <img src="/images/ico_div.png" width="48" alt={lbl.addressCardTitle} />
+          <img src="/images/ico_div.png" width="48" alt={lbl.deleteCardTitle} />
         </div>
-        <h2 class="ng-address-title">{lbl.deleteCardTitle}</h2>
+        <h2 id="delete-modal-title" class="ng-address-title">{lbl.deleteCardTitle}</h2>
         <p class="ng-address-text">{lbl.deleteCardText}</p>
         <ul class="ng-delete-account-list">
           {lbl.deleteCardSteps.map((step) => (
@@ -718,7 +745,7 @@ const lbl = labels[lang] || labels.en;
           <button
             id="go-back-btn"
             type="button"
-            class="ng-load-more-btn"
+            class="btn-secondary"
             data-fallback-href={`/${lang}/`}
           >
             {lbl.backBtn}
@@ -736,7 +763,7 @@ const lbl = labels[lang] || labels.en;
       <h2 class="ng-thank-you-title">{lbl.thankYouTitle}</h2>
       <p id="thank-you-text" class="ng-thank-you-text">{lbl.thankYouGeneralText}</p>
       <div class="ng-thank-you-actions">
-        <a href={`/${lang}/`} class="ng-load-more-btn ng-btn-link-secondary">
+        <a href={`/${lang}/`} class="btn-secondary ng-btn-link-secondary">
           {lbl.backHome}
         </a>
         <button id="send-another-btn" type="button" class="ng-submit-btn ng-btn-auto">
@@ -1062,7 +1089,39 @@ const lbl = labels[lang] || labels.en;
     const header = document.getElementById('contact-header');
     const badgeText = document.getElementById('contact-badge-text');
     const addressCard = document.getElementById('address-card');
-    const deleteAccountCard = document.getElementById('delete-account-card');
+    const deleteAccountTriggerWrap = document.getElementById('delete-account-trigger-wrap');
+    const openDeleteModalBtn = document.getElementById('open-delete-modal-btn');
+    const deleteAccountModal = document.getElementById('delete-account-modal');
+    const closeDeleteModalBtn = document.getElementById('close-delete-modal-btn');
+
+    const closeDeleteModal = () => {
+      if (!deleteAccountModal) return;
+      deleteAccountModal.hidden = true;
+      document.body.style.overflow = '';
+    };
+
+    const openDeleteModal = () => {
+      if (!deleteAccountModal) return;
+      deleteAccountModal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    };
+
+    if (openDeleteModalBtn) {
+      openDeleteModalBtn.addEventListener('click', openDeleteModal);
+    }
+    if (closeDeleteModalBtn) {
+      closeDeleteModalBtn.addEventListener('click', closeDeleteModal);
+    }
+    if (deleteAccountModal) {
+      deleteAccountModal.addEventListener('click', (e) => {
+        if (e.target === deleteAccountModal) closeDeleteModal();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && deleteAccountModal && !deleteAccountModal.hidden) {
+        closeDeleteModal();
+      }
+    });
     const titleEl = document.getElementById('contact-title');
     const introEl = document.getElementById('contact-intro');
     const formSubject = document.getElementById('form-subject');
@@ -1134,7 +1193,7 @@ const lbl = labels[lang] || labels.en;
     if (isPartner) {
       if (badgeText) badgeText.textContent = lbl.partnerBadge;
       if (addressCard) addressCard.hidden = true;
-      if (deleteAccountCard) deleteAccountCard.hidden = true;
+      if (deleteAccountTriggerWrap) deleteAccountTriggerWrap.hidden = true;
       if (titleEl) titleEl.textContent = lbl.partnerTitle;
       if (introEl) introEl.textContent = lbl.partnerIntro;
       if (formSubject) formSubject.value = 'Nuova richiesta Verified Partner - Esplorando';
@@ -1164,7 +1223,7 @@ const lbl = labels[lang] || labels.en;
     } else if (isInvestor) {
       if (badgeText) badgeText.textContent = lbl.investorBadge;
       if (addressCard) addressCard.hidden = true;
-      if (deleteAccountCard) deleteAccountCard.hidden = true;
+      if (deleteAccountTriggerWrap) deleteAccountTriggerWrap.hidden = true;
       if (titleEl) titleEl.textContent = lbl.investorTitle;
       if (introEl) introEl.textContent = lbl.investorIntro;
       if (formSubject) formSubject.value = 'Nuova richiesta Investor, Partnership & Media - Esplorando';

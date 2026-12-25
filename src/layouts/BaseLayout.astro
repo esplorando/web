@@ -361,7 +361,7 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
             {partnerLabel}
           </a>
 
-          <a href={`/${lang}/app/`} class="btn-secondary header-app-btn">
+          <a href={`/${lang}/app/`} class="btn-ghost header-app-btn">
             <!--span>Esplorando App</span-->
             <span class="header-app-btn-icons" aria-hidden="true">
               <img src="/images/ico_ios.png" alt="" />
@@ -483,8 +483,8 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
           </div>
 
           <div style="padding-top:0.5rem;">
-            <a href={`/${lang}/app/`} class="btn-secondary header-app-btn" style="width:100%;justify-content:center;">
-              <span>Esplorando App</span>
+            <a href={`/${lang}/app/`} class="btn-ghost header-app-btn" style="width:100%;justify-content:center;">
+              <span class="btn-secondary header-app-btn">Esplorando App</span>
               <span class="header-app-btn-icons" aria-hidden="true">
                 <img src="/images/ico_ios.png" alt="" />
                 <img src="/images/ico_android.png" alt="" />
@@ -619,7 +619,6 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
                       <a
                         href={`/${lang}/legal/privacy/`}
                         onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/privacy/', this.textContent);`}
-                        style="text-decoration:underline;color:var(--text-primary);"
                       >
                         {ui.privacyLink}
                       </a>.
