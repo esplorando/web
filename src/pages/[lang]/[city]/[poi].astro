@@ -642,22 +642,6 @@ const ui = getUiLabels(lang);
       text-align: right;
     }
 
-    /* 2. CORPO ARTICOLO & SPALLA DESTRA */
-    .ng-article-wrapper {
-      padding-top: 2.75rem;
-      padding-bottom: 1.5rem;
-    }
-    .ng-article-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      gap: 3rem;
-      align-items: start;
-    }
-    .ng-article-main,
-    .ng-article-sidebar {
-      min-width: 0;
-    }
-
     .ng-practical-bar {
       display: flex;
       align-items: center;
@@ -754,39 +738,6 @@ const ui = getUiLabels(lang);
       box-shadow: 0 2px 8px rgba(10, 13, 18, 0.12);
     }
 
-    /* 3. SEZIONE INFERIORE: MAPPA & GRIGLIA ALTRI POI */
-    .ng-bottom-section {
-      background: var(--bg-secondary, #f9fafb);
-      border-top: 1px solid var(--border-secondary);
-      padding: 3rem 0 3.75rem;
-    }
-    .ng-bottom-map-wrap {
-      margin-bottom: 2.75rem;
-    }
-    .ng-bottom-map-frame {
-      border-radius: var(--radius-md, 8px);
-      overflow: hidden;
-      border: 1px solid var(--border-secondary);
-      box-shadow: var(--shadow-sm);
-    }
-    #poi-detail-mapbox {
-      width: 100%;
-      height: 420px;
-    }
-    .ng-bottom-header {
-      margin-bottom: 1.5rem;
-    }
-    .ng-bottom-title {
-      font-family: var(--font-display);
-      font-size: 1.45rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-primary);
-      margin: 0;
-      padding-left: 0.85rem;
-      border-left: 4px solid var(--bg-accent-solid, #40e0d0);
-    }
     .ng-poi-filter-bar {
       margin-top: 1rem;
     }
@@ -805,12 +756,6 @@ const ui = getUiLabels(lang);
       display: flex;
       justify-content: center;
       margin-top: 2.25rem;
-    }
-
-    .ng-city-pois-mosaic {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 1.35rem;
     }
     
 
@@ -895,20 +840,6 @@ const ui = getUiLabels(lang);
     .popup-card-link:hover .popup-title {
       color: var(--text-brand-tertiary);
     }
-
-    #poi-gallery-track {
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-#poi-gallery-track.is-dragging {
-  cursor: grabbing;
-}
-#poi-gallery-track img {
-  -webkit-user-drag: none;
-  pointer-events: none;
-}
 
     /* 5. RESPONSIVE */
     @media (max-width: 960px) {

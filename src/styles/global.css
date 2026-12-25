@@ -1544,6 +1544,205 @@ span.app-filter-chip {
       color: #ffffff;
     }
 
+    /* ============================================================
+   LAYOUT EDITORIALE CONDIVISO (CITTÀ INDEX + POI DETAIL)
+   ============================================================ */
+.ng-article-wrapper {
+  padding-top: 2.75rem;
+  padding-bottom: 3.5rem;
+}
+
+.ng-article-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 3rem;
+  align-items: start;
+}
+
+.ng-article-main,
+.ng-article-sidebar {
+  min-width: 0;
+}
+
+.ng-city-pois-mosaic {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.35rem;
+}
+
+/* Testate Città / POI */
+.ng-city-header,
+.ng-poi-header {
+  background: var(--bg-brand-section, #123e39);
+  color: #ffffff;
+  padding: 2rem 0 3rem;
+}
+
+.ng-city-breadcrumb,
+.ng-poi-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 1.5rem;
+}
+
+.ng-city-breadcrumb a,
+.ng-poi-breadcrumb a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.ng-city-breadcrumb a:hover,
+.ng-poi-breadcrumb a:hover {
+  color: var(--bg-accent-solid, #40e0d0);
+}
+
+.ng-city-header-copy,
+.ng-poi-header-copy {
+  max-width: 780px;
+  margin: 0 auto 2rem;
+  text-align: center;
+}
+
+.ng-city-title,
+.ng-poi-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.12;
+  color: #ffffff;
+  margin: 0 0 0.85rem;
+}
+
+.ng-city-lead,
+.ng-poi-lead {
+  font-family: var(--font-body);
+  font-size: 1.3rem;
+  line-height: 1.58;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+}
+
+.ng-city-hero-frame,
+.ng-poi-hero-frame {
+  max-width: 960px;
+  margin: 0 auto;
+  border-radius: var(--radius-xs, 4px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 44px rgba(10, 35, 32, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ng-city-hero-frame img {
+  width: 100%;
+  height: 440px;
+  object-fit: cover;
+  display: block;
+}
+
+/* Sezione inferiore: mappa + mosaico */
+.ng-bottom-section {
+  background: var(--bg-secondary, #f9fafb);
+  border-top: 1px solid var(--border-secondary);
+  padding: 3rem 0 3.75rem;
+}
+
+.ng-bottom-map-frame {
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+  border: 1px solid var(--border-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+#city-mapbox {
+  width: 100%;
+  height: 560px;
+}
+
+#poi-detail-mapbox {
+  width: 100%;
+  height: 420px;
+}
+
+.ng-bottom-header {
+  margin: 3rem 1.5rem;
+}
+
+.ng-bottom-title {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  margin: 0;
+  padding-left: 0.85rem;
+  border-left: 4px solid var(--bg-accent-solid, #40e0d0);
+}
+
+/* Galleria POI + Dragging */
+#poi-gallery-track {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#poi-gallery-track.is-dragging {
+  cursor: grabbing;
+}
+
+#poi-gallery-track img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Responsive unico centralizzato */
+@media (max-width: 960px) {
+  .ng-article-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+  .ng-city-hero-frame img,
+  .ng-poi-gallery-slide img {
+    height: 300px;
+  }
+  #city-mapbox {
+    height: 420px;
+  }
+  #poi-detail-mapbox {
+    height: 320px;
+  }
+  .ng-city-pois-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ng-mosaic-poi-item {
+    grid-column: span 1;
+  }
+  .ng-mosaic-poi-item.is-featured-hero {
+    grid-column: span 2;
+    min-height: 280px;
+  }
+  .ng-mosaic-poi-item.is-featured-hero .ng-clean-poi-title {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .ng-city-pois-mosaic {
+    grid-template-columns: 1fr;
+  }
+  .ng-mosaic-poi-item.is-featured-hero {
+    grid-column: span 1;
+    min-height: 260px;
+  }
+}
+
     /* RESPONSIVE */
     @media (max-width: 960px) {
       .ng-article-grid {
@@ -2129,6 +2328,10 @@ span.app-filter-chip {
   .ng-poi-gallery-arrow.is-next {
     right: 10px;
   }
+
+  .ng-hero-subtitle {
+    font-size: 1.1rem;
+}
   /*
   .ng-home-it-carousel {
       flex-direction: column;

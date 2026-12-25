@@ -792,11 +792,6 @@ const ui = getUiLabels(lang);
 
   <style is:global>
     /* 1. TESTATA CON TOKEN BG-BRAND-SECTION (VERDE SCURO) E FOTO COVER */
-    .ng-city-header {
-      background: var(--bg-brand-section, #123e39);
-      color: #ffffff;
-      padding: 2rem 0 3rem;
-    }
     .ng-city-breadcrumb {
       display: flex;
       align-items: center;
@@ -860,29 +855,6 @@ const ui = getUiLabels(lang);
       height: 440px;
       object-fit: cover;
       display: block;
-    }
-
-    /* 2. CORPO ARTICOLO A 2 COLONNE */
-.ng-article-wrapper {
-  padding-top: 2.75rem;
-  padding-bottom: 3.5rem;
-}
-.ng-article-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 3rem;
-  align-items: start;
-}
-
-@media (max-width: 960px) {
-  .ng-article-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.25rem;
-  }
-}
-    .ng-article-main,
-    .ng-article-sidebar {
-      min-width: 0;
     }
 
     .ng-guide-section {
@@ -1174,44 +1146,6 @@ const ui = getUiLabels(lang);
     }
     .ng-narrative-poi-figure:hover img {
       transform: scale(1.02);
-    }
-
-    /* 3. IN FONDO: MAPPA + MOSAICO POI (5 CARD: 1 GRANDE + 4 PICCOLE) + MOSTRA ALTRO */
-    .ng-bottom-section {
-      background: var(--bg-secondary, #f9fafb);
-      border-top: 1px solid var(--border-secondary);
-      padding: 3rem 0 3.75rem;
-    }
-    .ng-bottom-map-frame {
-      border-radius: var(--radius-md, 8px);
-      overflow: hidden;
-      border: 1px solid var(--border-secondary);
-      box-shadow: var(--shadow-sm);
-    }
-    #city-mapbox {
-      width: 100%;
-      height: 560px;
-    }
-    .ng-bottom-header {
-      margin-bottom: 1.5rem;
-    }
-    .ng-bottom-title {
-      font-family: var(--font-display);
-      font-size: 1.45rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-primary);
-      margin: 0;
-      padding-left: 0.85rem;
-      border-left: 4px solid var(--bg-accent-solid, #40e0d0);
-    }
-
-    /* Griglia Mosaico a 6 colonne */
-    .ng-city-pois-mosaic {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 1.35rem;
     }
 
     /* PILLOLA POPOLARE & PIN MAPBOX */
