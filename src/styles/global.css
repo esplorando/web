@@ -2602,6 +2602,31 @@ span.app-filter-chip {
   user-drag: none;
 }
 
+@media (max-width: 480px) {
+  .legal-modal-overlay,
+  .ng-modal-overlay {
+    padding: 0;
+  }
+
+  .legal-modal-card,
+  .ng-modal-card {
+    width: 100%;
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh; /* gestisce correttamente la barra degli indirizzi su iOS/Android */
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .legal-modal-close-btn,
+  .ng-modal-close {
+    top: 12px;
+    right: 12px;
+  }
+}
+
 @media (max-width: 640px) {
   /* Nasconde TUTTE le frecce dei caroselli e dei filtri su mobile */
   .ng-poi-gallery-arrow,
