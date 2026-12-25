@@ -2599,7 +2599,7 @@ span.app-filter-chip {
 .is-dragging img,
 .is-dragging a {
   -webkit-user-drag: none;
-  user-drag: none;
+  /*user-drag: none;*/
 }
 
 @media (max-width: 480px) {
