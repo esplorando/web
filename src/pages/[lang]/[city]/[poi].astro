@@ -621,7 +621,7 @@ const ui = getUiLabels(lang);
     .ng-poi-hero-frame {
       max-width: 960px;
       margin: 0 auto;
-      border-radius: 6px;
+      border-radius: var(--radius-xs, 4px);
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.22);
       box-shadow: 0 20px 44px rgba(10, 35, 32, 0.35);
@@ -667,7 +667,7 @@ const ui = getUiLabels(lang);
       background: var(--bg-secondary, #f9fafb);
       border: 1px solid var(--border-secondary);
       border-left: 4px solid var(--bg-accent-solid, #40e0d0);
-      border-radius: 6px;
+      border-radius: var(--radius-xs, 4px);
       padding: 1.15rem 1.35rem;
       margin-bottom: 2rem;
     }
@@ -764,7 +764,7 @@ const ui = getUiLabels(lang);
       margin-bottom: 2.75rem;
     }
     .ng-bottom-map-frame {
-      border-radius: 8px;
+      border-radius: var(--radius-md, 8px);
       overflow: hidden;
       border: 1px solid var(--border-secondary);
       box-shadow: var(--shadow-sm);

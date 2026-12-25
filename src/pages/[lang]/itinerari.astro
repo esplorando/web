@@ -279,7 +279,7 @@ const ui = getUiLabels(lang);
               <span class="ng-poster-meta">
                 {item.stopsCount} {stopsLabel} · {item.durationLabel}
               </span>
-              <span class="ng-poster-cta btn-sm">{ui.exploreCta}</span>
+              <span class="btn-primary btn-sm">{ui.exploreCta}</span>
             </div>
           </a>
         ))}
@@ -649,7 +649,7 @@ const ui = getUiLabels(lang);
     .ng-poster-card {
       position: relative;
       height: 360px;
-      border-radius: 6px;
+      border-radius: var(--radius-xs, 4px);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -713,7 +713,7 @@ const ui = getUiLabels(lang);
     .ng-poster-cta {
       display: inline-block;
       padding: 0.48rem 1rem;
-      border-radius: 6px;
+      border-radius: var(--radius-xs, 4px);
       background: var(--bg-accent-solid, #40e0d0);
       color: #103b36;
       font-family: var(--font-display);
@@ -802,7 +802,7 @@ const ui = getUiLabels(lang);
       scroll-snap-align: start;
       background: #ffffff;
       border: 1px solid var(--border-secondary);
-      border-radius: 10px;
+      border-radius: var(--radius-lg, 10px);
       overflow: hidden;
       text-decoration: none;
       color: inherit;
@@ -930,7 +930,7 @@ const ui = getUiLabels(lang);
     .ng-poi-big-card {
       position: relative;
       min-height: 360px;
-      border-radius: 6px;
+      border-radius: var(--radius-xs, 4px);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -985,7 +985,7 @@ const ui = getUiLabels(lang);
     .ng-poi-standard-card {
       background: #ffffff;
       border: 1px solid var(--border-secondary);
-      border-radius: 6px;
+      border-radius: var(--radius-xs, 4px);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -1017,7 +1017,6 @@ const ui = getUiLabels(lang);
     .ng-poi-standard-card:hover .ng-poi-standard-media img {
       transform: scale(1.04);
     }
-    
     .ng-poi-standard-body {
       padding: 1.05rem 1.15rem 1.25rem;
     }

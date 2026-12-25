@@ -46,7 +46,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .ng-status-card {
     background: var(--bg-primary, #ffffff);
     border: 1px solid var(--border-secondary, #eaecf0);
-    border-radius: 8px;
+    border-radius: var(--radius-md, 8px);
     padding: 3rem 2rem;
     text-align: center;
   }
@@ -67,7 +67,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .ng-status-search-input {
     flex: 1;
     padding: 0.8rem 1rem;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     border: 1px solid #d0d5dd;
     background: #f8f9fa;
     font-family: var(--font-body);
@@ -82,7 +82,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
   .ng-status-search-btn {
     padding: 0.8rem 1.25rem;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     border: 1px solid #d0d5dd;
     background: #ffffff;
     color: var(--text-primary);
@@ -98,12 +98,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .ng-status-btn {
     display: inline-block;
     padding: 0.85rem 1.75rem;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     font-family: var(--font-display);
     font-size: 0.9rem;
     font-weight: 700;
     background-color: var(--bg-accent-solid, #40e0d0);
-    color: #1a5a53;
+    color: var(--bg-accent-solid, #1a5a53);
     text-decoration: none;
     transition: background-color 0.2s, transform 0.15s;
   }

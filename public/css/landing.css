@@ -426,7 +426,7 @@
       height: var(--esplorando-aspect-ratio-supported, 48px);
       will-change: var(--esplorando-will-change-override, transform);
       z-index: 6;
-      border-radius: 24px;
+      border-radius: var(--radius-4xl, 24px);
       flex: none;
       width: 48px;
       text-decoration: none;
@@ -685,7 +685,7 @@
     .esplorando-YYIGB .esplorando-tj1smo {
       will-change: var(--esplorando-will-change-effect-override, transform);
       background-color: #fffffff2;
-      border-radius: 10px;
+      border-radius: var(--radius-lg, 10px);
       width: 1005px;
       height: 700px;
       position: relative;
@@ -1578,7 +1578,7 @@
       height: var(--esplorando-aspect-ratio-supported, 48px);
       z-index: 1;
       background-color: #fff;
-      border-radius: 12px;
+      border-radius: var(--radius-xl, 12px);
       flex: none;
       gap: 8px;
       width: 48px;
@@ -1604,7 +1604,7 @@
       --border-top-width: 1px;
       will-change: var(--esplorando-will-change-override, transform);
       background-color: #fff;
-      border-radius: 8px;
+      border-radius: var(--radius-md, 8px);
       flex-flow: row;
       flex: none;
       place-content: center;
@@ -1658,7 +1658,7 @@
       --border-style: solid;
       --border-top-width: 1px;
       background-color: #fff9;
-      border-radius: 16px;
+      border-radius: var(--radius-2xl, 16px);
       flex-flow: column;
       flex: none;
       place-content: center flex-start;
@@ -1845,7 +1845,7 @@
       aspect-ratio: 1;
       height: var(--esplorando-aspect-ratio-supported, 48px);
       background-color: #fff;
-      border-radius: 12px;
+      border-radius: var(--radius-xl, 12px);
       flex: none;
       gap: 8px;
       width: 48px;
@@ -2003,7 +2003,7 @@
     .esplorando-YYIGB .esplorando-1v4kmxi {
       will-change: var(--esplorando-will-change-effect-override, transform);
       background-color: #fffffff2;
-      border-radius: 10px;
+      border-radius: var(--radius-lg, 10px);
       width: 1005px;
       height: 550px;
       position: relative;

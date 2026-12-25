@@ -356,7 +356,7 @@ const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${
   .ng-city-hero-frame {
     max-width: 960px;
     margin: 0 auto;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow: 0 20px 44px rgba(10, 35, 32, 0.35);
@@ -400,7 +400,7 @@ const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${
     grid-column: span 2;
     background: #ffffff;
     border: 1px solid var(--border-secondary);
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -515,7 +515,7 @@ const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${
     scroll-snap-align: start;
     background: #ffffff;
     border: 1px solid var(--border-secondary);
-    border-radius: 10px;
+    border-radius: var(--radius-lg, 10px);
     overflow: hidden;
     display: flex;
     flex-direction: column;

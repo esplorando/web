@@ -612,7 +612,7 @@ const isDestCarousel = otherCities.length > 4;
             <div class="ng-poster-body">
               <span class="ng-poster-city">{card.cityLabel}</span>
               <h3>{card.title}</h3>
-              <span class="ng-poster-cta btn-sm">{exploreSectionCta}</span>
+              <span class="btn-primary btn-sm">{exploreSectionCta}</span>
             </div>
           </a>
         ))}
@@ -1028,7 +1028,7 @@ const isDestCarousel = otherCities.length > 4;
   .ng-poster-card {
     position: relative;
     height: 440px;
-    border-radius: 8px;
+    border-radius: var(--radius-md, 8px);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1095,7 +1095,7 @@ const isDestCarousel = otherCities.length > 4;
     margin-top: 0.65rem;
     display: inline-block;
     padding: 0.6rem 1.25rem;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     background: var(--bg-accent-solid, #40e0d0);
     color: #103b36;
     font-family: var(--font-display);
@@ -1175,7 +1175,7 @@ const isDestCarousel = otherCities.length > 4;
     scroll-snap-align: start;
     background: #ffffff;
     border: 1px solid var(--border-secondary);
-    border-radius: 8px;
+    border-radius: var(--radius-md, 8px);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -1321,7 +1321,7 @@ const isDestCarousel = otherCities.length > 4;
   }
   .ng-tips-inline-photo {
     margin: 1rem 0;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     overflow: hidden;
     border: 1px solid var(--border-secondary);
   }
@@ -1342,7 +1342,7 @@ const isDestCarousel = otherCities.length > 4;
   }
   .ng-transport-map-card {
     min-height: 350px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg, 10px);
     overflow: hidden;
     border: 1px solid var(--border-secondary);
     background: var(--bg-tertiary, #f2f4f7);
@@ -1364,7 +1364,7 @@ const isDestCarousel = otherCities.length > 4;
     margin-top: auto;
   }
   .ng-transport-map-canvas .mapboxgl-popup-content {
-    border-radius: 10px;
+    border-radius: var(--radius-lg, 10px);
     padding: 0.65rem 0.85rem;
     box-shadow: 0 8px 20px rgba(10, 13, 18, 0.16);
     font-family: var(--font-body);
@@ -1420,7 +1420,7 @@ const isDestCarousel = otherCities.length > 4;
   }
   .ng-transport-city-photo-card {
     min-height: 350px;
-    border-radius: 10px;
+    border-radius: var(--radius-lg, 10px);
     overflow: hidden;
     border: 1px solid var(--border-secondary);
     background: var(--bg-tertiary, #f2f4f7);
@@ -1463,7 +1463,7 @@ const isDestCarousel = otherCities.length > 4;
     padding: 1.5rem 1.75rem;
     background: #ffffff;
     border: 1px solid var(--border-secondary);
-    border-radius: 10px;
+    border-radius: var(--radius-lg, 10px);
   }
   .ng-dyk-compact-body {
     width: 100%;
@@ -1556,7 +1556,7 @@ const isDestCarousel = otherCities.length > 4;
   .ng-dest-card {
     position: relative;
     height: 300px;
-    border-radius: 6px;
+    border-radius: var(--radius-xs, 4px);
     overflow: hidden;
     display: flex;
     flex-direction: column;

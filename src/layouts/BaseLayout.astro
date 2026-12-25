@@ -361,13 +361,21 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
             {partnerLabel}
           </a>
 
-          <a href={`/${lang}/app/`} class="btn-ghost header-app-btn">
-            <!--span>Esplorando App</span-->
-            <span class="header-app-btn-icons" aria-hidden="true">
-              <img src="/images/ico_ios.png" alt="" />
-              <img src="/images/ico_android.png" alt="" />
-            </span>
-          </a>
+         <a href={`/${lang}/app/`} class="header-app-btn" aria-label={t(lang, 'Generals.Download_claim')} >
+          <span class="header-app-btn-icons" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill="currentColor" d="M28 14C28 21.728 21.735 28 14 28C6.265 28 0 21.728 0 14C0 6.265 6.265 0 14 0C21.735 0 28 6.265 28 14Z" />
+              <path d="M20.5621 10.4574C20.4857 10.502 18.6671 11.4425 18.6671 13.5279C18.7528 15.9061 20.9621 16.7401 21 16.7401C20.9621 16.7847 20.6665 17.8763 19.7907 19.0205C19.0956 20.0062 18.3242 21 17.1528 21C16.0385 21 15.6385 20.3431 14.3528 20.3431C12.972 20.3431 12.5813 21 11.5242 21C10.3528 21 9.52419 19.953 8.79127 18.9766C7.8391 17.6986 7.02978 15.6931 7.00121 13.7675C6.98195 12.7471 7.19189 11.744 7.72481 10.8921C8.47699 9.70265 9.81985 8.89524 11.2863 8.86862C12.4099 8.83331 13.4099 9.58747 14.0956 9.58747C14.7528 9.58747 15.9814 8.86862 17.3714 8.86862C17.9714 8.86919 19.5714 9.03762 20.5621 10.4574ZM14.0006 8.66488C13.8006 7.73303 14.3528 6.80119 14.8671 6.20677C15.5242 5.48792 16.5621 5 17.4571 5C17.5143 5.93185 17.1522 6.84575 16.505 7.51136C15.9242 8.23021 14.9242 8.77138 14.0006 8.66488Z" fill="white"/>
+            </svg>
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill="currentColor" d="M28 14C28 21.728 21.735 28 14 28C6.265 28 0 21.728 0 14C0 6.265 6.265 0 14 0C21.735 0 28 6.265 28 14Z" />
+              <path d="M11.6937 4.66333C12.4501 4.2408 13.322 4 14.25 4C15.178 4 16.0499 4.2408 16.8063 4.66333L17.3598 4.10984C17.5063 3.96339 17.7437 3.96339 17.8902 4.10984C18.0366 4.25628 18.0366 4.49372 17.8902 4.64016L17.4459 5.08446C18.6949 6.04419 19.5 7.55307 19.5 9.25H9C9 7.55307 9.80509 6.04419 11.0541 5.08446L10.6098 4.64016C10.4634 4.49372 10.4634 4.25628 10.6098 4.10984C10.7563 3.96339 10.9937 3.96339 11.1402 4.10984L11.6937 4.66333ZM12.75 7C12.75 7.41421 12.4142 7.75 12 7.75C11.5858 7.75 11.25 7.41421 11.25 7C11.25 6.58579 11.5858 6.25 12 6.25C12.4142 6.25 12.75 6.58579 12.75 7ZM16.5 7.75C16.9142 7.75 17.25 7.41421 17.25 7C17.25 6.58579 16.9142 6.25 16.5 6.25C16.0858 6.25 15.75 6.58579 15.75 7C15.75 7.41421 16.0858 7.75 16.5 7.75Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+              <path d="M6 11.125C6 10.5037 6.50368 10 7.125 10C7.74632 10 8.25 10.5037 8.25 11.125V15.625C8.25 16.2463 7.74632 16.75 7.125 16.75C6.50368 16.75 6 16.2463 6 15.625V11.125Z" fill="white"/>
+              <path d="M11.25 19.75V22.375C11.25 22.9963 11.7537 23.5 12.375 23.5C12.9963 23.5 13.5 22.9963 13.5 22.375V19.75H15V22.375C15 22.9963 15.5037 23.5 16.125 23.5C16.7463 23.5 17.25 22.9963 17.25 22.375V19.75H18C18.8284 19.75 19.5 19.0784 19.5 18.25V10H9V18.25C9 19.0784 9.67157 19.75 10.5 19.75H11.25Z" fill="white"/>
+              <path d="M20.25 11.125C20.25 10.5037 20.7537 10 21.375 10C21.9963 10 22.5 10.5037 22.5 11.125V15.625C22.5 16.2463 21.9963 16.75 21.375 16.75C20.7537 16.75 20.25 16.2463 20.25 15.625V11.125Z" fill="white"/>
+              </svg>
+          </span>
+        </a>
 
           <!-- Selettore Lingua Desktop (ultimo elemento) -->
           <div class="nav-dropdown lang-dropdown">
@@ -592,14 +600,14 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
                     <button
                       type="submit"
                       class="newsletter-form-button btn-primary"
-                      style="flex-shrink:0;padding:0.7rem 1.1rem;border-radius:4px;border:none;cursor:pointer;background:#40e0d0;color:#1a5a53;font-family:var(--font-display);font-weight:700;font-size:0.9rem;"
+                      style="flex-shrink:0;"
                     >
                       {ui.submit}
                     </button>
                     <button
                       type="button"
-                      class="newsletter-loading-button"
-                      style="display:none;flex-shrink:0;padding:0.7rem 1.1rem;border-radius:4px;border:none;cursor:wait;background:#40e0d0;color:#1a5a53;font-family:var(--font-display);font-weight:700;font-size:0.9rem;opacity:0.8;"
+                      class="newsletter-loading-button btn-primary"
+                      style="display:none;flex-shrink:0;cursor:wait;opacity:0.8;"
                     >
                       {ui.loading}
                     </button>
