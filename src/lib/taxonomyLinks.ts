@@ -3,9 +3,14 @@ import { type Lang } from './i18n';
 
 export interface TaxonomyEntry {
   slug: string;
-  type: 'style' | 'artist';
+  type: 'style' | 'artist' | 'district';
   label: string;
   aliases: string[];
+}
+
+export function resolveDistrictKey(rawDistrict: string): string | null {
+  const slug = slugifyTerm(rawDistrict);
+  return slug || null;
 }
 
 export function slugifyTerm(raw: string): string {
@@ -165,6 +170,19 @@ export function buildCityTaxonomy(cityPois: any[], lang: Lang): TaxonomyEntry[] 
         aliases: def.aliases,
       });
     }
+
+    // Quartieri / District
+    for (const rawDistrict of extractArrayField(poi, 'district')) {
+      const districtKey = resolveDistrictKey(rawDistrict);
+      if (!districtKey || map.has(`district:${districtKey}`)) continue;
+
+      map.set(`district:${districtKey}`, {
+        slug: districtKey,
+        type: 'district',
+        label: rawDistrict,
+        aliases: [rawDistrict],
+      });
+    }
   }
 
   return Array.from(map.values());
@@ -193,22 +211,22 @@ export function injectTaxonomyLinks(
     .sort((a, b) => b.alias.length - a.alias.length);
 
   let html = text;
- 
+
   for (const item of candidates) {
     if (linkedSlugs.size >= maxLinks) break;
     if (linkedSlugs.has(item.slug)) continue;
 
-    // Per gli artisti: prima lettera maiuscola obbligatoria (niente match su "fontana", "lotto", ecc.)
-    const aliasPattern =
-      item.type === 'artist'
-        ? item.alias
-            .split(' ')
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-            .join(' ')
-        : item.alias;
+    // Per artisti e quartieri: prima lettera maiuscola obbligatoria (niente match su "fontana", "lotto", ecc.)
+    const requireCapital = item.type === 'artist' || item.type === 'district';
+    const aliasPattern = requireCapital
+      ? item.alias
+          .split(' ')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ')
+      : item.alias;
 
     const escaped = aliasPattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const flags = item.type === 'artist' ? '' : 'i';
+    const flags = requireCapital ? '' : 'i';
     const regex = new RegExp(`(?<![\\wÀ-ÿ-])(${escaped})(?![\\wÀ-ÿ-])(?![^<]*>)`, flags);
 
     if (regex.test(html)) {
@@ -221,4 +239,35 @@ export function injectTaxonomyLinks(
   }
 
   return html;
+}
+
+export function extractDistrictsFromEssentials(
+  ess: any,
+  lang: Lang
+): TaxonomyEntry[] {
+  const raw = String(
+    ess?.[`districts_${lang}`] || ess?.[`districts_${lang.toUpperCase()}`] || ''
+  ).trim();
+  if (!raw) return [];
+
+  const entries: TaxonomyEntry[] = [];
+  const seen = new Set<string>();
+
+  // Estrae tutti i titoli tra **...** (es. **Oltrarno**, **Centro Storico**, **Sant'Ambrogio**)
+  const matches = raw.matchAll(/\*\*(.+?)\*\*/g);
+  for (const m of matches) {
+    const label = m[1].replace(/["“”]/g, '').trim();
+    const slug = slugifyTerm(label);
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+
+    entries.push({
+      slug,
+      type: 'district',
+      label,
+      aliases: [label],
+    });
+  }
+
+  return entries;
 }

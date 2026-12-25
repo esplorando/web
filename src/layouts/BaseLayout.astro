@@ -8,7 +8,12 @@ import {
   getCityLabel,
   type Lang,
 } from '../lib/supabase';
-import { extractArrayField, resolveArtistKey, ARTISTS_REGISTRY } from '../lib/taxonomyLinks';
+import {
+  extractArrayField,
+  extractDistrictsFromEssentials,
+  resolveArtistKey,
+  ARTISTS_REGISTRY,
+} from '../lib/taxonomyLinks';
 import { SUPPORTED_LANGS, getLocalizedField, getUiLabels, t } from '../lib/i18n';
 import '../styles/global.css';
 
@@ -84,6 +89,49 @@ const styleTypeLabels: Record<Lang, string> = {
   de: 'Stil',
 };
 
+const districtTypeLabels: Record<Lang, string> = {
+  it: 'Quartiere',
+  en: 'District',
+  es: 'Barrio',
+  fr: 'Quartier',
+  de: 'Viertel',
+};
+const districtTypeLabel = districtTypeLabels[lang] || districtTypeLabels.en;
+
+const districtSearchItems = essentials.flatMap((ess: any) => {
+  const cSlug = (ess.city || '').toLowerCase().trim();
+  if (!cSlug) return [];
+  const cityName = getCityLabel(cSlug, lang);
+
+  // Filtra solo i POI della città corrente
+  const cityPois = allPois.filter((p: any) => (p.city || '').toLowerCase().trim() === cSlug);
+
+  return extractDistrictsFromEssentials(ess, lang)
+    .filter((dist) => {
+      const needle = dist.label.toLowerCase();
+      // Tiene il quartiere SOLO se esiste almeno 1 POI che lo menziona (niente 404!)
+      return cityPois.some((record: any) => {
+        const haystack = [
+          getLocalizedField(record, 'name', lang),
+          getLocalizedField(record, 'intro', lang),
+          getLocalizedField(record, 'desc_free', lang),
+          getLocalizedField(record, 'description', lang),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(needle);
+      });
+    })
+    .map((dist) => ({
+      title: dist.label,
+      subtitle: `${districtTypeLabel} · ${cityName}`,
+      searchTerms: `${dist.label} ${cityName} ${cSlug}`.toLowerCase(),
+      type: districtTypeLabel,
+      url: `/${lang}/${cSlug}/tema/${dist.slug}/`,
+    }));
+});
+
 const artistTypeLabel = artistTypeLabels[lang] || artistTypeLabels.en;
 const styleTypeLabel = styleTypeLabels[lang] || styleTypeLabels.en;
 
@@ -139,6 +187,7 @@ const styleSearchItems = Array.from(uniqueStylesMap.values()).map((s) => ({
 
 // Indice di ricerca globale nelle 5 lingue (Città, POI con stili e artisti, Itinerari)
 const globalSearchIndex = [
+  ...districtSearchItems,
   ...artistSearchItems,
   ...styleSearchItems,
   ...publishedCities.map((c) => ({

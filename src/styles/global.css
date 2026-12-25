@@ -1652,7 +1652,8 @@ span.app-filter-chip {
 .ng-app-promo-mockup img {
   position: relative;
   z-index: 2;
-  width: 295px;
+  width: 100%;
+  max-width: 295px;
   height: auto;
   display: block;
 }

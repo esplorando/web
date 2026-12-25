@@ -2,7 +2,11 @@
 import { buildCitySeo } from '../../../lib/seo';
 import { translateTag, HIDDEN_SYSTEM_TAGS } from '../../../lib/translations';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { buildCityTaxonomy, injectTaxonomyLinks } from '../../../lib/taxonomyLinks';
+import {
+  buildCityTaxonomy,
+  extractDistrictsFromEssentials,
+  injectTaxonomyLinks,
+} from '../../../lib/taxonomyLinks';
 import {
   buildCityLinkDictionary,
   injectPoiLinksInParagraphs,
@@ -146,7 +150,10 @@ const fullHistoryParagraphs = String(historyText || '')
   .map((p) => p.trim())
   .filter(Boolean);
 
-const cityTaxonomy = buildCityTaxonomy(cityPois, lang);
+const cityTaxonomy = [
+  ...buildCityTaxonomy(cityPois, lang),
+  ...extractDistrictsFromEssentials(ess, lang),
+];
 const usedTaxonomySlugs = new Set<string>();
 
 // 1. Intro breve nella testata
@@ -856,16 +863,23 @@ const ui = getUiLabels(lang);
     }
 
     /* 2. CORPO ARTICOLO A 2 COLONNE */
-    .ng-article-wrapper {
-      padding-top: 2.75rem;
-      padding-bottom: 3.5rem;
-    }
-    .ng-article-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      gap: 3rem;
-      align-items: start;
-    }
+.ng-article-wrapper {
+  padding-top: 2.75rem;
+  padding-bottom: 3.5rem;
+}
+.ng-article-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 3rem;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .ng-article-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+}
     .ng-article-main,
     .ng-article-sidebar {
       min-width: 0;

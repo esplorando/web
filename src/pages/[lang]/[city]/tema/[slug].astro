@@ -9,11 +9,12 @@ import {
   getCityLabel,
   type Lang,
 } from '../../../../lib/supabase';
-import { SUPPORTED_LANGS, getLocalizedField, t} from '../../../../lib/i18n';
+import { SUPPORTED_LANGS, getLocalizedField, t } from '../../../../lib/i18n';
 import { getPaginationTemplate } from '../../../../lib/translations';
 import {
   buildCityTaxonomy,
   extractArrayField,
+  extractDistrictsFromEssentials,
   resolveArtistKey,
   resolveStyleKey,
 } from '../../../../lib/taxonomyLinks';
@@ -34,15 +35,30 @@ export async function getStaticPaths() {
 
       const cityPois = pois.filter((p: any) => (p.city || '').toLowerCase().trim() === citySlug);
       const cityItineraries = itineraries.filter((it: any) => (it.city || '').toLowerCase().trim() === citySlug);
-      const taxonomyEntries = buildCityTaxonomy(cityPois, lang);
+      const taxonomyEntries = [
+        ...buildCityTaxonomy(cityPois, lang),
+        ...extractDistrictsFromEssentials(ess, lang),
+      ];
 
       for (const entry of taxonomyEntries) {
         const matchesEntry = (record: any): boolean => {
-          const values = extractArrayField(record, entry.type);
           if (entry.type === 'artist') {
-            return values.some((v) => resolveArtistKey(v) === entry.slug);
+            return extractArrayField(record, 'artist').some((v) => resolveArtistKey(v) === entry.slug);
           }
-          return values.some((v) => resolveStyleKey(v) === entry.slug);
+          if (entry.type === 'district') {
+            const needle = entry.label.toLowerCase();
+            const haystack = [
+              getLocalizedField(record, 'name', lang),
+              getLocalizedField(record, 'intro', lang),
+              getLocalizedField(record, 'desc_free', lang),
+              getLocalizedField(record, 'description', lang),
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase();
+            return haystack.includes(needle);
+          }
+          return extractArrayField(record, 'style').some((v) => resolveStyleKey(v) === entry.slug);
         };
 
         const matchedPois = cityPois.filter(matchesEntry);
@@ -52,7 +68,7 @@ export async function getStaticPaths() {
           matchedPois.map((p: any) => String(p.poi_id).toLowerCase().trim())
         );
 
-        // Itinerari della città che hanno il tag diretto o includono almeno un POI di questo stile/artista
+        // Itinerari della città che hanno il tag diretto o includono almeno un POI di questo stile/artista/quartiere
         const matchedItineraries = cityItineraries.filter((it: any) => {
           if (matchesEntry(it)) return true;
           return (it.poi_list || []).some(
@@ -192,7 +208,9 @@ const enrichedItineraries = matchedItineraries.map((it: any) => {
 const typeEyebrow =
   entry.type === 'artist'
     ? (lang === 'it' ? 'Artista' : lang === 'es' ? 'Artista' : lang === 'fr' ? 'Artiste' : lang === 'de' ? 'Künstler' : 'Artist')
-    : (lang === 'it' ? 'Stile & Epoca' : lang === 'es' ? 'Estilo' : lang === 'fr' ? 'Style' : lang === 'de' ? 'Stil' : 'Style');
+    : entry.type === 'district'
+      ? (lang === 'it' ? 'Quartiere' : lang === 'es' ? 'Barrio' : lang === 'fr' ? 'Quartier' : lang === 'de' ? 'Viertel' : 'District')
+      : (lang === 'it' ? 'Stile & Epoca' : lang === 'es' ? 'Estilo' : lang === 'fr' ? 'Style' : lang === 'de' ? 'Stil' : 'Style');
 
 const pageTitle = `${heroHeading} | Esplorando`;
 const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${enrichedItineraries.length ? ` · ${enrichedItineraries.length} ${t(lang, 'Generals.Itineraries')}` : ''}`;
@@ -563,7 +581,7 @@ const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${
   .ng-city-it-slide-body p {
     font-family: var(--font-body);
     font-size: 0.9rem;
-      font-weight: 400;
+    font-weight: 400;
     line-height: 1.5;
     color: var(--text-tertiary);
     margin: 0;
