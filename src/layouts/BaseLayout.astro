@@ -729,6 +729,12 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
               {t(lang, 'Landing_page.Get_in_Touch', undefined, 'Get in Touch')}
             </a>
             <a
+              href={`/${lang}/investors_media/`}
+              class="footer-accent-link"
+            >
+              {t(lang, 'Landing_page.Investors_Media', undefined, 'Investors & Media')}
+            </a>
+            <a
               href={`/${lang}/legal/privacy/`}
               class="footer-accent-link"
               onclick={`event.preventDefault(); openLegalModal('/${lang}/legal/privacy/', this.textContent);`}

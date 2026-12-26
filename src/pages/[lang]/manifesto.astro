@@ -9,8 +9,6 @@ export function getStaticPaths() {
 
 const { lang } = Astro.params as { lang: Lang };
 
-const bookCallHref = 'https://danteaisrl.zohobookings.eu/274970000000035045';
-
 type ManifestoCopy = {
   pageTitle: string;
   pageDesc: string;
@@ -24,10 +22,6 @@ type ManifestoCopy = {
   block1Heart: string;
   block2Title: string;
   block2Text: string;
-  block3Title: string;
-  block3Text: string;
-  callBannerPrimaryCta: string;
-  callBannerSecondaryCta: string;
 };
 
 const copy: Record<Lang, ManifestoCopy> = {
@@ -52,12 +46,7 @@ const copy: Record<Lang, ManifestoCopy> = {
     block2Title: 'Missione',
     block2Text:
       'La missione di Dante AI Srl, attraverso il brand “Esplorando”, è restituire al viaggiatore il piacere della scoperta senza il peso della pianificazione. Vogliamo unire l’affidabilità di una guida esperta alla fluidità di un assistente tecnologico in tempo reale.',
-    block3Title: 'Investor relations & partnership',
-    block3Text:
-      'Siamo aperti a collaborare con tutti coloro - investitori e partner - che credono nei nostri valori e vogliono far parte del progetto Esplorando. Richiedi una call per conoscere più da vicino la nostra visione e i nostri obiettivi.',
-    callBannerPrimaryCta: 'Richiedi una call conoscitiva! →',
-    callBannerSecondaryCta: 'Richiedi maggiori dettagli',
-  },
+    },
   en: {
     pageTitle: 'Manifesto · Esplorando',
     pageDesc: 'The genesis, guiding principles, and mission of Esplorando and Dante AI.',
@@ -79,12 +68,7 @@ const copy: Record<Lang, ManifestoCopy> = {
     block2Title: 'Mission',
     block2Text:
       'Through the “Esplorando” brand, Dante AI Srl’s mission is to give travelers back the pleasure of discovery without the burden of planning—combining the reliability of an expert guide with the fluidity of a real-time AI companion.',
-    block3Title: 'Investor relations & partnership',
-    block3Text:
-      'We reach out to collaborating with all those—investors and partners—who believe in our values ​and wish to be part of the Esplorando project. Book a call to learn more about our vision and roadmap.',
-    callBannerPrimaryCta: 'Book an intro call! →',
-    callBannerSecondaryCta: 'Request more details',
-  },
+    },
   es: {
     pageTitle: 'Manifiesto · Esplorando',
     pageDesc: 'El origen, los principios y la misión de Esplorando y Dante AI.',
@@ -106,12 +90,7 @@ const copy: Record<Lang, ManifestoCopy> = {
     block2Title: 'Misión',
     block2Text:
       'La misión de Dante AI Srl a través de “Esplorando” es devolver al viajero el placer del descubrimiento sin el peso de la planificación, uniendo la fiabilidad de una guía experta con la fluidez de un asistente en tiempo real.',
-    block3Title: 'Investor relations & partnership',
-    block3Text:
-      'Estamos abiertos a colaborar con todos aquellos —inversores y socios— que creen en nuestros valores y quieren formar parte del proyecto Esplorando. Solicita una llamada para conocerlo más de cerca.',
-    callBannerPrimaryCta: '¡Solicita una llamada! →',
-    callBannerSecondaryCta: 'Demander plus d’informations',
-  },
+    },
   fr: {
     pageTitle: 'Manifeste · Esplorando',
     pageDesc: 'La genèse, les principes et la mission d’Esplorando et de Dante AI.',
@@ -133,12 +112,7 @@ const copy: Record<Lang, ManifestoCopy> = {
     block2Title: 'Mission',
     block2Text:
       'La mission de Dante AI Srl à travers « Esplorando » est de redonner au voyageur le plaisir de la découverte sans la charge de la planification, en alliant l’expertise d’un guide à la fluidité d’un assistant temps réel.',
-    block3Title: 'Investor relations & partnership',
-    block3Text:
-      'Nous sommes ouverts à collaborer avec tous ceux — investisseurs et partenaires — qui croient en nos valeurs et souhaitent prendre part au projet Esplorando. Planifiez un appel pour en savoir plus.',
-    callBannerPrimaryCta: 'Planifier un appel ! →',
-    callBannerSecondaryCta: 'Solicitar más detalles',
-  },
+     },
   de: {
     pageTitle: 'Manifest · Esplorando',
     pageDesc: 'Die Entstehung, Leitprinzipien und Mission von Esplorando und Dante AI.',
@@ -160,12 +134,7 @@ const copy: Record<Lang, ManifestoCopy> = {
     block2Title: 'Mission',
     block2Text:
       'Die Mission von Dante AI Srl hinter „Esplorando“ ist es, Reisenden die Freude des Entdeckens ohne den Planungsstress zurückzugeben - mit der Zuverlässigkeit eines Experten-Guides und der Leichtigkeit eines Echtzeit-Assistenten.',
-    block3Title: 'Investor relations & partnership',
-    block3Text:
-      'Wir sind offen für eine Zusammenarbeit mit all jenen - Investoren und Partner -, die an unsere Werte glauben und Teil des Projekts Esplorando werden möchten. Vereinbare einen Call, um mehr zu erfahren.',
-    callBannerPrimaryCta: 'Kennenlern-Call vereinbaren! →',
-    callBannerSecondaryCta: 'Weitere Details anfordern',
-  },
+    },
 };
 
 const d = copy[lang] || copy.en;
@@ -208,50 +177,6 @@ const d = copy[lang] || copy.en;
       </ul>
     </article>
 
-    <!-- Blocco 2: Missione -->
-    <!--article class="ng-manifesto-block">
-      <div class="ng-manifesto-icon" aria-hidden="true">
-       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
-      </div>
-      <h2 class="ng-manifesto-block-title">{d.block2Title}</h2>
-      <p class="ng-manifesto-block-text">{d.block2Text}</p>
-    </articl--e>
-
-    <!-- Blocco 3: Investor relations + QR Code -->
-    <article class="ng-manifesto-block ng-manifesto-investor-block">
-      <div class="ng-manifesto-icon" aria-hidden="true">
-       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
-      </div>
-      <h2 class="ng-manifesto-block-title">{d.block3Title}</h2>
-      <p class="ng-manifesto-block-text">{d.block3Text}</p>
-
-      <div class="ng-manifesto-cta-row">
-        <a
-          href={`/${lang}/contact/?type=investor`}
-          rel="noopener noreferrer"
-          class="btn-secondary"
-        >
-          {d.callBannerSecondaryCta}
-        </a>
-
-        <!-- QR CODE Prenota call informativa -->
-        <!--a
-          href={bookCallHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="ng-call-qr-box"
-          title={d.callBannerPrimaryCta}
-        >
-          <img
-            src="/images/Intro_call.png"
-            alt="QR Code Call"
-            width="84"
-            height="84"
-            loading="lazy"
-          />
-        </a-->
-      </div>
-    </article>
   </section>
 </BaseLayout>
 
@@ -259,7 +184,6 @@ const d = copy[lang] || copy.en;
   .ng-manifesto-page {
     max-width: 720px;
     padding-top: 2.5rem;
-    padding-bottom: 4.5rem;
   }
   .manifesto-badge {
     display: inline-flex;
@@ -305,7 +229,6 @@ const d = copy[lang] || copy.en;
     max-width: 560px;
   }
   .ng-manifesto-block {
-    margin-bottom: 2.75rem;
     background-color: #f8f9fa;
     border: 1px solid #eaecf0;
     border-radius: var(--radius-xl, 12px);

@@ -1,0 +1,304 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { type Lang } from '../../lib/supabase';
+import { getLangStaticPaths } from '../../lib/i18n';
+
+export function getStaticPaths() {
+  return getLangStaticPaths();
+}
+
+const { lang } = Astro.params as { lang: Lang };
+
+const bookCallHref = 'https://danteaisrl.zohobookings.eu/274970000000035045';
+
+type ManifestoCopy = {
+  pageTitle: string;
+  pageDesc: string;
+  badgePrefix: string;
+  badgeText: string;
+  title: string;
+  block2Title: string;
+  block2Text: string;
+  block3Title: string;
+  block3Text: string;
+  callBannerPrimaryCta: string;
+  callBannerSecondaryCta: string;
+};
+
+const copy: Record<Lang, ManifestoCopy> = {
+  it: {
+    pageTitle: 'Investoris & Media · Esplorando',
+    pageDesc: 'La genesi, i principi ispiratori e la missione di Esplorando e Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Investors & Media →',
+    title: 'Investors & Media',
+    block2Title: 'Missione',
+    block2Text:
+      'La missione di Dante AI Srl, attraverso il brand “Esplorando”, è restituire al viaggiatore il piacere della scoperta senza il peso della pianificazione. Vogliamo unire l’affidabilità di una guida esperta alla fluidità di un assistente tecnologico in tempo reale.',
+    block3Title: 'Investors & media relations',
+    block3Text:
+      'Siamo aperti a collaborare con tutti coloro - investitori e partner - che credono nei nostri valori e vogliono far parte del progetto Esplorando. Richiedi una call per conoscere più da vicino la nostra visione e i nostri obiettivi.',
+    callBannerPrimaryCta: 'Richiedi una call',
+    callBannerSecondaryCta: 'Richiedi il media kit',
+  },
+  en: {
+    pageTitle: 'Manifesto · Esplorando',
+    pageDesc: 'The genesis, guiding principles, and mission of Esplorando and Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Investors & Media →',
+    title: 'Investors & Media',
+    block2Title: 'Mission',
+    block2Text:
+      'Through the “Esplorando” brand, Dante AI Srl’s mission is to give travelers back the pleasure of discovery without the burden of planning—combining the reliability of an expert guide with the fluidity of a real-time AI companion.',
+    block3Title: 'Investors & media relations',
+    block3Text:
+      'We reach out to collaborating with all those—investors and partners—who believe in our values ​and wish to be part of the Esplorando project. Book a call to learn more about our vision and roadmap.',
+    callBannerPrimaryCta: 'Book a call',
+    callBannerSecondaryCta: 'Request the media kit',
+  },
+  es: {
+    pageTitle: 'Manifiesto · Esplorando',
+    pageDesc: 'El origen, los principios y la misión de Esplorando y Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Investors & Media →',
+    title: 'Investors & Media',
+    block2Title: 'Misión',
+    block2Text:
+      'La misión de Dante AI Srl a través de “Esplorando” es devolver al viajero el placer del descubrimiento sin el peso de la planificación, uniendo la fiabilidad de una guía experta con la fluidez de un asistente en tiempo real.',
+    block3Title: 'Investors & media relations',
+    block3Text:
+      'Estamos abiertos a colaborar con todos aquellos —inversores y socios— que creen en nuestros valores y quieren formar parte del proyecto Esplorando. Solicita una llamada para conocerlo más de cerca.',
+    callBannerPrimaryCta: '¡Solicita una call',
+    callBannerSecondaryCta: 'Demandez le kit média',
+  },
+  fr: {
+    pageTitle: 'Manifeste · Esplorando',
+    pageDesc: 'La genèse, les principes et la mission d’Esplorando et de Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Investors & Media →',
+    title: 'Investors & Media',
+    block2Title: 'Mission',
+    block2Text:
+      'La mission de Dante AI Srl à travers « Esplorando » est de redonner au voyageur le plaisir de la découverte sans la charge de la planification, en alliant l’expertise d’un guide à la fluidité d’un assistant temps réel.',
+    block3Title: 'Investors & media relations',
+    block3Text:
+      'Nous sommes ouverts à collaborer avec tous ceux — investisseurs et partenaires — qui croient en nos valeurs et souhaitent prendre part au projet Esplorando. Planifiez un appel pour en savoir plus.',
+    callBannerPrimaryCta: 'Planifier un appel',
+    callBannerSecondaryCta: 'Solicitar el kit de prensa',
+  },
+  de: {
+    pageTitle: 'Manifest · Esplorando',
+    pageDesc: 'Die Entstehung, Leitprinzipien und Mission von Esplorando und Dante AI.',
+    badgePrefix: 'Dante AI',
+    badgeText: 'Investors & Media →',
+    title: 'Investors & Media',
+    block2Title: 'Mission',
+    block2Text:
+      'Die Mission von Dante AI Srl hinter „Esplorando“ ist es, Reisenden die Freude des Entdeckens ohne den Planungsstress zurückzugeben - mit der Zuverlässigkeit eines Experten-Guides und der Leichtigkeit eines Echtzeit-Assistenten.',
+    block3Title: 'Investors & media relations',
+    block3Text:
+      'Wir sind offen für eine Zusammenarbeit mit all jenen - Investoren und Partner -, die an unsere Werte glauben und Teil des Projekts Esplorando werden möchten. Vereinbare einen Call, um mehr zu erfahren.',
+    callBannerPrimaryCta: 'Call vereinbaren',
+    callBannerSecondaryCta: 'Fordern Sie das Media-Kit an',
+  },
+};
+
+const d = copy[lang] || copy.en;
+---
+
+<BaseLayout
+  title={d.pageTitle}
+  description={d.pageDesc}
+  lang={lang}
+  canonicalPath={`/${lang}/manifesto/`}
+  alternatePath={`/en/manifesto/`}
+  splitLayout={true}
+  splitImage="/images/cover_venezia.jpg"
+>
+  <section class="container ng-manifesto-page">
+    <div class="manifesto-badge">
+      <span class="manifesto-badge-pill">{d.badgePrefix}</span>
+      <span class="manifesto-badge-text">{d.badgeText}</span>
+    </div>
+
+    <h1 class="ng-manifesto-title">{d.title}</h1> 
+
+    <!-- Blocco 1: Missione -->
+    <article class="ng-manifesto-block">
+      <div class="ng-manifesto-icon" aria-hidden="true">
+       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
+      </div>
+      <h2 class="ng-manifesto-block-title">{d.block2Title}</h2>
+      <p class="ng-manifesto-block-text">{d.block2Text}</p>
+    </article>
+
+    <!-- Blocco 2: Investor relations + QR Code -->
+    <article class="ng-manifesto-block ng-manifesto-investor-block">
+      <div class="ng-manifesto-icon" aria-hidden="true">
+       <img src="/images/ico_div.png" width="48" alt={d.block2Title} />
+      </div>
+      <h2 class="ng-manifesto-block-title">{d.block3Title}</h2>
+      <p class="ng-manifesto-block-text">{d.block3Text}</p>
+
+      <div class="ng-manifesto-cta-row">
+        <a
+          href={`/${lang}/contact/?type=investor&reason=media`}
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          {d.callBannerSecondaryCta}
+        </a>
+        <a
+          href={`/${lang}/contact/?type=investor`}
+          rel="noopener noreferrer"
+          class="btn-primary"
+        >
+          {d.callBannerPrimaryCta}
+        </a>
+
+        <!-- QR CODE Prenota call informativa -->
+        <!--a
+          href={bookCallHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="ng-call-qr-box"
+          title={d.callBannerPrimaryCta}
+        >
+          <img
+            src="/images/Intro_call.png"
+            alt="QR Code Call"
+            width="84"
+            height="84"
+            loading="lazy"
+          />
+        </a-->
+      </div>
+    </article>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  .ng-manifesto-page {
+    max-width: 720px;
+    padding-top: 2.5rem;
+  }
+  .manifesto-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Expletus Sans', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--brand-primary);
+    background-color: #ebfdff;
+    border: 1px solid #a5f0fb;
+    padding: 4px 14px 4px 4px;
+    border-radius: 9999px;
+    margin-bottom: 1.5rem;
+  }
+  .manifesto-badge-pill {
+    display: inline-block;
+    background-color: #ffffff;
+    border: 1px solid #a5f0fb;
+    color: var(--brand-primary);
+    padding: 2px 10px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .ng-manifesto-title {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: clamp(2.2rem, 4vw, 2.75rem);
+    font-weight: 700;
+    color: var(--text-primary, #101828);
+    margin: 0 0 1.5rem;
+    line-height: 1.15;
+  }
+  .ng-manifesto-principles {
+    margin-bottom: 3rem;
+  }
+  .ng-manifesto-principle-item {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    color: var(--text-primary, #182230);
+    margin: 0 0 1.15rem;
+    max-width: 560px;
+  }
+  .ng-manifesto-block {
+    background-color: #f8f9fa;
+    border: 1px solid #eaecf0;
+    border-radius: var(--radius-xl, 12px);
+    padding: 1.5rem;
+    margin-top: 1.75rem;
+  }
+  .ng-manifesto-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-lg, 10px);
+    background: #ffffff;
+    border: 1px solid #e4e7ec;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #344054;
+    margin-bottom: 1.1rem;
+  }
+  .ng-manifesto-block-title {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary, #101828);
+    margin: 0 0 0.6rem;
+  }
+  .ng-manifesto-block-text {
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: var(--text-secondary, #475467);
+    margin: 0;
+  }
+  .ng-manifesto-list {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: var(--text-secondary, #475467);
+  }
+  .ng-manifesto-list li {
+    margin-bottom: 0.45rem;
+  }
+  .ng-manifesto-cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+  }
+  .ng-manifesto-cta-link {
+    font-family: var(--font-display, 'Expletus Sans', sans-serif);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--brand-primary, #1a5a53);
+    text-decoration: none;
+    transition: opacity 0.2s;
+  }
+  .ng-manifesto-cta-link:hover {
+    opacity: 0.8;
+  }
+  .ng-call-qr-box {
+    display: inline-flex;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #eaecf0;
+    border-radius: var(--radius-lg, 10px);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  }
+  .ng-call-qr-box img {
+    display: block;
+    border-radius: var(--radius-xs, 4px);
+  }
+</style>
