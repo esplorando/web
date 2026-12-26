@@ -12,6 +12,7 @@ import {
   extractArrayField,
   extractDistrictsFromEssentials,
   resolveArtistKey,
+  resolveDistrictKey,
   ARTISTS_REGISTRY,
 } from '../lib/taxonomyLinks';
 import { SUPPORTED_LANGS, getLocalizedField, getUiLabels, t } from '../lib/i18n';
@@ -107,22 +108,14 @@ const districtSearchItems = essentials.flatMap((ess: any) => {
   const cityPois = allPois.filter((p: any) => (p.city || '').toLowerCase().trim() === cSlug);
 
   return extractDistrictsFromEssentials(ess, lang)
-    .filter((dist) => {
-      const needle = dist.label.toLowerCase();
-      // Tiene il quartiere SOLO se esiste almeno 1 POI che lo menziona (niente 404!)
-      return cityPois.some((record: any) => {
-        const haystack = [
-          getLocalizedField(record, 'name', lang),
-          getLocalizedField(record, 'intro', lang),
-          getLocalizedField(record, 'desc_free', lang),
-          getLocalizedField(record, 'description', lang),
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return haystack.includes(needle);
-      });
-    })
+    .filter((dist) =>
+      // Tiene il quartiere SOLO se esiste almeno 1 POI geolocalizzato in quel quartiere (zero 404!)
+      cityPois.some((record: any) =>
+        extractArrayField(record, 'district').some(
+          (v) => resolveDistrictKey(v) === dist.slug
+        )
+      )
+    )
     .map((dist) => ({
       title: dist.label,
       subtitle: `${districtTypeLabel} · ${cityName}`,

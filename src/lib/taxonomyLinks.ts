@@ -9,7 +9,11 @@ export interface TaxonomyEntry {
 }
 
 export function resolveDistrictKey(rawDistrict: string): string | null {
-  const slug = slugifyTerm(rawDistrict);
+  const cleaned = String(rawDistrict || '')
+    // Rimuove prefissi come "Rione I ", "Rione X ", "Quartiere XX "
+    .replace(/^(rione|quartiere)\s+[ivxlcdm]+\s+/i, '')
+    .trim();
+  const slug = slugifyTerm(cleaned);
   return slug || null;
 }
 
@@ -71,7 +75,7 @@ const STYLE_ALIASES: Record<string, Record<Lang, string[]>> = {
     en: ['Renaissance'],
     es: ['Renacimiento', 'renacentista', 'renacentistas'],
     fr: ['Renaissance'],
-    de: ['Renaissance'],
+    de: ['Renaissance'], 
   },
   barocco: {
     it: ['Barocco', 'barocca', 'barocche', 'barocchi'],

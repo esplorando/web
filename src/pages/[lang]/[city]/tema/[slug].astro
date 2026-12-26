@@ -17,6 +17,7 @@ import {
   extractDistrictsFromEssentials,
   resolveArtistKey,
   resolveStyleKey,
+  resolveDistrictKey,
 } from '../../../../lib/taxonomyLinks';
 
 export async function getStaticPaths() {
@@ -37,28 +38,24 @@ export async function getStaticPaths() {
       const cityItineraries = itineraries.filter((it: any) => (it.city || '').toLowerCase().trim() === citySlug);
       const taxonomyEntries = [
         ...buildCityTaxonomy(cityPois, lang),
-        ...extractDistrictsFromEssentials(ess, lang),
+        //...extractDistrictsFromEssentials(ess, lang),
       ];
 
       for (const entry of taxonomyEntries) {
         const matchesEntry = (record: any): boolean => {
           if (entry.type === 'artist') {
-            return extractArrayField(record, 'artist').some((v) => resolveArtistKey(v) === entry.slug);
+            return extractArrayField(record, 'artist').some(
+              (v) => resolveArtistKey(v) === entry.slug
+            );
           }
           if (entry.type === 'district') {
-            const needle = entry.label.toLowerCase();
-            const haystack = [
-              getLocalizedField(record, 'name', lang),
-              getLocalizedField(record, 'intro', lang),
-              getLocalizedField(record, 'desc_free', lang),
-              getLocalizedField(record, 'description', lang),
-            ]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase();
-            return haystack.includes(needle);
+            return extractArrayField(record, 'district').some(
+              (v) => resolveDistrictKey(v) === entry.slug
+            );
           }
-          return extractArrayField(record, 'style').some((v) => resolveStyleKey(v) === entry.slug);
+          return extractArrayField(record, 'style').some(
+            (v) => resolveStyleKey(v) === entry.slug
+          );
         };
 
         const matchedPois = cityPois.filter(matchesEntry);
@@ -150,7 +147,14 @@ const inCityPrep: Record<Lang, string> = {
   fr: 'à',
   de: 'in',
 };
-const heroHeading = `${displayLabel} ${inCityPrep[lang] || 'in'} ${cityLabel}`;
+const typePrefix =
+  entry.type === 'artist'
+    ? (lang === 'it' ? 'Artisti' : lang === 'es' ? 'Artistas' : lang === 'fr' ? 'Artistes' : lang === 'de' ? 'Künstler' : 'Artists')
+    : entry.type === 'district'
+      ? (lang === 'it' ? 'Quartieri storici' : lang === 'es' ? 'Barrios historicos' : lang === 'fr' ? 'Quartiers historiques' : lang === 'de' ? 'Historische Stadtviertel' : 'Historical Districts')
+      : (lang === 'it' ? 'Stili' : lang === 'es' ? 'Estilos' : lang === 'fr' ? 'Styles' : lang === 'de' ? 'Stile' : 'Styles');
+
+const heroHeading = `${typePrefix}: ${displayLabel}`;
 
 const enrichedPois = matchedPois.map((p: any, idx: number) => {
   const rawTags: string[] = Array.isArray(p.tag) ? p.tag : p.tag ? [String(p.tag)] : [];
@@ -212,8 +216,9 @@ const typeEyebrow =
       ? (lang === 'it' ? 'Quartiere' : lang === 'es' ? 'Barrio' : lang === 'fr' ? 'Quartier' : lang === 'de' ? 'Viertel' : 'District')
       : (lang === 'it' ? 'Stile & Epoca' : lang === 'es' ? 'Estilo' : lang === 'fr' ? 'Style' : lang === 'de' ? 'Stil' : 'Style');
 
-const pageTitle = `${heroHeading} | Esplorando`;
-const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${enrichedItineraries.length ? ` · ${enrichedItineraries.length} ${t(lang, 'Generals.Itineraries')}` : ''}`;
+const seoTitle = `${typePrefix}: ${displayLabel} ${inCityPrep[lang] || 'in'} ${cityLabel}`;
+const pageTitle = `${seoTitle} | Esplorando`;
+const pageDesc = `${seoTitle}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${enrichedItineraries.length ? ` · ${enrichedItineraries.length} ${t(lang, 'Generals.Itineraries')}` : ''}`;
 ---
 
 <BaseLayout
@@ -232,7 +237,7 @@ const pageDesc = `${heroHeading}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${
         <span aria-hidden="true">&rsaquo;</span>
         <a href={`/${lang}/${city}/`}>{cityLabel}</a>
         <span aria-hidden="true">&rsaquo;</span>
-        <span>{displayLabel}</span>
+        <span>{typePrefix}: {displayLabel}</span>
       </nav>
 
       <div class="ng-city-header-copy">

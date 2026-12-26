@@ -93,7 +93,7 @@ export async function getPublishedFreePois() {
     .select(`
       poi_id, city, lat, lng, poi_type, tag, card_images,
       has_copyright, copyright_data, average_visit_duration,
-      style, artist, has_ticket, viator_product_id,
+      style, artist, district, has_ticket, viator_product_id,
       name_it, name_en, name_de, name_es, name_fr,
       intro_it, intro_en, intro_de, intro_es, intro_fr,
       desc_free_it, desc_free_en, desc_free_de, desc_free_es, desc_free_fr,
