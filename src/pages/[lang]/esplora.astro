@@ -14,6 +14,7 @@ import {
   resolveArtistKey,
   resolveStyleKey,
   ARTISTS_REGISTRY,
+  resolveDistrictKey,
 } from '../../lib/taxonomyLinks';
 import { translateTag } from '../../lib/translations';
 import { getLangStaticPaths, getLocalizedField, t } from '../../lib/i18n';
@@ -29,6 +30,17 @@ const [rawCities, rawPois, rawItineraries] = await Promise.all([
   getPublishedItineraries(),
 ]);
 
+const allDistrictTerms = Array.from(
+  new Set(
+    rawPois.flatMap((p: any) =>
+      extractArrayField(p, 'district').flatMap((d) => {
+        const norm = d.toLowerCase().trim();
+        return [norm, resolveDistrictKey(d)].filter(Boolean) as string[];
+      })
+    )
+  )
+);
+
 function getPublishTimestamp(row: any): number {
   const rawDate =
     row?.published_at ||
@@ -41,14 +53,22 @@ function getPublishTimestamp(row: any): number {
   return isNaN(ts) ? 0 : ts;
 }
 
-// Helper: SOLO dati strutturati reali (niente falsi positivi dal testo libero!)
+// Helper: SOLO dati strutturati reali (style, artist, tag, district)
 function getPoiTaxonomyTerms(p: any): string[] {
   const styles = extractArrayField(p, 'style').flatMap((raw) => {
-    const slug = resolveStyleKey(raw); // es. "renaissance" -> "rinascimento"
+    const slug = resolveStyleKey(raw);
     const translated = translateTag(raw.toLowerCase().trim(), lang)?.label || '';
     const translatedSlug = translateTag(slug, lang)?.label || '';
     return [raw, slug, translated, translatedSlug].filter(Boolean);
   });
+
+  const tags = extractArrayField(p, 'tag').flatMap((raw) => {
+    const norm = raw.toLowerCase().trim();
+    const translated = translateTag(norm, lang)?.label || '';
+    return [raw, norm, translated].filter(Boolean);
+  });
+
+  const districts = extractArrayField(p, 'district');
 
   const artists = extractArrayField(p, 'artist').flatMap((raw) => {
     const key = resolveArtistKey(raw);
@@ -57,7 +77,7 @@ function getPoiTaxonomyTerms(p: any): string[] {
       : [raw];
   });
 
-  return Array.from(new Set([...styles, ...artists]));
+  return Array.from(new Set([...styles, ...tags, ...districts, ...artists]));
 }
 
 // 1. Mappa POI per ID normalizzato + termini strutturati aggregati per città
@@ -98,6 +118,17 @@ const cities = (await Promise.all(
 
         const cityTaxMeta: Record<string, { url: string; label: string; cover: string; count: number }> = {};
 
+        const allDistrictTerms = Array.from(
+          new Set(
+            rawPois.flatMap((p: any) =>
+              extractArrayField(p, 'district').flatMap((d) => {
+                const norm = d.toLowerCase().trim();
+                return [norm, resolveDistrictKey(d)].filter(Boolean) as string[];
+              })
+            )
+          )
+        );
+
         for (const p of rawPois.filter((p: any) => (p.city || '').toLowerCase().trim() === slug)) {
           const poiCover = getMediaUrl('pois', slug, p.poi_id, p.card_images?.[0] || 'cover.jpg');
 
@@ -122,6 +153,26 @@ const cities = (await Promise.all(
             }
             if (!cityTaxMeta[label.toLowerCase().trim()]) {
               cityTaxMeta[label.toLowerCase().trim()] = cityTaxMeta[styleSlug];
+            }
+          }
+
+          for (const rawTag of extractArrayField(p, 'tag')) {
+            const normTag = rawTag.toLowerCase().trim();
+            if (!normTag) continue;
+            const label = translateTag(normTag, lang)?.label || rawTag;
+            const url = `/${lang}/${slug}/tema/${normTag}/`;
+
+            if (!cityTaxMeta[normTag]) {
+              cityTaxMeta[normTag] = { url, label, cover: poiCover, count: 0 };
+            }
+            if (!seenInPoi.has(`tag:${normTag}`)) {
+              cityTaxMeta[normTag].count += 1;
+              seenInPoi.add(`tag:${normTag}`);
+            }
+
+            const labelKey = label.toLowerCase().trim();
+            if (!cityTaxMeta[labelKey]) {
+              cityTaxMeta[labelKey] = cityTaxMeta[normTag];
             }
           }
 
@@ -468,7 +519,7 @@ const lbl = pageLabels[lang] || pageLabels.en;
   }
 </style>
 
-<script define:vars={{ allItems, prep, poiLabel }}>
+<script define:vars={{ allItems, prep, poiLabel, allDistrictTerms }}>
   document.addEventListener('DOMContentLoaded', function () {
     const params = new URLSearchParams(window.location.search);
     const rawQuery = (params.get('q') || '').trim();
@@ -484,6 +535,21 @@ const lbl = pageLabels[lang] || pageLabels.en;
     const searchQuery = normalizeText(rawQuery);
     let activeTab = params.get('tab') || '';
     let visibleLimit = 10;
+
+     const isDistrictQuery = Boolean(
+      searchQuery &&
+      allDistrictTerms.some(
+        (d) => d === searchQuery || (searchQuery.length >= 4 && d.includes(searchQuery))
+      )
+    );
+
+    const citiesTabBtn = document.querySelector('[data-tab="cities"]');
+      if (isDistrictQuery && citiesTabBtn) {
+        citiesTabBtn.style.display = 'none';
+        if (activeTab === 'cities') {
+          activeTab = 'pois';
+        }
+      }
 
     function matchesQuery(item) {
       if (!searchQuery) return true;
@@ -514,7 +580,8 @@ const lbl = pageLabels[lang] || pageLabels.en;
       const match = getMatchedTaxonomy(item);
       if (match && item.type === 'cities') {
         const label = match.label.charAt(0).toUpperCase() + match.label.slice(1);
-        return `${label} ${prep} ${item.title}`;
+        //return `${label} ${prep} ${item.title}`;
+        return item.title || '';
       }
       return item.title || '';
     }

@@ -112,7 +112,7 @@ const districtSearchItems = essentials.flatMap((ess: any) => {
       // Tiene il quartiere SOLO se esiste almeno 1 POI geolocalizzato in quel quartiere (zero 404!)
       cityPois.some((record: any) =>
         extractArrayField(record, 'district').some(
-          (v) => resolveDistrictKey(v) === dist.slug
+          (v) => resolveDistrictKey(v) === dist.slug 
         )
       )
     )
@@ -178,9 +178,43 @@ const styleSearchItems = Array.from(uniqueStylesMap.values()).map((s) => ({
   url: `/${lang}/esplora/?q=${encodeURIComponent(s.title)}`,
 }));
 
+const tagTypeLabels: Record<Lang, string> = {
+  it: 'Categoria',
+  en: 'Category',
+  es: 'Categoría',
+  fr: 'Catégorie',
+  de: 'Kategorie',
+};
+const tagTypeLabel = tagTypeLabels[lang] || tagTypeLabels.en;
+
+const uniqueTagsMap = new Map<string, { title: string; searchTerms: string }>();
+
+for (const p of allPois) {
+  for (const rawTag of extractArrayField(p, 'tag')) {
+    const norm = rawTag.toLowerCase().trim();
+    if (norm && !uniqueTagsMap.has(norm)) {
+      const translated = translateTag(norm, lang);
+      const label = translated?.label || rawTag;
+      uniqueTagsMap.set(norm, {
+        title: label,
+        searchTerms: [label, norm, rawTag].join(' ').toLowerCase(),
+      });
+    }
+  }
+}
+
+const tagSearchItems = Array.from(uniqueTagsMap.values()).map((tg) => ({
+  title: tg.title,
+  subtitle: tagTypeLabel,
+  searchTerms: tg.searchTerms,
+  type: tagTypeLabel,
+  url: `/${lang}/esplora/?q=${encodeURIComponent(tg.title)}`,
+}));
+
 // Indice di ricerca globale nelle 5 lingue (Città, POI con stili e artisti, Itinerari)
 const globalSearchIndex = [
   ...districtSearchItems,
+  ...tagSearchItems,
   ...artistSearchItems,
   ...styleSearchItems,
   ...publishedCities.map((c) => ({
@@ -191,23 +225,30 @@ const globalSearchIndex = [
     url: `/${lang}/${c.slug}/`,
   })),
   ...allPois.map((p: any) => {
-    const cSlug = (p.city || '').toLowerCase().trim();
-    const cityName = getCityLabel(cSlug, lang);
-    const poiTitle = getLocalizedField(p, 'name', lang) || '';
-    const styles = extractArrayField(p, 'style');
-    const artists = extractArrayField(p, 'artist').flatMap((raw) => {
-      const key = resolveArtistKey(raw);
-      return key ? [raw, ARTISTS_REGISTRY[key].label, ...ARTISTS_REGISTRY[key].aliases] : [raw];
-    });
+  const cSlug = (p.city || '').toLowerCase().trim();
+  const cityName = getCityLabel(cSlug, lang);
+  const poiTitle = getLocalizedField(p, 'name', lang) || '';
+  const styles = extractArrayField(p, 'style');
+  const tags = extractArrayField(p, 'tag').flatMap((raw) => {
+    const tLabel = translateTag(raw, lang)?.label || '';
+    return [raw, tLabel];
+  });
+  const districts = extractArrayField(p, 'district');
+  const artists = extractArrayField(p, 'artist').flatMap((raw) => {
+    const key = resolveArtistKey(raw);
+    return key ? [raw, ARTISTS_REGISTRY[key].label, ...ARTISTS_REGISTRY[key].aliases] : [raw];
+  });
 
-    return {
-      title: poiTitle,
-      subtitle: cityName,
-      searchTerms: [poiTitle, cityName, cSlug, ...styles, ...artists].join(' ').toLowerCase(),
-      type: 'POI',
-      url: `/${lang}/${cSlug}/${p.poi_id}/`,
-    };
-  }),
+  return {
+    title: poiTitle,
+    subtitle: cityName,
+    searchTerms: [poiTitle, cityName, cSlug, ...styles, ...tags, ...districts, ...artists]
+      .join(' ')
+      .toLowerCase(),
+    type: 'POI',
+    url: `/${lang}/${cSlug}/${p.poi_id}/`,
+  };
+}),
   ...allItineraries.map((it: any) => {
     const cSlug = (it.city || '').toLowerCase().trim();
     const cityName = getCityLabel(cSlug, lang);

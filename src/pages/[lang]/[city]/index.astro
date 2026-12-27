@@ -361,6 +361,15 @@ const remainingPois = enrichedPois.filter(
 const sidebarSuggestedPois = remainingPois.slice(0, 4);
 const bottomGridPois = remainingPois;
 
+const allFilterLabels: Record<Lang, string> = {
+  it: 'Tutti',
+  en: 'All',
+  es: 'Todos',
+  fr: 'Tous',
+  de: 'Alle',
+};
+const allFilterLabel = allFilterLabels[lang] || allFilterLabels.en;
+
 const availableFilterTags = Array.from(
   new Set(bottomGridPois.flatMap((p: any) => p.cleanTags || []))
 ).map((key) => ({
@@ -712,7 +721,7 @@ const ui = getUiLabels(lang);
       {bottomGridPois.length > 0 && (
         <>
           <div class="ng-bottom-header">
-            <h2 class="ng-bottom-title">{t(lang, 'Map.POI')} · {cityLabel}</h2>
+            <h2 class="ng-bottom-title">{t(lang, 'Map.Other_POI')} · {cityLabel}</h2>
 
             {availableFilterTags.length > 0 && (
               <div class="poi-filter-carousel" style="margin-top:1rem;">
@@ -727,7 +736,7 @@ const ui = getUiLabels(lang);
 
                 <div class="poi-tag-filters" id="poi-tag-filters">
                   <button type="button" class="app-filter-chip is-selected" data-tag="all">
-                    {t(lang, 'Landing_page.All_Cities')}
+                    {allFilterLabel}
                   </button>
                   {availableFilterTags.map((tItem) => (
                     <button type="button" class="app-filter-chip" data-tag={tItem.key}>

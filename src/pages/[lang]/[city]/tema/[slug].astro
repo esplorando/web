@@ -36,8 +36,26 @@ export async function getStaticPaths() {
 
       const cityPois = pois.filter((p: any) => (p.city || '').toLowerCase().trim() === citySlug);
       const cityItineraries = itineraries.filter((it: any) => (it.city || '').toLowerCase().trim() === citySlug);
+
+      const uniqueTagSlugs = Array.from(
+        new Set(
+          cityPois.flatMap((p: any) =>
+            extractArrayField(p, 'tag')
+              .map((t: string) => t.toLowerCase().trim())
+              .filter((t: string) => t && !HIDDEN_SYSTEM_TAGS.has(t))
+          )
+        )
+      );
+
+      const tagEntries = uniqueTagSlugs.map((tagSlug) => ({
+        type: 'tag' as const,
+        slug: tagSlug,
+        label: translateTag(tagSlug, lang)?.label || tagSlug,
+      }));
+
       const taxonomyEntries = [
         ...buildCityTaxonomy(cityPois, lang),
+        ...tagEntries,
         //...extractDistrictsFromEssentials(ess, lang),
       ];
 
@@ -53,6 +71,11 @@ export async function getStaticPaths() {
               (v) => resolveDistrictKey(v) === entry.slug
             );
           }
+          if (entry.type === 'tag') {
+            return extractArrayField(record, 'tag').some(
+              (v) => v.toLowerCase().trim() === entry.slug
+            );
+          }
           return extractArrayField(record, 'style').some(
             (v) => resolveStyleKey(v) === entry.slug
           );
@@ -65,7 +88,7 @@ export async function getStaticPaths() {
           matchedPois.map((p: any) => String(p.poi_id).toLowerCase().trim())
         );
 
-        // Itinerari della città che hanno il tag diretto o includono almeno un POI di questo stile/artista/quartiere
+        // Itinerari della città che hanno il tag diretto o includono almeno un POI di questo stile/artista/quartiere/tag
         const matchedItineraries = cityItineraries.filter((it: any) => {
           if (matchesEntry(it)) return true;
           return (it.poi_list || []).some(
@@ -151,10 +174,13 @@ const typePrefix =
   entry.type === 'artist'
     ? (lang === 'it' ? 'Artisti' : lang === 'es' ? 'Artistas' : lang === 'fr' ? 'Artistes' : lang === 'de' ? 'Künstler' : 'Artists')
     : entry.type === 'district'
-      ? (lang === 'it' ? 'Quartieri storici' : lang === 'es' ? 'Barrios historicos' : lang === 'fr' ? 'Quartiers historiques' : lang === 'de' ? 'Historische Stadtviertel' : 'Historical Districts')
-      : (lang === 'it' ? 'Stili' : lang === 'es' ? 'Estilos' : lang === 'fr' ? 'Styles' : lang === 'de' ? 'Stile' : 'Styles');
+      ? (lang === 'it' ? 'Quartieri storici' : lang === 'es' ? 'Barrios históricos' : lang === 'fr' ? 'Quartiers historiques' : lang === 'de' ? 'Historische Stadtviertel' : 'Historical Districts')
+      : entry.type === 'tag'
+        ? ''
+        : (lang === 'it' ? 'Stili' : lang === 'es' ? 'Estilos' : lang === 'fr' ? 'Styles' : lang === 'de' ? 'Stile' : 'Styles');
 
-const heroHeading = `${typePrefix}: ${displayLabel}`;
+// Se c'è un prefisso lo mostra ("Artisti: Bernini"), altrimenti solo la categoria ("Gemme Nascoste")
+const heroHeading = typePrefix ? `${typePrefix}: ${displayLabel}` : displayLabel;
 
 const enrichedPois = matchedPois.map((p: any, idx: number) => {
   const rawTags: string[] = Array.isArray(p.tag) ? p.tag : p.tag ? [String(p.tag)] : [];
@@ -216,7 +242,7 @@ const typeEyebrow =
       ? (lang === 'it' ? 'Quartiere' : lang === 'es' ? 'Barrio' : lang === 'fr' ? 'Quartier' : lang === 'de' ? 'Viertel' : 'District')
       : (lang === 'it' ? 'Stile & Epoca' : lang === 'es' ? 'Estilo' : lang === 'fr' ? 'Style' : lang === 'de' ? 'Stil' : 'Style');
 
-const seoTitle = `${typePrefix}: ${displayLabel} ${inCityPrep[lang] || 'in'} ${cityLabel}`;
+const seoTitle = `${heroHeading} ${inCityPrep[lang] || 'in'} ${cityLabel}`;
 const pageTitle = `${seoTitle} | Esplorando`;
 const pageDesc = `${seoTitle}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${enrichedItineraries.length ? ` · ${enrichedItineraries.length} ${t(lang, 'Generals.Itineraries')}` : ''}`;
 ---
@@ -237,7 +263,7 @@ const pageDesc = `${seoTitle}: ${enrichedPois.length} ${t(lang, 'Map.POI')}${enr
         <span aria-hidden="true">&rsaquo;</span>
         <a href={`/${lang}/${city}/`}>{cityLabel}</a>
         <span aria-hidden="true">&rsaquo;</span>
-        <span>{typePrefix}: {displayLabel}</span>
+        <span>{heroHeading}</span>
       </nav>
 
       <div class="ng-city-header-copy">
