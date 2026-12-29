@@ -1286,7 +1286,6 @@ span.app-filter-chip {
 
 @media (max-width: 767px) {
   .header-brand-logo {
-    height: 36px !important;
     width: auto !important;
     box-shadow: none;
     border-radius: 0;
