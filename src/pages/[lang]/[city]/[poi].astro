@@ -12,7 +12,7 @@ import {
 } from '../../../lib/supabase';
 import { getViatorProductUrl, getPoiSidebarTours } from '../../../lib/viator';
 import {
-  SUPPORTED_LANGS, 
+  SUPPORTED_LANGS,
   getLocalizedField,
   getUiLabels,
   getAppBannerAssets,
@@ -40,19 +40,81 @@ export async function getStaticPaths() {
     essentials.map((e: any) => [(e.city || '').toLowerCase().trim(), e])
   );
 
+  // 1. Raggruppa i POI per città una sola volta
+  const poisByCity = new Map<string, any[]>();
+  for (const poi of pois) {
+    const citySlug = (poi.city || '').toLowerCase().trim();
+    if (!citySlug) continue;
+    const list = poisByCity.get(citySlug) || [];
+    list.push(poi);
+    poisByCity.set(citySlug, list);
+  }
+
+  // 2. Cache in memoria per Viator (evita chiamate duplicate tra lingue o stessa città)
+  const viatorUrlCache = new Map<string, string>();
+  const sidebarToursCache = new Map<string, any[]>();
+
   const paths = [];
   for (const lang of SUPPORTED_LANGS) {
+    // Pre-calcola taxonomy per città+lingua una volta sola
+    const taxonomyByCity = new Map<string, any>();
+    for (const [citySlug, cityPois] of poisByCity.entries()) {
+      taxonomyByCity.set(citySlug, buildCityTaxonomy(cityPois, lang));
+    }
+
     for (const poi of pois) {
       const citySlug = (poi.city || '').toLowerCase().trim();
       if (!citySlug) continue;
-      const cityPois = pois.filter(
-        (p: any) => (p.city || '').toLowerCase().trim() === citySlug
-      );
+
+      const cityPois = poisByCity.get(citySlug) || [];
       const ess = essentialsByCity.get(citySlug) || null;
+      const cityTaxonomy = taxonomyByCity.get(citySlug) || [];
+
+      const pAny = poi as any;
+      const storedViatorUrl =
+        pAny.viator_url ||
+        pAny.viator_product_url ||
+        pAny.extra?.viator_url ||
+        pAny.extra?.viator_product_url ||
+        '';
+      const name = getLocalizedField(poi, 'name', lang);
+
+      // URL Viator cachato per prodotto+lingua
+      const urlCacheKey = `${pAny.viator_product_id || storedViatorUrl}__${lang}`;
+      let viatorDirectUrl = viatorUrlCache.get(urlCacheKey);
+      if (!viatorDirectUrl) {
+        viatorDirectUrl = (pAny.viator_product_id || storedViatorUrl)
+          ? await getViatorProductUrl(pAny.viator_product_id, lang, name, storedViatorUrl)
+          : `/${lang}/tour/?city=${citySlug}`;
+        viatorUrlCache.set(urlCacheKey, viatorDirectUrl);
+      }
+
+      // Tour sidebar cachati per città+lingua
+      const toursCacheKey = `${citySlug}__${lang}`;
+      let cachedCityTours = sidebarToursCache.get(toursCacheKey);
+      if (!cachedCityTours) {
+        cachedCityTours = await getPoiSidebarTours({
+          poi,
+          city: citySlug,
+          ess,
+          name,
+          coverUrl: '',
+          viatorDirectUrl,
+          lang,
+        });
+        sidebarToursCache.set(toursCacheKey, cachedCityTours);
+      }
 
       paths.push({
         params: { lang, city: citySlug, poi: poi.poi_id },
-        props: { poi, cityPois, ess },
+        props: {
+          poi,
+          cityPois,
+          ess,
+          cityTaxonomy,
+          viatorDirectUrl,
+          sidebarTours: cachedCityTours,
+        },
       });
     }
   }
@@ -60,7 +122,7 @@ export async function getStaticPaths() {
 }
 
 const { lang, city } = Astro.params as { lang: Lang; city: string };
-const { poi, cityPois, ess } = Astro.props;
+const { poi, cityPois, ess, cityTaxonomy, viatorDirectUrl, sidebarTours } = Astro.props;
 
 const name = getLocalizedField(poi, 'name', lang);
 const intro = getLocalizedField(poi, 'intro', lang) || '';
@@ -113,18 +175,6 @@ const fallbackGalleryImages: string[] = Array.from(
 const rawCredits = Array.isArray(poi.copyright_data) ? poi.copyright_data : [];
 const credits = rawCredits.filter((c: any) => c?.author);
 
-const pAny = poi as any;
-const storedViatorUrl =
-  pAny.viator_url ||
-  pAny.viator_product_url ||
-  pAny.extra?.viator_url ||
-  pAny.extra?.viator_product_url ||
-  '';
-
-const viatorDirectUrl = (pAny.viator_product_id || storedViatorUrl)
-  ? await getViatorProductUrl(pAny.viator_product_id, lang, name, storedViatorUrl)
-  : `/${lang}/tour/?city=${city}`;
-
 const currentCleanTags = extractCleanTags(poi);
 const currentBadges = currentCleanTags.slice(0, 3).map((tag) => translateTag(tag, lang));
 const currentLat = Number(poi.lat);
@@ -148,23 +198,12 @@ const allOtherCityPois = enrichedCityPois.filter((p: any) => p.poi_id !== poi.po
 const availableFilterTags = buildAvailableFilterTags(allOtherCityPois, lang);
 const mapMarkers = buildPoiMapMarkers(enrichedCityPois, city, lang, poi.poi_id);
 
-const sidebarTours = await getPoiSidebarTours({
-  poi,
-  city,
-  ess,
-  name,
-  coverUrl,
-  viatorDirectUrl,
-  lang,
-});
-
-const { 
-  appStoreBadge: appStoreBadgeSrc, 
-  googlePlayBadge: googlePlayBadgeSrc } =
-  getAppBannerAssets(lang);
+const {
+  appStoreBadge: appStoreBadgeSrc,
+  googlePlayBadge: googlePlayBadgeSrc,
+} = getAppBannerAssets(lang);
 
 // 1. Link automatici agli altri POI della città
-const cityTaxonomy = buildCityTaxonomy(cityPois, lang);
 const usedTaxonomySlugs = new Set<string>();
 
 // 1. Intro / Lead sotto il titolo
