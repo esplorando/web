@@ -10,6 +10,16 @@ export function getStaticPaths() {
 const lang = (Astro.params.lang as Lang) || 'it';
 const seo = buildAppSeo(lang);
 
+const appStoreUrls: Record<Lang, string> = {
+  it: 'https://apps.apple.com/it/app/esplorando/id6783858788?l=it',
+  en: 'https://apps.apple.com/us/app/esplorando/id6783858788?l=en',
+  es: 'https://apps.apple.com/es/app/esplorando/id6783858788?l=es',
+  fr: 'https://apps.apple.com/fr/app/esplorando/id6783858788?l=fr',
+  de: 'https://apps.apple.com/de/app/esplorando/id6783858788?l=de',
+};
+
+const appStoreUrl = appStoreUrls[lang] || appStoreUrls.it;
+
 const heroClaims = [
   t(lang, 'Landing_page.Claim_01'),
   t(lang, 'Landing_page.Claim_02'),
@@ -192,7 +202,7 @@ const ui = getUiLabels(lang);
 
               <div class="app-hero-badges">
                 <a
-                  href="https://apple.co/4ARgekc"
+                  href={appStoreUrl}
                   class="ng-store-badge-link"
                   aria-label={ui.appStoreAlt}
                   target="_blank"
@@ -638,7 +648,7 @@ const ui = getUiLabels(lang);
 
               <div class="app-hero-badges">
                 <a
-                  href="https://apple.co/4ARgekc"
+                  href={appStoreUrl}
                   class="ng-store-badge-link"
                   aria-label={ui.appStoreAlt}
                   target="_blank"

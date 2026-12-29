@@ -212,7 +212,7 @@ const tagSearchItems = Array.from(uniqueTagsMap.values()).map((tg) => ({
 }));
 
 // Indice di ricerca globale nelle 5 lingue (Città, POI con stili e artisti, Itinerari)
-const globalSearchIndex = [
+const globalSearchIndex = [ 
   ...districtSearchItems,
   ...tagSearchItems,
   ...artistSearchItems,
@@ -265,6 +265,16 @@ const globalSearchIndex = [
 ].filter((item) => item.title);
 
 const ui = getUiLabels(lang);
+
+const appStoreUrls: Record<Lang, string> = {
+  it: 'https://apps.apple.com/it/app/esplorando/id6783858788?l=it',
+  en: 'https://apps.apple.com/us/app/esplorando/id6783858788?l=en',
+  es: 'https://apps.apple.com/es/app/esplorando/id6783858788?l=es',
+  fr: 'https://apps.apple.com/fr/app/esplorando/id6783858788?l=fr',
+  de: 'https://apps.apple.com/de/app/esplorando/id6783858788?l=de',
+};
+
+const appStoreUrl = appStoreUrls[lang] || appStoreUrls.it;
 
 const validEmail = `${t(lang, 'Landing_page.Insert_a_valid_email')}`;
 const Wait_a_minute = `${t(lang, 'Landing_page.Wait_a_minute')}`;
@@ -712,7 +722,7 @@ const footerCopyrightText = trademarkNotice[lang] || trademarkNotice.en;
               <strong>{t(lang, 'Generals.Download_claim')}</strong>
             </p>
             <div class="site-footer-store-badges">
-              <a href="https://apple.co/4ARgekc" target="_blank" rel="noopener" class="ng-store-badge-link">
+              <a href={appStoreUrl} target="_blank" rel="noopener" class="ng-store-badge-link">
                 <img src="/images/applestore_badge_en.png" alt="Download on the App Store" class="site-footer-store-badge-img" />
               </a>
               <a href="https://shorturl.at/yMzXm" target="_blank" rel="noopener" class="ng-store-badge-link">
