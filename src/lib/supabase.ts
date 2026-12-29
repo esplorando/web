@@ -58,66 +58,93 @@ export function getMediaUrl(
   return optimizeSupabaseImageUrl(fullUrl, options);
 }
 
-export async function getPublishedEssentials() {
-  const { data, error } = await supabase
-    .from('essentials')
-    .select(`
-      city, poi_type, card_images, viator_destination_id, lat, lng,
-      last_sync_timestamp,
-      intro_it, intro_en, intro_de, intro_es, intro_fr,
-      description_it, description_en, description_de, description_es, description_fr,
-      districts_it, districts_en, districts_de, districts_es, districts_fr,
-      did_you_know_it, did_you_know_en, did_you_know_de, did_you_know_es, did_you_know_fr,
-      tips_it, tips_en, tips_de, tips_es, tips_fr,
-      getting_there_it, getting_there_en, getting_there_de, getting_there_es, getting_there_fr,
-      moving_around_it, moving_around_en, moving_around_de, moving_around_es, moving_around_fr,
-      station_name, station_address, station_lat, station_lng,
-      airport_name, airport_address, airport_lat, airport_lng,
-      touristpass_name, touristpass_description, touristpass_url,
-      touristpass_description, 
-      touristpass_description_en, 
-      touristpass_description_es, 
-      touristpass_description_fr, 
-      touristpass_description_de
-    `)
-    .eq('isPublished', true)
-    .not('city', 'is', null)
-    .order('last_sync_timestamp', { ascending: false, nullsFirst: false });
-  if (error) throw error;
-  return data ?? [];
+let essentialsPromise: Promise<any[]> | null = null;
+let freePoisPromise: Promise<any[]> | null = null;
+let itinerariesPromise: Promise<any[]> | null = null;
+
+export function getPublishedEssentials() {
+  if (!essentialsPromise) {
+    essentialsPromise = (async () => {
+      const { data, error } = await supabase
+        .from('essentials')
+        .select(`
+          city, poi_type, card_images, viator_destination_id, lat, lng,
+          last_sync_timestamp,
+          intro_it, intro_en, intro_de, intro_es, intro_fr,
+          description_it, description_en, description_de, description_es, description_fr,
+          districts_it, districts_en, districts_de, districts_es, districts_fr,
+          did_you_know_it, did_you_know_en, did_you_know_de, did_you_know_es, did_you_know_fr,
+          tips_it, tips_en, tips_de, tips_es, tips_fr,
+          getting_there_it, getting_there_en, getting_there_de, getting_there_es, getting_there_fr,
+          moving_around_it, moving_around_en, moving_around_de, moving_around_es, moving_around_fr,
+          station_name, station_address, station_lat, station_lng,
+          airport_name, airport_address, airport_lat, airport_lng,
+          touristpass_name, touristpass_description, touristpass_url,
+          touristpass_description_en, 
+          touristpass_description_es, 
+          touristpass_description_fr, 
+          touristpass_description_de
+        `)
+        .eq('isPublished', true)
+        .not('city', 'is', null)
+        .order('last_sync_timestamp', { ascending: false, nullsFirst: false });
+      if (error) {
+        essentialsPromise = null;
+        throw error;
+      }
+      return data ?? [];
+    })();
+  }
+  return essentialsPromise;
 }
 
-export async function getPublishedFreePois() {
-  const { data, error } = await supabase
-    .from('pois')
-    .select(`
-      poi_id, city, lat, lng, poi_type, tag, card_images,
-      has_copyright, copyright_data, average_visit_duration,
-      style, artist, district, has_ticket, viator_product_id,
-      name_it, name_en, name_de, name_es, name_fr,
-      intro_it, intro_en, intro_de, intro_es, intro_fr,
-      desc_free_it, desc_free_en, desc_free_de, desc_free_es, desc_free_fr,
-      did_you_know_1_it, did_you_know_1_en, did_you_know_1_de, did_you_know_1_es, did_you_know_1_fr,
-      address, opening_times, image_captions
-    `)
-    .eq('isPublished', true)
-    .not('city', 'is', null);
-  if (error) throw error;
-  return (data ?? []).filter((p) => p.city && p.city.trim() !== '');
+export function getPublishedFreePois() {
+  if (!freePoisPromise) {
+    freePoisPromise = (async () => {
+      const { data, error } = await supabase
+        .from('pois')
+        .select(`
+          poi_id, city, lat, lng, poi_type, tag, card_images,
+          has_copyright, copyright_data, average_visit_duration,
+          style, artist, district, has_ticket, viator_product_id,
+          name_it, name_en, name_de, name_es, name_fr,
+          intro_it, intro_en, intro_de, intro_es, intro_fr,
+          desc_free_it, desc_free_en, desc_free_de, desc_free_es, desc_free_fr,
+          did_you_know_1_it, did_you_know_1_en, did_you_know_1_de, did_you_know_1_es, did_you_know_1_fr,
+          address, opening_times, image_captions
+        `)
+        .eq('isPublished', true)
+        .not('city', 'is', null);
+      if (error) {
+        freePoisPromise = null;
+        throw error;
+      }
+      return (data ?? []).filter((p) => p.city && p.city.trim() !== '');
+    })();
+  }
+  return freePoisPromise;
 }
 
-export async function getPublishedItineraries() {
-  const { data, error } = await supabase
-    .from('itineraries')
-    .select(`
-      itinerary_id, poi_list, city, img_url, tag,
-      name_it, name_en, name_de, name_es, name_fr,
-      description_it, description_en, description_de, description_es, description_fr
-    `)
-    .eq('isPublished', true)
-    .not('city', 'is', null);
-  if (error) throw error;
-  return (data ?? []).filter((i) => i.city && i.city.trim() !== '');
+export function getPublishedItineraries() {
+  if (!itinerariesPromise) {
+    itinerariesPromise = (async () => {
+      const { data, error } = await supabase
+        .from('itineraries')
+        .select(`
+          itinerary_id, poi_list, city, img_url, tag,
+          name_it, name_en, name_de, name_es, name_fr,
+          description_it, description_en, description_de, description_es, description_fr
+        `)
+        .eq('isPublished', true)
+        .not('city', 'is', null);
+      if (error) {
+        itinerariesPromise = null;
+        throw error;
+      }
+      return (data ?? []).filter((i) => i.city && i.city.trim() !== '');
+    })();
+  }
+  return itinerariesPromise;
 }
 
 const cityEssentialJpgsCache = new Map<string, string[]>();
