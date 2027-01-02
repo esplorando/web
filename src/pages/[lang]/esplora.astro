@@ -266,6 +266,7 @@ const itineraries = [...rawItineraries]
       id: it.itinerary_id,
       type: 'itineraries',
       eyebrow: cityLabel,
+      citySlug,
       title,
       intro,
       searchTerms: [title, cityLabel, citySlug, intro, ...stopNames, ...stopTaxTerms]
@@ -291,6 +292,7 @@ const pois = [...rawPois]
     return {
       id: p.poi_id,
       type: 'pois',
+      citySlug,
       eyebrow: cityLabel,
       title,
       intro,
@@ -532,6 +534,41 @@ const lbl = pageLabels[lang] || pageLabels.en;
         .trim();
     }
 
+    // Mappa slug città -> numero di POI che matchano la query attuale
+    const cityMatchCount = new Map();
+    if (searchQuery) {
+      for (const item of allItems) {
+        if (item.type === 'cities') {
+          const match = getMatchedTaxonomy(item);
+          if (match && typeof match.count === 'number') {
+            cityMatchCount.set(item.id, match.count);
+          }
+        }
+      }
+      // Fallback se la query non è un tag/stile/artista strutturato: conta i POI che matchano testualmente
+      for (const item of allItems) {
+        if (item.type === 'pois' && matchesQuery(item) && item.citySlug) {
+          if (!cityMatchCount.has(item.citySlug)) {
+            cityMatchCount.set(item.citySlug, 0);
+          }
+          // Non sovrascrivere se abbiamo già il count esatto della tassonomia
+          const cityItem = allItems.find((c) => c.type === 'cities' && c.id === item.citySlug);
+          if (!cityItem || !getMatchedTaxonomy(cityItem)) {
+            cityMatchCount.set(item.citySlug, (cityMatchCount.get(item.citySlug) || 0) + 1);
+          }
+        }
+      }
+    }
+
+    function getSortCount(item) {
+      if (!searchQuery) return 0;
+      if (item.type === 'cities') {
+        const match = getMatchedTaxonomy(item);
+        return match?.count ?? cityMatchCount.get(item.id) ?? 0;
+      }
+      return cityMatchCount.get(item.citySlug) ?? 0;
+    }
+
     const searchQuery = normalizeText(rawQuery);
     let activeTab = params.get('tab') || '';
     let visibleLimit = 10;
@@ -647,6 +684,13 @@ const lbl = pageLabels[lang] || pageLabels.en;
       const filtered = allItems.filter(
         (item) => item.type === activeTab && matchesQuery(item)
       );
+
+      if (searchQuery) {
+        filtered.sort((a, b) => {
+          const diff = getSortCount(b) - getSortCount(a);
+          return diff !== 0 ? diff : (b.timestamp || 0) - (a.timestamp || 0);
+        });
+      }
 
       if (filtered.length === 0) {
         if (spotlight) spotlight.style.display = 'none';
