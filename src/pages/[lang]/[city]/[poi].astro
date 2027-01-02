@@ -274,7 +274,7 @@ const ui = getUiLabels(lang);
                   src={imgSrc}
                   alt={`${name}${galleryImages.length > 1 ? ` (${idx + 1}/${galleryImages.length})` : ''}`}
                   loading="eager"
-                  onerror={`if(!this.dataset.triedFallback && '${fallbackGalleryImages[idx] || ''}'){this.dataset.triedFallback='1';this.src='${fallbackGalleryImages[idx] || ''}';}else{this.style.display='none';}`}
+                  onerror={`if(!this.dataset.triedFallback && '${fallbackGalleryImages[idx] || ''}'){this.dataset.triedFallback='1';this.src='${fallbackGalleryImages[idx] || ''}';}else{const slide=this.closest('.ng-poi-gallery-slide');if(slide){const i=slide.dataset.index;slide.remove();document.querySelector('.ng-poi-dot[data-slide-to=\"'+i+'\"]')?.remove();}}`}
                 />
               </div>
             ))}
@@ -938,31 +938,36 @@ const ui = getUiLabels(lang);
       let current = 0;
 
       function goToSlide(index) {
-        const next = (index + total) % total;
-        current = next;
+      const currentSlides = Array.from(document.querySelectorAll('#poi-gallery-track .ng-poi-gallery-slide'));
+      const currentDots = Array.from(document.querySelectorAll('#poi-gallery-dots .ng-poi-dot'));
+      if (currentSlides.length === 0) return;
 
-        slides.forEach((slide, i) => {
-          const active = i === next;
-          slide.classList.toggle('is-active', active);
-          slide.setAttribute('aria-hidden', active ? 'false' : 'true');
-        });
+      const next = (index + currentSlides.length) % currentSlides.length;
+      current = next;
 
-        dots.forEach((dot, i) => {
-          const active = i === next;
-          dot.classList.toggle('is-active', active);
-          dot.setAttribute('aria-selected', active ? 'true' : 'false');
-        });
+      currentSlides.forEach((slide, i) => {
+        const active = i === next;
+        slide.classList.toggle('is-active', active);
+        slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+      });
 
-        if (creditsEl && Array.isArray(rawCredits)) {
-          const c = rawCredits[next];
-          if (c?.author) {
-            creditsEl.textContent = `${creditsPrefix}: ${c.author}${c.license ? ` (${c.license})` : ''}`;
-            creditsEl.style.display = '';
-          } else {
-            creditsEl.style.display = 'none';
-          }
+      currentDots.forEach((dot, i) => {
+        const active = i === next;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      if (creditsEl && Array.isArray(rawCredits)) {
+        const originalIdx = Number(currentSlides[next].dataset.index || next);
+        const c = rawCredits[originalIdx];
+        if (c?.author) {
+          creditsEl.textContent = `${creditsPrefix}: ${c.author}${c.license ? ` (${c.license})` : ''}`;
+          creditsEl.style.display = '';
+        } else {
+          creditsEl.style.display = 'none';
         }
       }
+    }
 
       document.getElementById('poi-gallery-prev')?.addEventListener('click', () => goToSlide(current - 1));
       document.getElementById('poi-gallery-next')?.addEventListener('click', () => goToSlide(current + 1));
