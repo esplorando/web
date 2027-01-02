@@ -274,7 +274,7 @@ const ui = getUiLabels(lang);
                   src={imgSrc}
                   alt={`${name}${galleryImages.length > 1 ? ` (${idx + 1}/${galleryImages.length})` : ''}`}
                   loading="eager"
-                  onerror={`if(!this.dataset.triedFallback && '${fallbackGalleryImages[idx] || ''}'){this.dataset.triedFallback='1';this.src='${fallbackGalleryImages[idx] || ''}';}else{const slide=this.closest('.ng-poi-gallery-slide');if(slide){const i=slide.dataset.index;slide.remove();document.querySelector('.ng-poi-dot[data-slide-to=\"'+i+'\"]')?.remove();}}`}
+                  onerror={`if(!this.dataset.triedFallback && '${fallbackGalleryImages[idx] || ''}'){this.dataset.triedFallback='1';this.src='${fallbackGalleryImages[idx] || ''}';}else{const slide=this.closest('.ng-poi-gallery-slide');if(slide){const i=slide.dataset.index;slide.remove();document.querySelector('.ng-poi-dot[data-slide-to=\"'+i+'\"]')?.remove();window.syncPoiGalleryControls?.();}}`}
                 />
               </div>
             ))}
@@ -969,6 +969,30 @@ const ui = getUiLabels(lang);
       }
     }
 
+    function syncGalleryControls() {
+      const remainingSlides = document.querySelectorAll('#poi-gallery-track .ng-poi-gallery-slide');
+      const showNav = remainingSlides.length > 1;
+
+      const prevBtn = document.getElementById('poi-gallery-prev');
+      const nextBtn = document.getElementById('poi-gallery-next');
+      const dotsWrap = document.getElementById('poi-gallery-dots');
+      const gradient = document.querySelector('.ng-poi-gallery-gradient');
+
+      if (prevBtn) prevBtn.style.display = showNav ? '' : 'none';
+      if (nextBtn) nextBtn.style.display = showNav ? '' : 'none';
+      if (dotsWrap) dotsWrap.style.display = showNav ? '' : 'none';
+      if (gradient) gradient.style.display = showNav ? '' : 'none';
+
+      // Se rimane una sola slide, assicurati che sia attiva
+      if (remainingSlides.length === 1) {
+        remainingSlides[0].classList.add('is-active');
+        remainingSlides[0].setAttribute('aria-hidden', 'false');
+      }
+    }
+
+    window.syncPoiGalleryControls = syncGalleryControls;
+    syncGalleryControls();
+
       document.getElementById('poi-gallery-prev')?.addEventListener('click', () => goToSlide(current - 1));
       document.getElementById('poi-gallery-next')?.addEventListener('click', () => goToSlide(current + 1));
 
@@ -979,33 +1003,33 @@ const ui = getUiLabels(lang);
       });
 
       const viewport = document.getElementById('poi-gallery-track');
-if (viewport) {
-  let startX = 0;
-  let isDragging = false;
+      if (viewport) {
+        let startX = 0;
+        let isDragging = false;
 
-  viewport.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    isDragging = true;
-    startX = e.clientX;
-    viewport.classList.add('is-dragging');
-    viewport.setPointerCapture?.(e.pointerId);
-  });
+        viewport.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          isDragging = true;
+          startX = e.clientX;
+          viewport.classList.add('is-dragging');
+          viewport.setPointerCapture?.(e.pointerId);
+        });
 
-  viewport.addEventListener('pointerup', (e) => {
-    if (!isDragging) return;
-    isDragging = false;
-    viewport.classList.remove('is-dragging');
-    const diff = e.clientX - startX;
-    if (Math.abs(diff) > 45) {
-      goToSlide(diff < 0 ? current + 1 : current - 1);
-    }
-  });
+        viewport.addEventListener('pointerup', (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          viewport.classList.remove('is-dragging');
+          const diff = e.clientX - startX;
+          if (Math.abs(diff) > 45) {
+            goToSlide(diff < 0 ? current + 1 : current - 1);
+          }
+        });
 
-  viewport.addEventListener('pointercancel', () => {
-    isDragging = false;
-    viewport.classList.remove('is-dragging');
-  });
-}
+        viewport.addEventListener('pointercancel', () => {
+          isDragging = false;
+          viewport.classList.remove('is-dragging');
+        });
+      }
     })();
   </script>
   <script is:inline src="/js/esplorando-mapbox.js"></script>
