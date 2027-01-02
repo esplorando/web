@@ -118,29 +118,31 @@ const fallbackCityCover = getMediaUrl('essentials', city, '', 'cover.jpg', {
   quality: 85,
 });
 
-// 1. Cerca una foto secondaria (indice >= 1) tra i POI abbinati, così nessuna card[0] viene duplicata
+// 1. Prende la seconda immagine del primo POI che ha almeno 2 foto (evitando duplicati con la card)
 let heroPoiUrl = '';
-for (const p of matchedPois) {
-  const imgs: string[] = Array.isArray(p.card_images) ? p.card_images : [];
-  const primaryName = (String(imgs[0] || 'cover.jpg').split('/').pop() || 'cover.jpg')
-    .trim()
-    .toLowerCase();
+const poiWithMultipleImages = matchedPois.find((p: any) => {
+  const imgs = Array.isArray(p.card_images)
+    ? p.card_images.map((f: any) => (String(f || '').split('/').pop() || '').trim()).filter(Boolean)
+    : [];
+  return new Set(imgs.map((f: string) => f.toLowerCase())).size >= 2;
+});
 
-  const altFile = imgs
-    .slice(1)
-    .map((f) => (String(f || '').split('/').pop() || '').trim())
-    .find((f) => Boolean(f) && f.toLowerCase() !== primaryName && f.toLowerCase() !== 'cover.jpg');
-
-  if (altFile) {
-    heroPoiUrl = getMediaUrl('pois', city, p.poi_id, altFile, {
-      width: 1600,
-      quality: 85,
-    });
-    break;
-  }
+if (poiWithMultipleImages) {
+  const imgs = Array.from(
+    new Set(
+      (poiWithMultipleImages.card_images as string[])
+        .map((f) => (String(f || '').split('/').pop() || '').trim())
+        .filter(Boolean)
+    )
+  );
+  // imgs[0] resta nella card del POI, imgs[1] va nell'Hero
+  heroPoiUrl = getMediaUrl('pois', city, poiWithMultipleImages.poi_id, imgs[1], {
+    width: 1600,
+    quality: 85,
+  });
 }
 
-// 2. Se nessun POI ha una seconda foto, usa nell'Hero la foto del primo POI ed escludi quel file dalle card
+// 2. Fallback se nessun POI ha almeno 2 immagini: usa la prima foto del primo POI ed escludila dalle card
 let excludedCardThumbUrl = '';
 if (!heroPoiUrl && matchedPois.length > 0) {
   const heroSourcePoi = matchedPois[0];
