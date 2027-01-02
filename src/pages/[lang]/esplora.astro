@@ -534,6 +534,30 @@ const lbl = pageLabels[lang] || pageLabels.en;
         .trim();
     }
 
+    const searchQuery = normalizeText(rawQuery);
+    let activeTab = params.get('tab') || '';
+    let visibleLimit = 10;
+
+    function matchesQuery(item) {
+      if (!searchQuery) return true;
+      const haystack = normalizeText(
+        item.searchTerms || `${item.title || ''} ${item.eyebrow || ''} ${item.intro || ''}`
+      );
+      return haystack.includes(searchQuery);
+    }
+
+    function getMatchedTaxonomy(item) {
+      if (item.type !== 'cities' || !searchQuery || !item.taxonomyMeta) return null;
+
+      if (item.taxonomyMeta[searchQuery]) {
+        return item.taxonomyMeta[searchQuery];
+      }
+      const foundKey = Object.keys(item.taxonomyMeta).find(
+        (k) => normalizeText(k).includes(searchQuery) || searchQuery.includes(normalizeText(k))
+      );
+      return foundKey ? item.taxonomyMeta[foundKey] : null;
+    }
+
     // Mappa slug città -> numero di POI che matchano la query attuale
     const cityMatchCount = new Map();
     if (searchQuery) {
@@ -545,13 +569,9 @@ const lbl = pageLabels[lang] || pageLabels.en;
           }
         }
       }
-      // Fallback se la query non è un tag/stile/artista strutturato: conta i POI che matchano testualmente
+      // Fallback se la query non è un tag/stile/artista strutturato
       for (const item of allItems) {
         if (item.type === 'pois' && matchesQuery(item) && item.citySlug) {
-          if (!cityMatchCount.has(item.citySlug)) {
-            cityMatchCount.set(item.citySlug, 0);
-          }
-          // Non sovrascrivere se abbiamo già il count esatto della tassonomia
           const cityItem = allItems.find((c) => c.type === 'cities' && c.id === item.citySlug);
           if (!cityItem || !getMatchedTaxonomy(cityItem)) {
             cityMatchCount.set(item.citySlug, (cityMatchCount.get(item.citySlug) || 0) + 1);
@@ -568,10 +588,6 @@ const lbl = pageLabels[lang] || pageLabels.en;
       }
       return cityMatchCount.get(item.citySlug) ?? 0;
     }
-
-    const searchQuery = normalizeText(rawQuery);
-    let activeTab = params.get('tab') || '';
-    let visibleLimit = 10;
 
      const isDistrictQuery = Boolean(
       searchQuery &&
